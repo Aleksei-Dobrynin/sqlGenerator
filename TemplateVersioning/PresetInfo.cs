@@ -39,8 +39,11 @@ public class PresetInfo
             info = JsonSerializer.Deserialize<PresetInfo>(File.ReadAllText(path), Options);
             return info != null;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            // Q-35: файл есть, но не читается — не молчать: иначе флаги пресета (localeSkeleton и др.)
+            // тихо откатываются к дефолтам. Поведение прежнее — false, вызывающий берёт дефолты.
+            Console.WriteLine($"WARNING: {path}: не удалось прочитать {FileName} ({ex.Message}); используются значения по умолчанию.");
             return false;
         }
     }
