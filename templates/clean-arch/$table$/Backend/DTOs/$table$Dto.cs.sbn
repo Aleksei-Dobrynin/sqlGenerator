@@ -26,6 +26,16 @@
     end
   end
   has_audit = audit_count == 4 && audit_tz_ok
+
+  # C#-тип с учётом sql_type (Q-7): date → DateOnly
+  cs_types = {}
+  for col in columns
+    if col.sql_type == "date"
+      cs_types[col.name] = "DateOnly"
+    else
+      cs_types[col.name] = col.csharp_type
+    end
+  end
 ~}}
 using Template_v1.Application.DTOs.Common;
 
@@ -42,13 +52,13 @@ public class {{ entity_name }}DetailDto
 {{~ end ~}}
 {{~ for col in dto_columns ~}}
 {{~   if col.is_nullable && col.csharp_type != "string" ~}}
-    public {{ col.csharp_type }}? {{ col.name | to_pascal_case }} { get; set; }
+    public {{ cs_types[col.name] }}? {{ col.name | to_pascal_case }} { get; set; }
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
     public string? {{ col.name | to_pascal_case }} { get; set; }
 {{~   else if col.csharp_type == "string" ~}}
     public string {{ col.name | to_pascal_case }} { get; set; } = string.Empty;
 {{~   else ~}}
-    public {{ col.csharp_type }} {{ col.name | to_pascal_case }} { get; set; }
+    public {{ cs_types[col.name] }} {{ col.name | to_pascal_case }} { get; set; }
 {{~   end ~}}
 {{~   if col.is_foreign_key ~}}
     public string? {{ col.name | remove_id_suffix | to_pascal_case }}DisplayName { get; set; }
@@ -77,13 +87,13 @@ public class {{ entity_name }}ListDto
 {{~ end ~}}
 {{~ for col in dto_columns ~}}
 {{~   if col.is_nullable && col.csharp_type != "string" ~}}
-    public {{ col.csharp_type }}? {{ col.name | to_pascal_case }} { get; set; }
+    public {{ cs_types[col.name] }}? {{ col.name | to_pascal_case }} { get; set; }
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
     public string? {{ col.name | to_pascal_case }} { get; set; }
 {{~   else if col.csharp_type == "string" ~}}
     public string {{ col.name | to_pascal_case }} { get; set; } = string.Empty;
 {{~   else ~}}
-    public {{ col.csharp_type }} {{ col.name | to_pascal_case }} { get; set; }
+    public {{ cs_types[col.name] }} {{ col.name | to_pascal_case }} { get; set; }
 {{~   end ~}}
 {{~   if col.is_foreign_key ~}}
     public string? {{ col.name | remove_id_suffix | to_pascal_case }}DisplayName { get; set; }
@@ -135,13 +145,13 @@ public class Create{{ entity_name }}Dto
 {
 {{~ for col in dto_columns ~}}
 {{~   if col.is_nullable && col.csharp_type != "string" ~}}
-    public {{ col.csharp_type }}? {{ col.name | to_pascal_case }} { get; set; }
+    public {{ cs_types[col.name] }}? {{ col.name | to_pascal_case }} { get; set; }
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
     public string? {{ col.name | to_pascal_case }} { get; set; }
 {{~   else if col.csharp_type == "string" ~}}
     public string {{ col.name | to_pascal_case }} { get; set; } = string.Empty;
 {{~   else ~}}
-    public {{ col.csharp_type }} {{ col.name | to_pascal_case }} { get; set; }
+    public {{ cs_types[col.name] }} {{ col.name | to_pascal_case }} { get; set; }
 {{~   end ~}}
 {{~ end ~}}
 }
@@ -154,13 +164,13 @@ public class Update{{ entity_name }}Dto
 {
 {{~ for col in dto_columns ~}}
 {{~   if col.is_nullable && col.csharp_type != "string" ~}}
-    public {{ col.csharp_type }}? {{ col.name | to_pascal_case }} { get; set; }
+    public {{ cs_types[col.name] }}? {{ col.name | to_pascal_case }} { get; set; }
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
     public string? {{ col.name | to_pascal_case }} { get; set; }
 {{~   else if col.csharp_type == "string" ~}}
     public string {{ col.name | to_pascal_case }} { get; set; } = string.Empty;
 {{~   else ~}}
-    public {{ col.csharp_type }} {{ col.name | to_pascal_case }} { get; set; }
+    public {{ cs_types[col.name] }} {{ col.name | to_pascal_case }} { get; set; }
 {{~   end ~}}
 {{~ end ~}}
 {{~ if has_is_active ~}}

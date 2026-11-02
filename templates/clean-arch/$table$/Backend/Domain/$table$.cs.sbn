@@ -61,6 +61,16 @@
   if reserved_names | array.contains entity_name
     domain_name = entity_name + "Entity"
   end
+
+  # C#-тип с учётом sql_type (Q-7): date → DateOnly
+  cs_types = {}
+  for col in columns
+    if col.sql_type == "date"
+      cs_types[col.name] = "DateOnly"
+    else
+      cs_types[col.name] = col.csharp_type
+    end
+  end
 ~}}
 {{~ if !has_tenant ~}}
 #error clean-arch: таблица {{ table_name }} без tenant_id не поддерживается (multi-tenant core, решение Q-18b) — реализуйте сущность вручную
@@ -89,13 +99,13 @@ public class {{ domain_name }}
 {{~   else if has_audit && (col.name == "created_by" || col.name == "updated_by") ~}}
     public int? {{ col.name | to_pascal_case }} { get; private set; }
 {{~   else if col.is_nullable && !col.is_primary_key && col.csharp_type != "string" ~}}
-    public {{ col.csharp_type }}? {{ col.name | to_pascal_case }} { get; private set; }
+    public {{ cs_types[col.name] }}? {{ col.name | to_pascal_case }} { get; private set; }
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
     public string? {{ col.name | to_pascal_case }} { get; private set; }
 {{~   else if col.csharp_type == "string" ~}}
     public string {{ col.name | to_pascal_case }} { get; private set; } = string.Empty;
 {{~   else ~}}
-    public {{ col.csharp_type }} {{ col.name | to_pascal_case }} { get; private set; }
+    public {{ cs_types[col.name] }} {{ col.name | to_pascal_case }} { get; private set; }
 {{~   end ~}}
 {{~ end ~}}
 {{~ if has_is_deleted ~}}
@@ -115,7 +125,7 @@ public class {{ domain_name }}
     public static {{ domain_name }} Create(
         int tenantId,
 {{~ for col in dto_columns ~}}
-        {{ col.csharp_type }}{{ if col.is_nullable }}?{{ end }} {{ col.name | to_camel_case }},
+        {{ cs_types[col.name] }}{{ if col.is_nullable }}?{{ end }} {{ col.name | to_camel_case }},
 {{~ end ~}}
         int? createdBy = null)
     {
@@ -155,13 +165,13 @@ public class {{ domain_name }}
 {{~   else if has_audit && (col.name == "created_by" || col.name == "updated_by") ~}}
         int? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 {{~   else if col.is_nullable && !col.is_primary_key && col.csharp_type != "string" ~}}
-        {{ col.csharp_type }}? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
+        {{ cs_types[col.name] }}? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
         string? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 {{~   else if col.csharp_type == "string" ~}}
         string {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 {{~   else ~}}
-        {{ col.csharp_type }} {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
+        {{ cs_types[col.name] }} {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 {{~   end ~}}
 {{~ end ~}})
     {
@@ -179,7 +189,7 @@ public class {{ domain_name }}
 
     public void Update(
 {{~ for col in dto_columns ~}}
-        {{ col.csharp_type }}{{ if col.is_nullable }}?{{ end }} {{ col.name | to_camel_case }},
+        {{ cs_types[col.name] }}{{ if col.is_nullable }}?{{ end }} {{ col.name | to_camel_case }},
 {{~ end ~}}
         int? updatedBy)
     {

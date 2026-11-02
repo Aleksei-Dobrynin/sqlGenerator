@@ -153,6 +153,16 @@
   if reserved_names | array.contains entity_name
     domain_name = entity_name + "Entity"
   end
+
+  # C#-тип с учётом sql_type (Q-7): date → DateOnly
+  cs_types = {}
+  for col in columns
+    if col.sql_type == "date"
+      cs_types[col.name] = "DateOnly"
+    else
+      cs_types[col.name] = col.csharp_type
+    end
+  end
 ~}}
 using Dapper;
 using Template_v1.Application.DTOs;
@@ -194,7 +204,14 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         // TODO: Проверить — нужно ли использовать Value Objects при Reconstitute
         return {{ domain_name }}.Reconstitute(
 {{~ for col in columns ~}}
-            {{ col.name | to_camel_case }}: row.{{ col.name | to_pascal_case }}{{ if !for.last }},{{ else }});{{ end }}
+{{~   row_ref = "row." + (col.name | to_pascal_case) ~}}
+{{~   if cs_types[col.name] == "DateOnly" && col.is_nullable ~}}
+            {{ col.name | to_camel_case }}: {{ row_ref }} == null ? (DateOnly?)null : {{ row_ref }} is DateOnly ? (DateOnly){{ row_ref }} : DateOnly.FromDateTime((DateTime){{ row_ref }}){{ if !for.last }},{{ else }});{{ end }}
+{{~   else if cs_types[col.name] == "DateOnly" ~}}
+            {{ col.name | to_camel_case }}: {{ row_ref }} is DateOnly ? (DateOnly){{ row_ref }} : DateOnly.FromDateTime((DateTime){{ row_ref }}){{ if !for.last }},{{ else }});{{ end }}
+{{~   else ~}}
+            {{ col.name | to_camel_case }}: {{ row_ref }}{{ if !for.last }},{{ else }});{{ end }}
+{{~   end ~}}
 {{~ end ~}}
     }
 
