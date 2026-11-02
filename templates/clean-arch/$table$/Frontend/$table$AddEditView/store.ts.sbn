@@ -10,7 +10,7 @@
   ts_kind = {}
   for col in dto_columns
     cs_type = col.csharp_type
-    if cs_type == "int" || cs_type == "long" || cs_type == "short" || cs_type == "decimal" || cs_type == "float" || cs_type == "double"
+    if cs_type == "int" || cs_type == "long" || cs_type == "short" || cs_type == "byte" || cs_type == "decimal" || cs_type == "float" || cs_type == "double"
       ts_kind[col.name] = "number"
     else if cs_type == "bool"
       ts_kind[col.name] = "bool"
@@ -167,6 +167,8 @@ class {{ entity_name }}FormStore {
 {{~ for col in dto_columns ~}}
 {{~   if ts_kind[col.name] == "date" ~}}
         this.{{ col.name | to_camel_case }} = data.{{ col.name | to_camel_case }} ? dayjs(data.{{ col.name | to_camel_case }}) : null;
+{{~   else if ts_kind[col.name] == "bool" && col.is_nullable ~}}
+        this.{{ col.name | to_camel_case }} = data.{{ col.name | to_camel_case }} ?? false;
 {{~   else ~}}
         this.{{ col.name | to_camel_case }} = data.{{ col.name | to_camel_case }};
 {{~   end ~}}
