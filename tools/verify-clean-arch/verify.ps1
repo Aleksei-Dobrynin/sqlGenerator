@@ -1,4 +1,4 @@
-# Clean-arch verification harness: generate -> SQL check -> dotnet build -> tsc.
+# Clean-arch verification harness: generate -> SQL check -> dotnet build -> tsc -> route/permission consistency.
 # Exit code: 0 = all green, 1..N = number of failed stages, 100 = infrastructure failure
 # (generator crashed / incomplete output / bad paths).
 # NOTE: parallel runs need unique -Gen (separate git worktree: dotnet run builds into its bin/obj)
@@ -150,6 +150,135 @@ $tsconfig = @"
 Set-Content -Path (Join-Path $fe 'tsconfig.json') -Value $tsconfig -Encoding UTF8
 node (Join-Path $refFe 'node_modules\typescript\bin\tsc') -p (Join-Path $fe 'tsconfig.json') --pretty false
 if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND FAIL'; $fail++ } else { Write-Host 'FRONTEND OK' }
+
+# --- 5. CONSISTENCY (Q-38): one route X per entity across all generated files; the whole stage counts as ONE failure ---
+# String literals are not checked by the compiler: a drifted copy of the route expression shows up only at runtime (403/404).
+# X = [Route("api/X")] of the controller. Rules per entity:
+#   Frontend/**/*.ts(x): every literal '/api...' is '/api/X' or '/api/X/...'; every '/user/...' is '/user/X' or '/user/X/...'.
+#     No parent/child exception: cross-entity calls go through imported hooks (@api/<Other>/...), whose literals
+#     are checked in the other entity's own folder. A cross-entity path literal is reported on purpose.
+#   Backend/**/*.cs: every RequirePermission("Y.<action>") has Y = X (at least one must exist).
+#   Integration/*_migration.sql: every seed row has code 'X.<action>' and resource 'X'; it seeds every controller code.
+#   Integration/*_frontend.tsx.txt: relative route paths are 'X' or 'X/...' ('X', 'X/create', 'X/:id/edit' present);
+#     '/user/...' literals as in Frontend ('/user' itself is the breadcrumb root); '/user/X' present.
+# Template guard: every file with 'route_name =' in templates/clean-arch has the one canonical expression on that line.
+$conBad = @()
+function Add-ConBad([string]$msg) { $script:conBad += $msg }
+function Test-UnderRoute([string]$lit, [string]$base) { return ($lit -ceq $base -or $lit.StartsWith("$base/", [System.StringComparison]::Ordinal)) }
+# Literal = text right after a quote (' " `) up to the next quote; template literals with ${...} have no quotes inside
+$apiLitRe  = '(?<=[''"`])/api(?=[/''"`])[^''"`]*'
+$userLitRe = '(?<=[''"`])/user(?=[/''"`])[^''"`]*'
+foreach ($e in $entities) {
+    $n = $e.Name
+    $ctl = @(Get-ChildItem (Join-Path $e.FullName 'Backend\Controllers') -Filter '*Controller.cs' -ErrorAction SilentlyContinue)
+    if ($ctl.Count -ne 1) { Add-ConBad "${n}: expected 1 controller, found $($ctl.Count)"; continue }
+    $routes = [regex]::Matches((Get-Content -Raw -Encoding UTF8 $ctl[0].FullName), '\[Route\("api/([^"]+)"\)\]')
+    if ($routes.Count -ne 1) { Add-ConBad "${n}: expected 1 [Route(""api/..."")] in $($ctl[0].Name), found $($routes.Count)"; continue }
+    $x = $routes[0].Groups[1].Value
+
+    $feDir = Join-Path $e.FullName 'Frontend'
+    if (Test-Path $feDir) {
+        Get-ChildItem $feDir -Recurse -File -Include '*.ts', '*.tsx' | ForEach-Object {
+            $text = Get-Content -Raw -Encoding UTF8 $_.FullName
+            foreach ($m in [regex]::Matches($text, $apiLitRe)) {
+                if (-not (Test-UnderRoute $m.Value "/api/$x")) { Add-ConBad "${n}: $($_.Name): '$($m.Value)' is not under /api/$x" }
+            }
+            foreach ($m in [regex]::Matches($text, $userLitRe)) {
+                if (-not (Test-UnderRoute $m.Value "/user/$x")) { Add-ConBad "${n}: $($_.Name): '$($m.Value)' is not under /user/$x" }
+            }
+        }
+    }
+
+    $ctlCodes = @()
+    Get-ChildItem (Join-Path $e.FullName 'Backend') -Recurse -File -Filter '*.cs' | ForEach-Object {
+        foreach ($m in [regex]::Matches((Get-Content -Raw -Encoding UTF8 $_.FullName), 'RequirePermission\("([^"]*)"\)')) {
+            $code = $m.Groups[1].Value
+            $ctlCodes += $code
+            $dot = $code.LastIndexOf('.')
+            if ($dot -lt 1 -or $code.Substring(0, $dot) -cne $x) { Add-ConBad "${n}: $($_.Name): RequirePermission(""$code"") is not $x.<action>" }
+        }
+    }
+    if ($ctlCodes.Count -eq 0) { Add-ConBad "${n}: no RequirePermission(...) in Backend" }
+
+    $mig = @(Get-ChildItem (Join-Path $e.FullName 'Integration') -Filter '*_migration.sql' -ErrorAction SilentlyContinue)
+    if ($mig.Count -ne 1) { Add-ConBad "${n}: expected 1 Integration\*_migration.sql, found $($mig.Count)" }
+    else {
+        # Seed row: ('name', 'code', 'resource', 'action', ...)
+        $rows = [regex]::Matches((Get-Content -Raw -Encoding UTF8 $mig[0].FullName), "\(\s*'[^']*'\s*,\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*'([^']*)'")
+        if ($rows.Count -eq 0) { Add-ConBad "${n}: $($mig[0].Name): no permission seed rows" }
+        $seeded = @()
+        foreach ($r in $rows) {
+            $code = $r.Groups[1].Value; $res = $r.Groups[2].Value; $act = $r.Groups[3].Value
+            $seeded += $code
+            if ($code -cne "$x.$act") { Add-ConBad "${n}: $($mig[0].Name): code '$code' is not '$x.$act'" }
+            if ($res -cne $x)         { Add-ConBad "${n}: $($mig[0].Name): resource '$res' is not '$x'" }
+        }
+        foreach ($c in ($ctlCodes | Sort-Object -Unique)) {
+            if ($seeded -cnotcontains $c) { Add-ConBad "${n}: $($mig[0].Name): controller code '$c' is not seeded" }
+        }
+    }
+
+    $fet = @(Get-ChildItem (Join-Path $e.FullName 'Integration') -Filter '*_frontend.tsx.txt' -ErrorAction SilentlyContinue)
+    if ($fet.Count -ne 1) { Add-ConBad "${n}: expected 1 Integration\*_frontend.tsx.txt, found $($fet.Count)" }
+    else {
+        $text = Get-Content -Raw -Encoding UTF8 $fet[0].FullName
+        $relPaths = @([regex]::Matches($text, "path:\s*'([^'/][^']*)'") | ForEach-Object { $_.Groups[1].Value })
+        foreach ($p in $relPaths) {
+            if (-not (Test-UnderRoute $p $x)) { Add-ConBad "${n}: $($fet[0].Name): path '$p' is not under '$x'" }
+        }
+        foreach ($req in @($x, "$x/create", "$x/:id/edit")) {
+            if ($relPaths -cnotcontains $req) { Add-ConBad "${n}: $($fet[0].Name): path '$req' is missing" }
+        }
+        $userLits = @([regex]::Matches($text, $userLitRe) | ForEach-Object { $_.Value })
+        foreach ($u in $userLits) {
+            if ($u -cne '/user' -and -not (Test-UnderRoute $u "/user/$x")) { Add-ConBad "${n}: $($fet[0].Name): '$u' is not under /user/$x" }
+        }
+        if ($userLits -cnotcontains "/user/$x") { Add-ConBad "${n}: $($fet[0].Name): '/user/$x' is missing" }
+    }
+}
+
+# Template guard: lines with the canonical expression == files with 'route_name ='; any other 'route_name =' line is a drift.
+# With -TemplatesRef the generator used the templates at that git ref, so the guard reads them from the ref too.
+$routeExprRe = '^\s*route_name = table_name \| string\.split "\." \| array\.last \| to_kebab_case \| pluralize\s*(#.*)?$'
+$routeAnyRe  = '\broute_name\s*=(?!=)'
+$tplLines = @()   # objects: File, Line
+if ($TemplatesRef) {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $grepOut = @(& git -C $Gen grep -n -F 'route_name' $TemplatesRef -- 'templates/clean-arch' | ForEach-Object { "$_" }); $grepExit = $LASTEXITCODE }
+    finally { $ErrorActionPreference = $prevEap }
+    if ($grepExit -ge 2) { Stop-Infra "git grep failed on templates ref '$TemplatesRef' (exit=$grepExit)" }
+    foreach ($g in $grepOut) {
+        $rest = $g.Substring($TemplatesRef.Length + 1)   # strip '<ref>:'
+        if ($rest -match '^(?<f>[^:]+):\d+:(?<t>.*)$') { $tplLines += [pscustomobject]@{ File = $Matches['f']; Line = $Matches['t'] } }
+    }
+} else {
+    $tplDir = Join-Path $Gen 'templates\clean-arch'
+    if (-not (Test-Path $tplDir)) { Stop-Infra "templates not found: $tplDir" }
+    Get-ChildItem $tplDir -Recurse -File | ForEach-Object {
+        $f = $_.FullName.Substring($Gen.TrimEnd('\').Length + 1)
+        foreach ($l in (Get-Content -LiteralPath $_.FullName -Encoding UTF8)) { $tplLines += [pscustomobject]@{ File = $f; Line = $l } }
+    }
+}
+$assign   = @($tplLines | Where-Object { $_.Line -cmatch $routeAnyRe })
+$exact    = @($assign | Where-Object { $_.Line -cmatch $routeExprRe })
+$tplFiles = @($assign | ForEach-Object { $_.File } | Sort-Object -Unique)
+if ($tplFiles.Count -eq 0) { Add-ConBad "templates: no 'route_name =' in templates/clean-arch" }
+if ($exact.Count -ne $tplFiles.Count) {
+    Add-ConBad "templates: $($exact.Count) canonical route_name line(s) vs $($tplFiles.Count) file(s) with 'route_name ='"
+}
+foreach ($a in $assign) {
+    if ($a.Line -cnotmatch $routeExprRe) { Add-ConBad "templates: $($a.File): non-canonical '$($a.Line.Trim())'" }
+}
+foreach ($f in $tplFiles) {   # a file without a canonical line is already reported above as non-canonical
+    $k = @($exact | Where-Object { $_.File -ceq $f }).Count
+    if ($k -gt 1) { Add-ConBad "templates: $($f): $k canonical route_name lines, expected 1" }
+}
+
+if ($conBad.Count -gt 0) {
+    $conBad | ForEach-Object { Write-Host "CONSISTENCY FAIL: $_" }
+    $fail++
+} else { Write-Host "CONSISTENCY OK ($($entities.Count) entities, $($tplFiles.Count) template files)" }
 
 Write-Host "TOTAL FAILURES: $fail"
 exit $fail
