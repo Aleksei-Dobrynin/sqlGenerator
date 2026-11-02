@@ -105,6 +105,9 @@ public class {{ entity_name }}Service : I{{ entity_name }}Service
         {
             var entity = await _repo.GetEntityById(id, tenantId, _uow)
                 ?? throw new EntityNotFoundException("{{ entity_name }}", id);
+{{~ if has_is_deleted ~}}
+            if (entity.IsDeleted) throw new EntityNotFoundException("{{ entity_name }}", id);
+{{~ end ~}}
 
             entity.Update(
 {{~ for col in dto_columns ~}}
@@ -132,6 +135,9 @@ public class {{ entity_name }}Service : I{{ entity_name }}Service
 {{~ if has_is_active || has_is_deleted ~}}
             var entity = await _repo.GetEntityById(id, tenantId, _uow)
                 ?? throw new EntityNotFoundException("{{ entity_name }}", id);
+{{~   if has_is_deleted ~}}
+            if (entity.IsDeleted) throw new EntityNotFoundException("{{ entity_name }}", id);
+{{~   end ~}}
 
 {{~   if has_is_active ~}}
             entity.Deactivate(currentUserId);
