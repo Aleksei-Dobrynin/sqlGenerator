@@ -164,6 +164,6 @@ public class Update{{ entity_name }}Dto
 {{~   end ~}}
 {{~ end ~}}
 {{~ if has_is_active ~}}
-    public bool IsActive { get; set; } = true;
+    public bool? IsActive { get; set; }
 {{~ end ~}}
 }
