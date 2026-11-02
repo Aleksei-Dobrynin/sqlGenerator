@@ -3189,30 +3189,33 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Wr
 
 - [ ] **Step 1: Baseline-вывод старым движком** (worktree на `master` до правки):
 ```powershell
-$w = Join-Path $env:TEMP 'sqlgen-clean-arch-verify'
-git -C D:\Practice\sqlGenerator worktree add (Join-Path $w 'engine-base') master
+# $repo — корень проверяемого checkout/worktree (НЕ engine-base: на master нет tools/); $w — уникальная папка прогона
+$repo = 'D:\Practice\sqlGenerator'
+$w = Join-Path $env:TEMP 'sqlgen-e0'
+$fx = Join-Path $repo 'tools\verify-clean-arch\fixture.sql'
+git -C $repo worktree add (Join-Path $w 'engine-base') master
 foreach ($p in @('clean-arch', 'default')) {
     Push-Location (Join-Path $w 'engine-base')
-    dotnet run --project SQLFileGenerator.csproj -- --sql D:PracticesqlGenerator	oolsverify-clean-archixture.sql --output (Join-Path $w "diff-base\$p") --preset $p | Out-Null
+    dotnet run --project SQLFileGenerator.csproj -- --sql $fx --output (Join-Path $w "diff-base\$p") --preset $p | Out-Null
     Pop-Location
 }
 ```
 - [ ] **Step 2: Вывод новым движком** (рабочее дерево ветки; шаблоны `default` не трогаются):
 ```powershell
 foreach ($p in @('clean-arch', 'default')) {
-    Push-Location D:\Practice\sqlGenerator
-    dotnet run --project SQLFileGenerator.csproj -- --sql D:PracticesqlGenerator	oolsverify-clean-archixture.sql --output (Join-Path $w "diff-new\$p") --preset $p | Out-Null
+    Push-Location $repo
+    dotnet run --project SQLFileGenerator.csproj -- --sql $fx --output (Join-Path $w "diff-new\$p") --preset $p | Out-Null
     Pop-Location
 }
 ```
 - [ ] **Step 3: Diff**
 ```bash
-W="$(cygpath "$TEMP")/sqlgen-clean-arch-verify"
+W="$(cygpath "$TEMP")/sqlgen-e0"   # та же папка, что $w в Step 1
 diff -r "$W/diff-base/default" "$W/diff-new/default" > "$W/diff-default.txt"; echo "default rc=$?"
 diff -r "$W/diff-base/clean-arch" "$W/diff-new/clean-arch" > "$W/diff-clean-arch.txt"; echo "clean-arch rc=$?"
 ```
 Expected: для `default` — `rc=0` (вывод не изменился) **или** каждое отличие из `diff-default.txt` классифицировано в отчёте оператору: «намеренно» / «регрессия». Регрессия → доработать правку движка. Намеренное изменение вывода `default` → bump версии `default` (тег `default-vX.Y` по ADR-0004, отдельный STOP-гейт по образцу Task 13).
-- [ ] **Step 4:** `git -C D:\Practice\sqlGenerator worktree remove (Join-Path $w 'engine-base') --force`; показать оператору оба diff-файла и классификацию.
+- [ ] **Step 4:** `git -C $repo worktree remove (Join-Path $w 'engine-base') --force`; показать оператору оба diff-файла и классификацию.
 
 ---
 
