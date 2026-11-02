@@ -7,7 +7,9 @@
   end
 
   # TS-вид колонки (F-3, Q-7b): number | bool | date | datetime | string (fallback)
+  # ts_wall (Q-42): datetime без зоны (timestamp) — «время на стене», шлётся без offset; timestamptz — момент (toISOString)
   ts_kind = {}
+  ts_wall = {}
   for col in dto_columns
     cs_type = col.csharp_type
     if cs_type == "int" || cs_type == "long" || cs_type == "short" || cs_type == "byte" || cs_type == "decimal" || cs_type == "float" || cs_type == "double"
@@ -19,6 +21,7 @@
         ts_kind[col.name] = "date"
       else
         ts_kind[col.name] = "datetime"
+        ts_wall[col.name] = col.sql_type == "timestamp" || col.sql_type == "timestamp without time zone" || (col.sql_type == "" && cs_type == "DateTime")
       end
     else
       ts_kind[col.name] = "string"
@@ -152,6 +155,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }}}
           onChange={(name, value) => store.handleDateTimeChange(name, 'time', value)}
+          disabled={!store.{{ col.name | to_camel_case }}}
           error={false}
           helperText=""
           dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}-time"

@@ -7,7 +7,9 @@
   end
 
   # TS-вид колонки (F-3, Q-7b): number | bool | date | datetime | string (fallback)
+  # ts_wall (Q-42): datetime без зоны (timestamp) — «время на стене», шлётся без offset; timestamptz — момент (toISOString)
   ts_kind = {}
+  ts_wall = {}
   for col in dto_columns
     cs_type = col.csharp_type
     if cs_type == "int" || cs_type == "long" || cs_type == "short" || cs_type == "byte" || cs_type == "decimal" || cs_type == "float" || cs_type == "double"
@@ -19,6 +21,7 @@
         ts_kind[col.name] = "date"
       else
         ts_kind[col.name] = "datetime"
+        ts_wall[col.name] = col.sql_type == "timestamp" || col.sql_type == "timestamp without time zone" || (col.sql_type == "" && cs_type == "DateTime")
       end
     else
       ts_kind[col.name] = "string"
@@ -149,8 +152,11 @@ class {{ entity_name }}FormStore {
 
   handleDateTimeChange = (name: string, part: 'date' | 'time', value: unknown) => {
     const picked = value as Dayjs | null;
+    // Q-42: неполный ввод с клавиатуры (MUI X) приходит как Invalid Date — ждём заполнения секций
+    if (picked && !picked.isValid()) return;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const current = (this as any)[name] as Dayjs | null;
+    const stored = (this as any)[name] as Dayjs | null;
+    const current = stored?.isValid() ? stored : null;
     let next: Dayjs | null;
     if (!picked) {
       next = part === 'date' ? null : (current?.startOf('day') ?? null);
@@ -257,10 +263,12 @@ class {{ entity_name }}FormStore {
         is_fk_col = vfk_col_names | array.contains col.name
       end
       kind = ts_kind[col.name] ~}}
-{{~   if kind == "datetime" ~}}
-      {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }}?.toISOString() ?? null,
+{{~   if kind == "datetime" && ts_wall[col.name] ~}}
+      {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }}?.isValid() ? this.{{ col.name | to_camel_case }}.format('YYYY-MM-DDTHH:mm:ss') : null,
+{{~   else if kind == "datetime" ~}}
+      {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }}?.isValid() ? this.{{ col.name | to_camel_case }}.toISOString() : null,
 {{~   else if kind == "date" ~}}
-      {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }}?.format('YYYY-MM-DD') ?? null,
+      {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }}?.isValid() ? this.{{ col.name | to_camel_case }}.format('YYYY-MM-DD') : null,
 {{~   else if kind == "number" && is_fk_col && !col.is_nullable ~}}
       {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }} ?? 0,
 {{~   else ~}}
