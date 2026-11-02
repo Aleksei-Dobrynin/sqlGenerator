@@ -1,0 +1,10 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// {{ entity_name }}: DI-регистрация (фрагмент для ручного переноса, не компилируется отдельно)
+// Адресат: Template_v1.Infrastructure/ProductModules.cs → AddProductModules(...)
+// Нужные using: Template_v1.Application.Interfaces; Template_v1.Application.Services;
+//               Template_v1.Infrastructure.Persistence.Repositories;
+// Валидаторы регистрируются автоматически (Program.cs: AddValidatorsFromAssemblyContaining).
+// ═══════════════════════════════════════════════════════════════════════════
+
+services.AddScoped<I{{ entity_name }}Repository, {{ entity_name }}Repository>();
+services.AddScoped<I{{ entity_name }}Service, {{ entity_name }}Service>();

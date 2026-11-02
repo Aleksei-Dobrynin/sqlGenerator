@@ -1,0 +1,35 @@
+{{~
+  # Маршрут — как в Task 15: kebab-plural от имени таблицы без схемы
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
+  entity_camel = entity_name | to_camel_case
+~}}
+// ═══════════════════════════════════════════════════════════════════════════
+// {{ entity_name }}: регистрация во фронте (фрагменты для ручного переноса в seam-файлы)
+// TODO_module_code — код модуля (тот же, что в [RequireModule] контроллера).
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ─── src/productRoutes.tsx → productRoutes ───
+// import {{ entity_name }}ListView from '@features/{{ entity_name }}/{{ entity_name }}ListView';
+// import {{ entity_name }}AddEditView from '@features/{{ entity_name }}/{{ entity_name }}AddEditView';
+// import ModuleRoute from './ModuleRoute';
+{
+  element: <ModuleRoute module="TODO_module_code" />,
+  children: [
+    { path: '{{ route_name }}', element: <{{ entity_name }}ListView /> },
+    { path: '{{ route_name }}/create', element: <{{ entity_name }}AddEditView /> },
+    { path: '{{ route_name }}/:id/edit', element: <{{ entity_name }}AddEditView /> },
+  ],
+},
+
+// ─── src/productRouteMap.ts → productRouteMap ───
+'/user/{{ route_name }}':          { labelKey: 'label:{{ entity_camel }}.title', parents: ['/user'] },
+'/user/{{ route_name }}/create':   { labelKey: 'label:{{ entity_camel }}.new{{ entity_name }}', parents: ['/user', '/user/{{ route_name }}'] },
+'/user/{{ route_name }}/:id/edit': { labelKey: 'label:{{ entity_camel }}.edit{{ entity_name }}', parents: ['/user', '/user/{{ route_name }}'] },
+
+// ─── src/productNav.tsx → getProductNav(t)  (параметр seam'а `_t` переименовать в `t`) ───
+// TODO_Icon — иконка из @mui/icons-material (как в MainLayout/index.tsx)
+{ label: t('label:{{ entity_camel }}.title'), path: '/user/{{ route_name }}', icon: <TODO_Icon />, module: 'TODO_module_code' },
+
+// ─── src/productPulseNav.tsx → getProductPulseNav() ───
+// TODO_Icon — компонент из lucide-react; TODO_group — 'main' | 'org' | 'docs' | 'admin' | 'settings' (NAV_GROUPS)
+{ id: '{{ route_name }}', to: '/user/{{ route_name }}', labelKey: 'label:{{ entity_camel }}.title', icon: TODO_Icon, group: 'TODO_group', module: 'TODO_module_code' },

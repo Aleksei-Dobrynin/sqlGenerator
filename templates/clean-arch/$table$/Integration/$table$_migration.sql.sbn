@@ -1,0 +1,22 @@
+{{~
+  # Маршрут = ресурс прав (Q-4) — как в Task 15: kebab-plural от имени таблицы без схемы
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
+~}}
+-- ═══════════════════════════════════════════════════════════════════════════
+-- {{ entity_name }}: права (коды = маршрут, Q-4) и аудит-триггер.
+-- Применять как миграцию проекта (DB_Migration, для форка — DB_Migration/product/Db_phase_*.sql)
+-- после миграции, создающей {{ table_name }}. Назначение прав ролям — вручную
+-- (ADMIN проходит проверки без явных прав).
+-- Аудит-триггер пишет в sys.audit_log через sys.fn_audit_trigger() (нужна колонка id).
+-- ═══════════════════════════════════════════════════════════════════════════
+
+INSERT INTO auth.permission (name, code, resource, action, description, created_at, updated_at) VALUES
+('{{ entity_name }}: просмотр',       '{{ route_name }}.read',   '{{ route_name }}', 'read',   NULL, NOW(), NOW()),
+('{{ entity_name }}: создание',       '{{ route_name }}.create', '{{ route_name }}', 'create', NULL, NOW(), NOW()),
+('{{ entity_name }}: редактирование', '{{ route_name }}.update', '{{ route_name }}', 'update', NULL, NOW(), NOW()),
+('{{ entity_name }}: удаление',       '{{ route_name }}.delete', '{{ route_name }}', 'delete', NULL, NOW(), NOW())
+ON CONFLICT (code) DO NOTHING;
+
+CREATE TRIGGER trg_audit_{{ table_name | string.replace "." "_" }}
+    AFTER INSERT OR UPDATE OR DELETE ON {{ table_name }}
+    FOR EACH ROW EXECUTE FUNCTION sys.fn_audit_trigger();
