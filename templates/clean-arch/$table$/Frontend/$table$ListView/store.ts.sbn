@@ -21,13 +21,6 @@
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 
-  first_display_col = null
-  for col in dto_columns
-    if col.csharp_type == "string" && !col.is_foreign_key && first_display_col == null
-      first_display_col = col
-    end
-  end
-
   # Сущность-цель lookup по FK/VFK (F-2): EntityName целевой таблицы, а не имя колонки
   # Q-24: lookup-хук импортируется только для целей, чья таблица входит в генерацию (all_tables)
   generated_tables = []

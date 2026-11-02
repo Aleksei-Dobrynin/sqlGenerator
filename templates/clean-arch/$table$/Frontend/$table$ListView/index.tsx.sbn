@@ -25,10 +25,42 @@
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 
-  first_display_col = null
+  # Имя в диалоге удаления — та же цепочка, что display собственной строки на бэке (Lookup, T23 review):
+  # name → title → ФИО → первая NOT NULL строковая колонка (не PK/FK/системная) → String(row.id)
+  del_cols = {}
   for col in dto_columns
-    if col.csharp_type == "string" && !col.is_foreign_key && first_display_col == null
-      first_display_col = col
+    del_cols[col.name] = col
+  end
+  del_name_col = del_cols["name"]
+  if del_name_col != null && del_name_col.csharp_type != "string"
+    del_name_col = null
+  end
+  del_title_col = del_cols["title"]
+  if del_title_col != null && del_title_col.csharp_type != "string"
+    del_title_col = null
+  end
+  del_label = "String(row.id)"
+  if del_name_col != null || del_title_col != null
+    del_col = del_name_col
+    if del_col == null
+      del_col = del_title_col
+    end
+    del_label = "row." + (del_col.name | to_camel_case)
+    if del_col.is_nullable
+      del_label = del_label + " ?? String(row.id)"
+    end
+  else if del_cols["last_name"] != null && del_cols["first_name"] != null
+    del_parts = ["row.lastName", "row.firstName"]
+    if del_cols["middle_name"] != null
+      del_parts = del_parts | array.add "row.middleName"
+    end
+    del_label = "[" + (del_parts | array.join ", ") + "].filter(Boolean).join(' ') || String(row.id)"
+  else
+    for col in dto_columns
+      if col.csharp_type == "string" && !col.is_nullable && !col.is_primary_key && !col.is_foreign_key && !col.is_system
+        del_label = "row." + (col.name | to_camel_case)
+        break
+      end
     end
   end
 ~}}
@@ -165,13 +197,7 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
         onPageSizeChange={store.setPageSize}
         emptyText={t('common:noData')}
         onEdit={(row) => handleEdit(row.id)}
-{{~ if first_display_col && first_display_col.is_nullable ~}}
-        onDelete={(row) => store.deleteItem(row.id, row.{{ first_display_col.name | to_camel_case }} ?? String(row.id))}
-{{~ else if first_display_col ~}}
-        onDelete={(row) => store.deleteItem(row.id, row.{{ first_display_col.name | to_camel_case }})}
-{{~ else ~}}
-        onDelete={(row) => store.deleteItem(row.id, String(row.id))}
-{{~ end ~}}
+        onDelete={(row) => store.deleteItem(row.id, {{ del_label }})}
         dataCy="{{ entity_camel }}-list"
       />
 
