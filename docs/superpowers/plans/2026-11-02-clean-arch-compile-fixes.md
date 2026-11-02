@@ -2538,7 +2538,7 @@ CREATE TABLE demo.widget_audit_child (
 ```
 Ожидание: у `WidgetOwner` вкладка `WidgetAuditChild` с `parentFilter={ key: 'ownerId', … }` (не `createdBy`); `WidgetOwner` из Task 23 уже в фикстуре.
 - [ ] **Step 3: `popupForm.tsx.sbn`** — блок `has_children` из Task 11f (два цикла по `all_tables`/`virtual_all_tables`) заменить сниппетом **C** и строкой `has_children = has_children || has_virtual_children`.
-- [ ] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. `Widget` — вкладка только `WidgetNote` (`widget_id NOT NULL`); `WidgetOpt` (nullable VFK) — **не** вкладка (меняет ожидание Task 24 Step 6); `RefWidgetKind`, `RefWidgetColor` — `mtmTabs` в ветке «нет дочерних», `popupForm` с `maxWidth="sm"` без `FormSplitLayout`; `WidgetOwner` — без вкладок (`widget_event.owner_id` nullable).
+- [ ] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. `Widget` — вкладки `WidgetNote` и `WidgetTag` (обе `widget_id NOT NULL`; `widget_tag` добавлена Task 18 — уточнено при исполнении); `WidgetOpt` (nullable VFK) — **не** вкладка (меняет ожидание Task 24 Step 6); `RefWidgetKind`, `RefWidgetColor` — `mtmTabs` в ветке «нет дочерних», `popupForm` с `maxWidth="sm"` без `FormSplitLayout`; `WidgetOwner` — вкладка `WidgetAuditChild` с ключом `ownerId` (не `createdBy`), `WidgetEvent` — не вкладка (`widget_event.owner_id` nullable); проверяется после слияния с фикстурой Task 23.
 - [ ] **Step 5: Коммит** — `fix(clean-arch): mtm tabs only for NOT NULL non-system FKs, none for ref_* parents (Q-9b, F-13)` + `Co-Authored-By`.
 
 ---
