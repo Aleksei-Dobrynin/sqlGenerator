@@ -7,6 +7,7 @@
 -- Применять как миграцию проекта (DB_Migration, для форка — DB_Migration/product/Db_phase_*.sql)
 -- после миграции, создающей {{ table_name }}. Назначение прав ролям — вручную
 -- (ADMIN проходит проверки без явных прав).
+-- name: при необходимости заменить на русское название (как в сиде эталона)
 -- Аудит-триггер пишет в sys.audit_log через sys.fn_audit_trigger() (нужна колонка id).
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -17,6 +18,10 @@ INSERT INTO auth.permission (name, code, resource, action, description, created_
 ('{{ entity_name }}: удаление',       '{{ route_name }}.delete', '{{ route_name }}', 'delete', NULL, NOW(), NOW())
 ON CONFLICT (code) DO NOTHING;
 
+{{~ if primary_key && primary_key.name == "id" ~}}
 CREATE TRIGGER trg_audit_{{ table_name | string.replace "." "_" }}
     AFTER INSERT OR UPDATE OR DELETE ON {{ table_name }}
     FOR EACH ROW EXECUTE FUNCTION sys.fn_audit_trigger();
+{{~ else ~}}
+-- аудит-триггер пропущен: sys.fn_audit_trigger() требует колонку id (BIGINT/INT)
+{{~ end ~}}
