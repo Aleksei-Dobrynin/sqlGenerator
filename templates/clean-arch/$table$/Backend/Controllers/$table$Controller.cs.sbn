@@ -1,6 +1,6 @@
 {{~
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
-  perm_name = entity_name | to_snake_case
+  perm_name = route_name
 ~}}
 using Template_v1.API.Filters;
 using Template_v1.Application.DTOs;
@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Template_v1.API.Controllers;
 
 [Route("api/{{ route_name }}")]
-[RequireModule("TODO_module_code")] // TODO: Укажите код модуля
+[RequireModule("TODO_module_code")] // TODO: код модуля из sys.module (в эталоне: organization, documents, audit, admin, ai-insights); без замены — 403 MODULE_NOT_LICENSED для всех, кроме ADMIN
 public class {{ entity_name }}Controller : BaseController
 {
     private readonly I{{ entity_name }}Service _service;
