@@ -47,6 +47,48 @@
   else
     soft_delete_condition = null
   end
+
+  # SQL-списки собираются массивами и склеиваются array.join (B-6: без висячих запятых)
+  update_set = []
+  for col in update_columns
+    update_set = update_set | array.add ((col.name | to_snake_case) + " = @" + (col.name | to_pascal_case))
+  end
+  if has_is_active
+    update_set = update_set | array.add "is_active = @IsActive"
+  end
+  if has_is_deleted
+    update_set = update_set | array.add "is_deleted = @IsDeleted"
+    update_set = update_set | array.add "deleted_at = @DeletedAt"
+    update_set = update_set | array.add "deleted_by = @DeletedBy"
+  end
+  if has_audit
+    update_set = update_set | array.add "updated_at = @UpdatedAt"
+    update_set = update_set | array.add "updated_by = @UpdatedBy"
+  end
+
+  # SELECT для Detail/List: собственные колонки + display-имена FK/VFK + is_active
+  dto_select = ["t.id AS Id"]
+  for col in dto_columns
+    dto_select = dto_select | array.add ("t." + (col.name | to_snake_case) + " AS " + (col.name | to_pascal_case))
+    if col.is_foreign_key
+      dto_select = dto_select | array.add ("fk_" + (col.name | to_snake_case) + ".name AS " + (col.name | remove_id_suffix | to_pascal_case) + "DisplayName")
+    end
+  end
+  for vfk in virtual_foreign_keys
+    dto_select = dto_select | array.add ("vfk_" + (vfk.column_name | to_snake_case) + ".name AS " + (vfk.column_name | remove_id_suffix | to_pascal_case) + "DisplayName")
+  end
+  if has_is_active
+    dto_select = dto_select | array.add "t.is_active AS IsActive"
+  end
+
+  # SELECT для GetBy*: без JOIN
+  plain_select = ["t.id AS Id"]
+  for col in dto_columns
+    plain_select = plain_select | array.add ("t." + (col.name | to_snake_case) + " AS " + (col.name | to_pascal_case))
+  end
+  if has_is_active
+    plain_select = plain_select | array.add "t.is_active AS IsActive"
+  end
 ~}}
 using Dapper;
 using Template_v1.Application.DTOs;
@@ -116,21 +158,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         await uow.Connection.ExecuteAsync(
             @"UPDATE {{ table_name }}
               SET
-{{~ for col in update_columns ~}}
-                  {{ col.name | to_snake_case }} = @{{ col.name | to_pascal_case }},
-{{~ end ~}}
-{{~ if has_is_active ~}}
-                  is_active = @IsActive,
-{{~ end ~}}
-{{~ if has_is_deleted ~}}
-                  is_deleted = @IsDeleted,
-                  deleted_at = @DeletedAt,
-                  deleted_by = @DeletedBy,
-{{~ end ~}}
-{{~ if has_audit ~}}
-                  updated_at = @UpdatedAt,
-                  updated_by = @UpdatedBy
-{{~ end ~}}
+                  {{ update_set | array.join ",\n" }}
               WHERE id = @Id AND tenant_id = @TenantId",
             new
             {
@@ -163,25 +191,9 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
     {
         return await uow.Connection.QueryFirstOrDefaultAsync<{{ entity_name }}DetailDto>(
             $@"SELECT
-                t.id AS Id,
-{{~ for col in dto_columns ~}}
-{{~   if col.is_foreign_key ~}}
-                t.{{ col.name | to_snake_case }} AS {{ col.name | to_pascal_case }},
-                fk_{{ col.name | to_snake_case }}.name AS {{ col.name | remove_id_suffix | to_pascal_case }}DisplayName,
-{{~   else ~}}
-                t.{{ col.name | to_snake_case }} AS {{ col.name | to_pascal_case }},
-{{~   end ~}}
-{{~ end ~}}
-{{~ for vfk in virtual_foreign_keys ~}}
-                vfk_{{ vfk.column_name | to_snake_case }}.name AS {{ vfk.column_name | remove_id_suffix | to_pascal_case }}DisplayName,
-{{~ end ~}}
-{{~ if has_is_active ~}}
-                t.is_active AS IsActive,
-{{~ end ~}}
-{{~ if has_audit ~}}
+                {{ dto_select | array.join ",\n" }}{{ if has_audit }},
                 t.created_at AS CreatedAt,
-                t.updated_at AS UpdatedAt
-{{~ end ~}}
+                t.updated_at AS UpdatedAt{{ end }}
               FROM {{ table_name }} t
 {{~ for fk in foreign_keys ~}}
               LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.id = t.{{ fk.column_name | to_snake_case }}
@@ -227,23 +239,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 
         var items = (await uow.Connection.QueryAsync<{{ entity_name }}ListDto>(
             $@"SELECT
-                t.id AS Id,
-{{~ for col in dto_columns ~}}
-{{~   if col.is_foreign_key ~}}
-                t.{{ col.name | to_snake_case }} AS {{ col.name | to_pascal_case }},
-                fk_{{ col.name | to_snake_case }}.name AS {{ col.name | remove_id_suffix | to_pascal_case }}DisplayName,
-{{~   else ~}}
-                t.{{ col.name | to_snake_case }} AS {{ col.name | to_pascal_case }},
-{{~   end ~}}
-{{~ end ~}}
-{{~ for vfk in virtual_foreign_keys ~}}
-                vfk_{{ vfk.column_name | to_snake_case }}.name AS {{ vfk.column_name | remove_id_suffix | to_pascal_case }}DisplayName,
-{{~ end ~}}
-{{~ if has_is_active ~}}
-                t.is_active AS IsActive
-{{~ else ~}}
-                t.id AS Id
-{{~ end ~}}
+                {{ dto_select | array.join ",\n" }}
               FROM {{ table_name }} t
 {{~ for fk in foreign_keys ~}}
               LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.id = t.{{ fk.column_name | to_snake_case }}
@@ -269,13 +265,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
     {
         return (await uow.Connection.QueryAsync<{{ entity_name }}ListDto>(
             @"SELECT
-                t.id AS Id,
-{{~ for col in dto_columns ~}}
-                t.{{ col.name | to_snake_case }} AS {{ col.name | to_pascal_case }},
-{{~ end ~}}
-{{~ if has_is_active ~}}
-                t.is_active AS IsActive
-{{~ end ~}}
+                {{ plain_select | array.join ",\n" }}
               FROM {{ table_name }} t
               WHERE t.{{ fk.column_name | to_snake_case }} = @FkValue
                 AND t.tenant_id = @TenantId
@@ -296,13 +286,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
     {
         return (await uow.Connection.QueryAsync<{{ entity_name }}ListDto>(
             @"SELECT
-                t.id AS Id,
-{{~ for col in dto_columns ~}}
-                t.{{ col.name | to_snake_case }} AS {{ col.name | to_pascal_case }},
-{{~ end ~}}
-{{~ if has_is_active ~}}
-                t.is_active AS IsActive
-{{~ end ~}}
+                {{ plain_select | array.join ",\n" }}
               FROM {{ table_name }} t
               WHERE t.{{ vfk.column_name | to_snake_case }} = @FkValue
                 AND t.tenant_id = @TenantId
