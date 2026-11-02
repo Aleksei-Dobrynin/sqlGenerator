@@ -16,6 +16,13 @@
       has_is_deleted = true
     end
   end
+
+  # Имя Domain-класса (Q-18a): суффикс Entity для имён, конфликтующих с типами .NET / namespace эталона
+  reserved_names = ["Task", "File", "Thread", "Action", "Type", "Object", "String", "Exception", "Attribute", "Delegate", "Enum", "Environment", "Path", "Directory", "Stream", "Timer", "Monitor", "Random", "Buffer", "Convert", "Math", "Tuple", "Index", "Range", "Version", "Guid", "Uri", "System"]
+  domain_name = entity_name
+  if reserved_names | array.contains entity_name
+    domain_name = entity_name + "Entity"
+  end
 ~}}
 using Template_v1.Application.DTOs;
 using Template_v1.Application.DTOs.Common;
@@ -71,7 +78,7 @@ public class {{ entity_name }}Service : I{{ entity_name }}Service
         await _uow.BeginAsync();
         try
         {
-            var entity = {{ entity_name }}.Create(
+            var entity = {{ domain_name }}.Create(
                 tenantId: tenantId,
 {{~ for col in dto_columns ~}}
                 {{ col.name | to_camel_case }}: dto.{{ col.name | to_pascal_case }},

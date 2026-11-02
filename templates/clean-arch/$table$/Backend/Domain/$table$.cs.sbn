@@ -52,6 +52,13 @@
   if has_audit; interfaces = interfaces | array.add "IAuditableEntity"; end
   if has_tenant; interfaces = interfaces | array.add "ITenantDependant"; end
   if has_is_deleted; interfaces = interfaces | array.add "ISoftDeletable"; end
+
+  # Имя Domain-класса (Q-18a): суффикс Entity для имён, конфликтующих с типами .NET / namespace эталона
+  reserved_names = ["Task", "File", "Thread", "Action", "Type", "Object", "String", "Exception", "Attribute", "Delegate", "Enum", "Environment", "Path", "Directory", "Stream", "Timer", "Monitor", "Random", "Buffer", "Convert", "Math", "Tuple", "Index", "Range", "Version", "Guid", "Uri", "System"]
+  domain_name = entity_name
+  if reserved_names | array.contains entity_name
+    domain_name = entity_name + "Entity"
+  end
 ~}}
 using Template_v1.Domain.Exceptions;
 using Template_v1.Domain.Interfaces;
@@ -62,9 +69,9 @@ namespace Template_v1.Domain.Entities;
 // TODO: Добавьте Business Rules при необходимости (см. Domain/BusinessRules/)
 
 {{~ if interfaces | array.size > 0 ~}}
-public class {{ entity_name }} : {{ interfaces | array.join ", " }}
+public class {{ domain_name }} : {{ interfaces | array.join ", " }}
 {{~ else ~}}
-public class {{ entity_name }}
+public class {{ domain_name }}
 {{~ end ~}}
 {
 {{~ for col in columns ~}}
@@ -90,20 +97,20 @@ public class {{ entity_name }}
     public int? DeletedBy { get; private set; }
 {{~ end ~}}
 
-    private {{ entity_name }}() { }
+    private {{ domain_name }}() { }
 
     // ═══════════════════════════════════════════════════════════
     // Factory Methods
     // ═══════════════════════════════════════════════════════════
 
-    public static {{ entity_name }} Create(
+    public static {{ domain_name }} Create(
         int tenantId,
 {{~ for col in dto_columns ~}}
         {{ col.csharp_type }}{{ if col.is_nullable }}?{{ end }} {{ col.name | to_camel_case }},
 {{~ end ~}}
         int? createdBy = null)
     {
-        var entity = new {{ entity_name }}
+        var entity = new {{ domain_name }}
         {
 {{~ if primary_key ~}}
             {{ primary_key.name | to_pascal_case }} = 0,
@@ -129,7 +136,7 @@ public class {{ entity_name }}
         return entity;
     }
 
-    internal static {{ entity_name }} Reconstitute(
+    internal static {{ domain_name }} Reconstitute(
 {{~ for col in columns ~}}
 {{~   if col.name == "deleted_at" ~}}
         DateTimeOffset? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
@@ -144,7 +151,7 @@ public class {{ entity_name }}
 {{~   end ~}}
 {{~ end ~}})
     {
-        return new {{ entity_name }}
+        return new {{ domain_name }}
         {
 {{~ for col in columns ~}}
             {{ col.name | to_pascal_case }} = {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}

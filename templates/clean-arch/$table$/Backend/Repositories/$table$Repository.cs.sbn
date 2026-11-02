@@ -145,6 +145,13 @@
     sort_fields = sort_fields | array.add '["createdat"] = "t.created_at"'
     sort_fields = sort_fields | array.add '["updatedat"] = "t.updated_at"'
   end
+
+  # Имя Domain-класса (Q-18a): суффикс Entity для имён, конфликтующих с типами .NET / namespace эталона
+  reserved_names = ["Task", "File", "Thread", "Action", "Type", "Object", "String", "Exception", "Attribute", "Delegate", "Enum", "Environment", "Path", "Directory", "Stream", "Timer", "Monitor", "Random", "Buffer", "Convert", "Math", "Tuple", "Index", "Range", "Version", "Guid", "Uri", "System"]
+  domain_name = entity_name
+  if reserved_names | array.contains entity_name
+    domain_name = entity_name + "Entity"
+  end
 ~}}
 using Dapper;
 using Template_v1.Application.DTOs;
@@ -169,7 +176,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
     // Entity operations
     // ═══════════════════════════════════════════════════════════
 
-    public async Task<{{ entity_name }}?> GetEntityById(int id, int tenantId, IUnitOfWork uow)
+    public async Task<{{ domain_name }}?> GetEntityById(int id, int tenantId, IUnitOfWork uow)
     {
         var row = await uow.Connection.QueryFirstOrDefaultAsync(
             @"SELECT
@@ -184,13 +191,13 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         if (row == null) return null;
 
         // TODO: Проверить — нужно ли использовать Value Objects при Reconstitute
-        return {{ entity_name }}.Reconstitute(
+        return {{ domain_name }}.Reconstitute(
 {{~ for col in columns ~}}
             {{ col.name | to_camel_case }}: row.{{ col.name | to_pascal_case }}{{~ if !for.last ~}},{{~ end ~}}
 {{~ end ~}});
     }
 
-    public async Task<int> Create({{ entity_name }} entity, IUnitOfWork uow)
+    public async Task<int> Create({{ domain_name }} entity, IUnitOfWork uow)
     {
         // TODO: Проверить — нужно ли извлекать .Value из Value Objects
         return await uow.Connection.ExecuteScalarAsync<int>(
@@ -208,7 +215,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
             uow.Transaction);
     }
 
-    public async Task Update({{ entity_name }} entity, IUnitOfWork uow)
+    public async Task Update({{ domain_name }} entity, IUnitOfWork uow)
     {
         // TODO: Проверить — нужно ли извлекать .Value из Value Objects
         await uow.Connection.ExecuteAsync(

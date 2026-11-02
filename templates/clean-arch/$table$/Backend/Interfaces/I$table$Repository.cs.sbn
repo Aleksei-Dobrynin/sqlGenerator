@@ -8,6 +8,13 @@
     if col.name == "is_active"; has_is_active = true; end
     if col.name == "is_deleted"; has_is_deleted = true; end
   end
+
+  # Имя Domain-класса (Q-18a): суффикс Entity для имён, конфликтующих с типами .NET / namespace эталона
+  reserved_names = ["Task", "File", "Thread", "Action", "Type", "Object", "String", "Exception", "Attribute", "Delegate", "Enum", "Environment", "Path", "Directory", "Stream", "Timer", "Monitor", "Random", "Buffer", "Convert", "Math", "Tuple", "Index", "Range", "Version", "Guid", "Uri", "System"]
+  domain_name = entity_name
+  if reserved_names | array.contains entity_name
+    domain_name = entity_name + "Entity"
+  end
 ~}}
 using Template_v1.Application.DTOs;
 using Template_v1.Application.DTOs.Common;
@@ -20,9 +27,9 @@ public interface I{{ entity_name }}Repository
     // ═══════════════════════════════════════════════════════════
     // Entity operations (для бизнес-логики)
     // ═══════════════════════════════════════════════════════════
-    Task<{{ entity_name }}?> GetEntityById(int id, int tenantId, IUnitOfWork uow);
-    Task<int> Create({{ entity_name }} entity, IUnitOfWork uow);
-    Task Update({{ entity_name }} entity, IUnitOfWork uow);
+    Task<{{ domain_name }}?> GetEntityById(int id, int tenantId, IUnitOfWork uow);
+    Task<int> Create({{ domain_name }} entity, IUnitOfWork uow);
+    Task Update({{ domain_name }} entity, IUnitOfWork uow);
 {{~ if !has_is_active && !has_is_deleted ~}}
     Task Delete(int id, int tenantId, IUnitOfWork uow);
 {{~ end ~}}
