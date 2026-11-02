@@ -51,11 +51,9 @@
     update_columns = update_columns | array.add col
   end
 
-  # soft-delete condition
+  # Видимость (Q-6b): is_deleted скрывается всегда; is_active в GetBy* не фильтруется
   if has_is_deleted
     soft_delete_condition = "NOT t.is_deleted"
-  else if has_is_active
-    soft_delete_condition = "t.is_active = true"
   else
     soft_delete_condition = null
   end
@@ -283,13 +281,11 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
             .Must("t.tenant_id = @TenantId", "TenantId", tenantId)
 {{~ if has_is_deleted ~}}
             .Must("t.is_deleted = @IsDeletedFilter", "IsDeletedFilter", false)
-{{~ else if has_is_active ~}}
-            .Must("t.is_active = @IsActiveFilter", "IsActiveFilter", true)
 {{~ end ~}}
 {{~ if display_col ~}}
             .When(filter.Search, "t.{{ display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search")
 {{~ end ~}}
-{{~ if has_is_active && has_is_deleted ~}}
+{{~ if has_is_active ~}}
             .When(filter.IsActive, "t.is_active = @FilterIsActive", "FilterIsActive")
 {{~ end ~}}
 {{~ for fk in foreign_keys ~}}
@@ -392,7 +388,8 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
             .Must("t.tenant_id = @TenantId", "TenantId", tenantId)
 {{~ if has_is_deleted ~}}
             .Must("t.is_deleted = @IsDeletedFilter", "IsDeletedFilter", false)
-{{~ else if has_is_active ~}}
+{{~ end ~}}
+{{~ if has_is_active ~}}
             .Must("t.is_active = @IsActiveFilter", "IsActiveFilter", true)
 {{~ end ~}}
 {{~ if display_col ~}}
