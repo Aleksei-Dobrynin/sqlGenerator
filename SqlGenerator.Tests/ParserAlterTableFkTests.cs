@@ -316,4 +316,142 @@ public class ParserAlterTableFkTests
         AssertFk(meeting, "video_file_id", "fs.file", "id", null);
         AssertFk(meeting, "audio_file_id", "fs.file", "id", "fk_meeting_audio_file");
     }
+
+    [Fact]
+    public void Alter_IfExists_IsParsed()
+    {
+        var sql = FileTable + """
+
+            CREATE TABLE task.meeting (
+                id BIGSERIAL PRIMARY KEY,
+                video_file_id BIGINT NULL,
+                audio_file_id BIGINT NULL
+            );
+            ALTER TABLE IF EXISTS task.meeting
+                ADD CONSTRAINT fk_meeting_video_file FOREIGN KEY (video_file_id) REFERENCES fs.file(id);
+            ALTER TABLE IF EXISTS ONLY task.meeting
+                ADD CONSTRAINT fk_meeting_audio_file FOREIGN KEY (audio_file_id) REFERENCES fs.file(id);
+            """;
+
+        var meeting = Parse(sql, "task.meeting");
+
+        AssertFk(meeting, "video_file_id", "fs.file", "id", "fk_meeting_video_file");
+        AssertFk(meeting, "audio_file_id", "fs.file", "id", "fk_meeting_audio_file");
+    }
+
+    [Fact]
+    public void Alter_LastStatementWithoutSemicolonAtEof_IsParsed()
+    {
+        var sql = FileTable + """
+
+            CREATE TABLE task.meeting (
+                id BIGSERIAL PRIMARY KEY,
+                video_file_id BIGINT NULL,
+                audio_file_id BIGINT NULL
+            );
+            ALTER TABLE task.meeting
+                ADD CONSTRAINT fk_meeting_video_file FOREIGN KEY (video_file_id) REFERENCES fs.file(id),
+                ADD CONSTRAINT fk_meeting_audio_file FOREIGN KEY (audio_file_id) REFERENCES fs.file(id)
+
+            """;
+
+        var meeting = Parse(sql, "task.meeting");
+
+        AssertFk(meeting, "video_file_id", "fs.file", "id", "fk_meeting_video_file");
+        AssertFk(meeting, "audio_file_id", "fs.file", "id", "fk_meeting_audio_file");
+    }
+
+    [Fact]
+    public void Alter_AtVeryStartOfText_IsParsed()
+    {
+        // ALTER — первый оператор текста (без предшествующей `;`); таблицы объявлены ниже.
+        var sql = "ALTER TABLE task.meeting ADD CONSTRAINT fk_meeting_video_file FOREIGN KEY (video_file_id) REFERENCES fs.file(id);\n"
+                  + FileTable + """
+
+            CREATE TABLE task.meeting (
+                id BIGSERIAL PRIMARY KEY,
+                video_file_id BIGINT NULL
+            );
+            """;
+
+        AssertFk(Parse(sql, "task.meeting"), "video_file_id", "fs.file", "id", "fk_meeting_video_file");
+    }
+
+    [Fact]
+    public void Alter_CommentsWithSemicolonsAndCommas_DoNotBreakClauses()
+    {
+        var sql = FileTable + """
+
+            CREATE TABLE task.meeting (
+                id BIGSERIAL PRIMARY KEY,
+                video_file_id BIGINT NULL,
+                audio_file_id BIGINT NULL
+            );
+            ALTER TABLE task.meeting
+                -- video; audio, both -> fs.file
+                ADD CONSTRAINT fk_meeting_video_file FOREIGN KEY (video_file_id) /* a; b, c */ REFERENCES fs.file(id), /* next; one, */
+                ADD CONSTRAINT fk_meeting_audio_file FOREIGN KEY (audio_file_id) REFERENCES fs.file(id); -- tail; x, y
+            """;
+
+        var meeting = Parse(sql, "task.meeting");
+
+        AssertFk(meeting, "video_file_id", "fs.file", "id", "fk_meeting_video_file");
+        AssertFk(meeting, "audio_file_id", "fs.file", "id", "fk_meeting_audio_file");
+    }
+
+    // ---------- Q-45: ALTER TABLE матчится только в начале оператора ----------
+
+    private const string UsersPosts = """
+        CREATE TABLE users (id SERIAL PRIMARY KEY);
+        CREATE TABLE posts (id SERIAL PRIMARY KEY, author_id INT, note TEXT);
+
+        """;
+
+    [Fact]
+    public void AlterInsideStringLiteral_DoesNotSwallowFollowingFkAlter()
+    {
+        // Сценарий ревьюера: матч, начатый внутри литерала EXECUTE '...', инвертировал чётность
+        // кавычек и проглатывал следующий FK-ALTER до `;` внутри 'Posts; main'.
+        var sql = UsersPosts + """
+            DO $$ BEGIN EXECUTE 'ALTER TABLE posts ADD COLUMN z INT'; END $$;
+            ALTER TABLE posts ADD CONSTRAINT fk_posts_author FOREIGN KEY (author_id) REFERENCES users(id);
+            COMMENT ON TABLE posts IS 'Posts; main';
+            """;
+
+        AssertFk(Parse(sql, "posts"), "author_id", "users", "id", "fk_posts_author");
+    }
+
+    [Theory]
+    [InlineData(@"E'don\'t'")]
+    [InlineData(@"E'don\'t ALTER TABLE posts ADD x'")]
+    public void EscapeStrings_AroundFkAlter_DoNotLoseFk(string literal)
+    {
+        var sql = UsersPosts +
+                  $"COMMENT ON TABLE posts IS {literal};\n" +
+                  "ALTER TABLE posts ADD CONSTRAINT fk_posts_author FOREIGN KEY (author_id) REFERENCES users(id);\n" +
+                  $"COMMENT ON COLUMN posts.note IS {literal};\n";
+
+        AssertFk(Parse(sql, "posts"), "author_id", "users", "id", "fk_posts_author");
+    }
+
+    // ---------- Q-45: линейное время на патологическом входе ----------
+
+    [Theory]
+    [InlineData(5000, "ALTER TABLE posts ADD CONSTRAINT fk_{0} FOREIGN KEY (author_id) REFERENCES users(id)")]
+    [InlineData(3000, "ALTER TABLE posts ADD CONSTRAINT ck_{0} CHECK (note <> 'x)")]
+    public void PathologicalInput_ParsesUnderTwoSeconds(int lines, string lineFormat)
+    {
+        SqlParser.ParsePostgresCreateTableScript(UsersPosts); // прогрев JIT/кэша регэкспов
+
+        var sb = new System.Text.StringBuilder(UsersPosts);
+        for (var i = 0; i < lines; i++)
+            sb.AppendLine(string.Format(lineFormat, i));
+        var sql = sb.ToString();
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        SqlParser.ParsePostgresCreateTableScript(sql);
+        sw.Stop();
+
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"parse took {sw.Elapsed.TotalMilliseconds:F0} ms");
+    }
 }
