@@ -119,7 +119,7 @@ public class {{ entity_name }}
             IsDeleted = false,
 {{~ end ~}}
 {{~ if has_audit ~}}
-            CreatedAt = DateTimeOffset.UtcNow, // TODO: Заменить на IDateTimeProvider.UtcNow
+            CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
             CreatedBy = createdBy
 {{~ end ~}}
@@ -166,7 +166,7 @@ public class {{ entity_name }}
         {{ col.name | to_pascal_case }} = {{ col.name | to_camel_case }};
 {{~ end ~}}
 {{~ if has_audit ~}}
-        UpdatedAt = DateTimeOffset.UtcNow; // TODO: Заменить на IDateTimeProvider.UtcNow
+        UpdatedAt = DateTimeOffset.UtcNow;
         UpdatedBy = updatedBy;
 {{~ end ~}}
 
@@ -177,7 +177,7 @@ public class {{ entity_name }}
     public void Delete(int userId)
     {
         IsDeleted = true;
-        DeletedAt = DateTimeOffset.UtcNow; // TODO: Заменить на IDateTimeProvider.UtcNow
+        DeletedAt = DateTimeOffset.UtcNow;
         DeletedBy = userId;
 {{~ if has_audit ~}}
         UpdatedAt = DateTimeOffset.UtcNow;
@@ -191,7 +191,7 @@ public class {{ entity_name }}
     {
         IsActive = true;
 {{~ if has_audit ~}}
-        UpdatedAt = DateTimeOffset.UtcNow; // TODO: Заменить на IDateTimeProvider.UtcNow
+        UpdatedAt = DateTimeOffset.UtcNow;
         UpdatedBy = updatedBy;
 {{~ end ~}}
     }
@@ -200,7 +200,7 @@ public class {{ entity_name }}
     {
         IsActive = false;
 {{~ if has_audit ~}}
-        UpdatedAt = DateTimeOffset.UtcNow; // TODO: Заменить на IDateTimeProvider.UtcNow
+        UpdatedAt = DateTimeOffset.UtcNow;
         UpdatedBy = updatedBy;
 {{~ end ~}}
     }
