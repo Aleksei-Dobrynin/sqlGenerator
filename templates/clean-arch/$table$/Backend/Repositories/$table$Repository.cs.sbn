@@ -112,7 +112,7 @@
   end
 
   # Поиск цели в all_tables: references_table без учёта регистра; иначе — по имени после последней «.»,
-  # если такая таблица ровно одна. В JOIN остаётся references_table как в DDL.
+  # если у одной из сторон нет схемы и такая таблица ровно одна. В JOIN остаётся references_table как в DDL.
   fk_display = {}
   dsp_ref_cols = {}
   display_fk_names = []
@@ -127,10 +127,13 @@
         end
       end
       if dsp_tbl == null
+        # fallback по имени — только если у одной из сторон нет схемы (ext.member ≠ demo.member)
         dsp_short = dsp_ref_tbl | string.split "." | array.last
+        dsp_ref_has_schema = dsp_ref_tbl | string.contains "."
         dsp_matches = 0
         dsp_cand = null
         for tbl in all_tables
+          if dsp_ref_has_schema && (tbl.table_name | string.contains "."); continue; end
           if (tbl.table_name | string.downcase | string.split "." | array.last) == dsp_short
             dsp_matches = dsp_matches + 1
             dsp_cand = tbl
