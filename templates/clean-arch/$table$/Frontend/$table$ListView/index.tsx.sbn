@@ -48,7 +48,8 @@ interface Props {
   idMain?: number;
 }
 
-const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ editMode = 'popup', idMain }: Props) {
+// idMain передаётся из mtmTabs родителя; фильтрация списка по родителю не реализована — открытый вопрос Q-9.
+const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ editMode = 'popup' }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [store] = useState(create{{ entity_name }}ListStore);
@@ -137,7 +138,9 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
         onPageSizeChange={store.setPageSize}
         emptyText={t('common:noData')}
         onEdit={(row) => handleEdit(row.id)}
-{{~ if first_display_col ~}}
+{{~ if first_display_col && first_display_col.is_nullable ~}}
+        onDelete={(row) => store.deleteItem(row.id, row.{{ first_display_col.name | to_camel_case }} ?? String(row.id))}
+{{~ else if first_display_col ~}}
         onDelete={(row) => store.deleteItem(row.id, row.{{ first_display_col.name | to_camel_case }})}
 {{~ else ~}}
         onDelete={(row) => store.deleteItem(row.id, String(row.id))}
