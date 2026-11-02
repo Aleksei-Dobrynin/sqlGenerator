@@ -16,6 +16,13 @@ public class PresetInfo
     [JsonPropertyName("version")]
     public string Version { get; set; } = "";
 
+    /// <summary>
+    /// Генерировать ли глобальный каркас локалей (LocaleGenerator). false — пресет эмитит
+    /// фрагменты локалей своими шаблонами (Q-13). По умолчанию true (обратная совместимость).
+    /// </summary>
+    [JsonPropertyName("localeSkeleton")]
+    public bool LocaleSkeleton { get; set; } = true;
+
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true

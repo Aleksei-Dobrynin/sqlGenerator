@@ -173,7 +173,11 @@ namespace SQLFileGenerator
 
             // D-21/F-3: каркас словарей i18next (label/message/common) из схемы. Идемпотентно —
             // существующие переводы не затираются. Язык по умолчанию "en".
-            LocaleGenerator.GenerateLocales(tables, resultDir);
+            // Q-13: пресет может отключить каркас ("localeSkeleton": false в preset.json) —
+            // тогда фрагменты локалей генерирует сам пресет шаблонами.
+            var localeSkeleton = !PresetInfo.TryRead(templatesDir, out var presetInfo) || presetInfo!.LocaleSkeleton;
+            if (localeSkeleton)
+                LocaleGenerator.GenerateLocales(tables, resultDir);
         }
 
         /// <summary>
