@@ -1633,7 +1633,7 @@ new:
 ```
 new:
 ```
-[RequireModule("TODO_module_code")] // TODO: код модуля из sys.module (в эталоне: organization, documents, audit, admin, ai-insights); без замены — 403 MODULE_NOT_LICENSED для всех, кроме ADMIN
+[RequireModule("TODO_module_code")] // TODO: код модуля из sys.module (в эталоне: organization, documents, audit, admin); без замены — 403 MODULE_NOT_LICENSED для всех, кроме ADMIN
 ```
 - [ ] **Step 2: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\RefWidgetKind\Backend\Controllers\RefWidgetKindController.cs` — `RequirePermission("ref-widget-kinds.read")` и т.д. (6 мест).
 - [ ] **Step 3: Коммит** — `feat(clean-arch): permission codes follow kebab-plural route (Q-4)` + `Co-Authored-By`.
