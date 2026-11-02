@@ -41,6 +41,22 @@
     end
   end
 
+  # Поддерживаемый PK (Q-39): ровно одна PK-колонка id целочисленного типа.
+  # primary_key движка = первая PK-колонка (составной PK не виден), поэтому считаем по columns
+  pk_count = 0
+  pk_supported = false
+  for col in columns
+    if col.is_primary_key
+      pk_count = pk_count + 1
+      if (col.name | string.downcase) == "id" && (col.csharp_type == "int" || col.csharp_type == "long")
+        pk_supported = true
+      end
+    end
+  end
+  if pk_count != 1
+    pk_supported = false
+  end
+
   # Filter columns for Create/Update params (exclude system + tenant + flags)
   dto_columns = []
   for col in editable_columns
@@ -74,6 +90,9 @@
 ~}}
 {{~ if !has_tenant ~}}
 #error clean-arch: таблица {{ table_name }} без tenant_id не поддерживается (multi-tenant core, решение Q-18b) — реализуйте сущность вручную
+{{~ end ~}}
+{{~ if !pk_supported ~}}
+#error clean-arch: таблица {{ table_name }} без одиночного целочисленного PK id не поддерживается (решение Q-39) — реализуйте сущность вручную
 {{~ end ~}}
 using Template_v1.Domain.Exceptions;
 using Template_v1.Domain.Interfaces;
