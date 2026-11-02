@@ -51,19 +51,22 @@
   end
   # END snippet fk_target
 
-  # Q-53: вкладка только для ребёнка с поддерживаемым PK — ровно одна PK-колонка id типа int/long
-  # (то же условие, что #error в Backend/Domain, Q-39); junction с составным PK вкладку не даёт
-  child_pk_ok = {}
+  # Q-53/Q-55: вкладка только для ребёнка с поддерживаемой сущностью — условия Q-18b и Q-39 (#error в Backend/Domain):
+  # есть колонка tenant_id и ровно одна PK-колонка id типа int/long; junction с составным PK и таблица без tenant_id
+  # вкладку не дают
+  child_supported = {}
   for pk_tbl in all_tables
     pk_n = 0
     pk_ok = false
+    pk_tenant = false
     for pk_col in pk_tbl.columns
+      if pk_col.name == "tenant_id"; pk_tenant = true; end
       if pk_col.is_primary_key
         pk_n = pk_n + 1
         if (pk_col.name | string.downcase) == "id" && (pk_col.csharp_type == "int" || pk_col.csharp_type == "long"); pk_ok = true; end
       end
     end
-    child_pk_ok[pk_tbl.table_name] = pk_ok && pk_n == 1
+    child_supported[pk_tbl.table_name] = pk_ok && pk_n == 1 && pk_tenant
   end
 
   is_ref_parent = table_name | string.split "." | array.last | string.downcase | string.starts_with "ref_"
@@ -71,7 +74,7 @@
   virtual_child_tables = []
   if !is_ref_parent
     for tbl in all_tables
-      if tbl.table_name != table_name && child_pk_ok[tbl.table_name]
+      if tbl.table_name != table_name && child_supported[tbl.table_name]
         is_child = false
         for fk in tbl.foreign_keys
           fk_tgt = fk_target(fk.references_table)
@@ -86,7 +89,7 @@
       end
     end
     for tbl in virtual_all_tables
-      if tbl.table_name != table_name && child_pk_ok[tbl.table_name]
+      if tbl.table_name != table_name && child_supported[tbl.table_name]
         already_added = false
         for ct in child_tables
           if ct.table_name == tbl.table_name; already_added = true; end

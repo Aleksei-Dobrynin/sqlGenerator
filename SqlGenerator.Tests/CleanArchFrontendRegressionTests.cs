@@ -80,12 +80,19 @@ CREATE TABLE demo.widget_kind_link (
     widget_id INT REFERENCES demo.widget(id),
     kind_id   INT REFERENCES demo.ref_widget_kind(id),
     PRIMARY KEY (widget_id, kind_id)
+);
+CREATE TABLE demo.widget_untenanted (
+    id        SERIAL PRIMARY KEY,
+    widget_id INT  NOT NULL REFERENCES demo.widget(id),
+    note      TEXT
 );";
         WithGenerated(sql, read =>
         {
             var tabs = read("Widget/Frontend/WidgetAddEditView/mtmTabs.tsx");
             Assert.Contains("WidgetNoteListView", tabs);
             Assert.DoesNotContain("WidgetKindLinkListView", tabs);
+            // Q-55: ребёнок без tenant_id (#error Q-18b) — не вкладка
+            Assert.DoesNotContain("WidgetUntenantedListView", tabs);
         });
     }
 
