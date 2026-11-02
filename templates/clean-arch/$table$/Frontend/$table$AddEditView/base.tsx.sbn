@@ -51,6 +51,28 @@
   end
 
   entity_camel = entity_name | to_camel_case
+
+  # Ключ локали колонки (Q-35): label:<entityCamel>.<ключ>; FK/VFK — после remove_id_suffix.
+  # Совпадение со служебным ключом сущности (title, new<Entity>, edit<Entity>, deleteConfirm) → суффикс Field.
+  # Сниппет продублирован в Integration/_locales.json, ListView/index.tsx, AddEditView/base.tsx — держать одинаковым.
+  # Словари вместо array.contains: LoopLimit Scriban (1000) считает и внутренние итерации функций суммарно.
+  reserved_keys = {}
+  reserved_keys["title"] = true
+  reserved_keys["new" + entity_name] = true
+  reserved_keys["edit" + entity_name] = true
+  reserved_keys["deleteConfirm"] = true
+  label_key = {}
+  for col in dto_columns
+    if col.is_foreign_key || (vfk_col_names | array.contains col.name)
+      col_key = col.name | remove_id_suffix | to_camel_case
+    else
+      col_key = col.name | to_camel_case
+    end
+    if reserved_keys[col_key]
+      col_key = col_key + "Field"
+    end
+    label_key[col.name] = col_key
+  end
 ~}}
 import { observer } from 'mobx-react';
 import { Grid, TextField{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}{{~ if has_datetime ~}}, DateField{{~ end ~}}{{~ if has_ts ~}}, TimeField{{~ end ~}}{{~ if has_bool ~}}, SwitchField{{~ end }} } from '@ui-kit';
@@ -80,7 +102,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
       <Grid size={{ '{{' }} xs: 12, sm: 6 {{ '}}' }}>
         <SelectField
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | remove_id_suffix | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }} ?? ''}
           options={store.{{ col.name | remove_id_suffix | to_camel_case }}Refs.map((r) => ({ id: r.id, label: r.displayName }))}
           onChange={(name, value) => store.handleSelectChange(name, value as number)}
@@ -98,7 +120,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
       <Grid size={{ '{{' }} xs: 12, sm: 6 {{ '}}' }}>
         <SwitchField
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           checked={store.{{ col.name | to_camel_case }}}
           onChange={store.handleChange}
           dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
@@ -109,7 +131,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         <DateField
           id="{{ col.name | to_camel_case }}Date"
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }}}
           onChange={(name, value) => store.handleDateTimeChange(name, 'date', value)}
 {{~     if !col.is_nullable ~}}
@@ -126,7 +148,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         <TimeField
           id="{{ col.name | to_camel_case }}Time"
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }}}
           onChange={(name, value) => store.handleDateTimeChange(name, 'time', value)}
           error={false}
@@ -139,7 +161,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         <DateField
           id="{{ col.name | to_camel_case }}"
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }}}
           onChange={store.handleChange}
 {{~     if !col.is_nullable ~}}
@@ -157,7 +179,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         <TextField
           id="{{ col.name | to_camel_case }}"
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={String(store.{{ col.name | to_camel_case }})}
           onChange={(name, value) => store.handleChange(name, Number(value) || 0)}
           type="number"
@@ -171,7 +193,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         <TextField
           id="{{ col.name | to_camel_case }}"
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }} != null ? String(store.{{ col.name | to_camel_case }}) : ''}
           onChange={(name, value) => store.handleChange(name, value ? Number(value) : null)}
           type="number"
@@ -183,7 +205,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         <TextField
           id="{{ col.name | to_camel_case }}"
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }} ?? ''}
           onChange={(name, value) => store.handleChange(name, value || null)}
           dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
@@ -194,7 +216,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         <TextField
           id="{{ col.name | to_camel_case }}"
           name="{{ col.name | to_camel_case }}"
-          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }}}
           onChange={store.handleChange}
           error={!!store.errors.{{ col.name | to_camel_case }}}

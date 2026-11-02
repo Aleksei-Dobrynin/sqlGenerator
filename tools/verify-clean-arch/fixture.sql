@@ -91,3 +91,13 @@ CREATE TABLE demo.widget_audit_child (
     owner_id    INT          NOT NULL REFERENCES demo.widget_owner(id),
     note        TEXT
 );
+
+-- Task 27b
+CREATE TABLE demo.widget_doc (
+    id              SERIAL PRIMARY KEY,
+    tenant_id       INT          NOT NULL REFERENCES sys.tenant(id),
+    title           VARCHAR(200) NOT NULL,
+    delete_confirm  TEXT,
+    widget_id       INT          REFERENCES demo.widget(id),
+    widget          VARCHAR(100)
+);

@@ -15,31 +15,59 @@
   end
   entity_camel = entity_name | to_camel_case
 
-  # Ключи label:<entityCamel>.* — те же, что используют шаблоны ListView/AddEditView (Q-13).
-  # Рендер циклом с for.last: перевод строки берётся из шаблона, а не из array.join (без смешения CRLF/LF)
-  entries = []
-  entries = entries | array.add ('"title": "' + entity_name + '"')
-  entries = entries | array.add ('"new' + entity_name + '": "New ' + entity_name + '"')
-  entries = entries | array.add ('"edit' + entity_name + '": "Edit ' + entity_name + '"')
-  entries = entries | array.add ('"deleteConfirm": "Delete ' + '{' + '{name}' + '}' + '?"')
+  # Ключ локали колонки (Q-35): label:<entityCamel>.<ключ>; FK/VFK — после remove_id_suffix.
+  # Совпадение со служебным ключом сущности (title, new<Entity>, edit<Entity>, deleteConfirm) → суффикс Field.
+  # Сниппет продублирован в Integration/_locales.json, ListView/index.tsx, AddEditView/base.tsx — держать одинаковым.
+  # Словари вместо array.contains: LoopLimit Scriban (1000) суммирует и внутренние итерации функций.
+  reserved_keys = {}
+  reserved_keys["title"] = true
+  reserved_keys["new" + entity_name] = true
+  reserved_keys["edit" + entity_name] = true
+  reserved_keys["deleteConfirm"] = true
+  label_key = {}
   for col in dto_columns
     if col.is_foreign_key || (vfk_col_names | array.contains col.name)
-      key = col.name | remove_id_suffix | to_camel_case
+      col_key = col.name | remove_id_suffix | to_camel_case
     else
-      key = col.name | to_camel_case
+      col_key = col.name | to_camel_case
     end
-    entries = entries | array.add ('"' + key + '": "' + col.name + '"')
+    if reserved_keys[col_key]
+      col_key = col_key + "Field"
+    end
+    label_key[col.name] = col_key
   end
-  if has_is_active
-    entries = entries | array.add '"isActive": "Active"'
+
+  # Ключи label:<entityCamel>.* — те же, что используют шаблоны ListView/AddEditView (Q-13).
+  # Q-35: повторяющийся ключ (FK kind_id и колонка kind → kind) выдаётся один раз — первое вхождение;
+  # ключи и значения JSON-экранируются (\ → \\, " → \").
+  # Без растущих массивов (array.add копирует список и тратит LoopLimit): решения — в словарях,
+  # запятая ставится ПЕРЕД записью колонки, перевод строки — из текста шаблона (без смешения CRLF/LF).
+  seen_keys = {}
+  seen_keys["title"] = true
+  seen_keys["new" + entity_name] = true
+  seen_keys["edit" + entity_name] = true
+  seen_keys["deleteConfirm"] = true
+  emit_key = {}
+  emit_value = {}
+  for col in dto_columns
+    if !seen_keys[label_key[col.name]]
+      seen_keys[label_key[col.name]] = true
+      emit_key[col.name] = label_key[col.name] | string.replace "\\" "\\\\" | string.replace "\"" "\\\""
+      emit_value[col.name] = col.name | string.replace "\\" "\\\\" | string.replace "\"" "\\\""
+    end
   end
+  emit_is_active = has_is_active && !seen_keys["isActive"]
+  entity_json = entity_name | string.replace "\\" "\\\\" | string.replace "\"" "\\\""
 ~}}
 {
   "label": {
     "{{ entity_camel }}": {
-{{~ for e in entries ~}}
-      {{ e }}{{ if !for.last }},{{ end }}
-{{~ end ~}}
+      "title": "{{ entity_json }}",
+      "new{{ entity_json }}": "New {{ entity_json }}",
+      "edit{{ entity_json }}": "Edit {{ entity_json }}",
+      "deleteConfirm": "Delete {{ '{{' }}name{{ '}}' }}?"{{ for col in dto_columns }}{{ if emit_key[col.name] }},
+      "{{ emit_key[col.name] }}": "{{ emit_value[col.name] }}"{{ end }}{{ end }}{{ if emit_is_active }},
+      "isActive": "Active"{{ end }}
     }
   },
   "common": {
