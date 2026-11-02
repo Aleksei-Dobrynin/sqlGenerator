@@ -46,7 +46,7 @@
     <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="170.15.0" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.21.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <PackageReference Include="Scriban" Version="6.0.0" />
+    <PackageReference Include="Scriban" Version="7.5.3" />
   </ItemGroup>
 
   <ItemGroup>
