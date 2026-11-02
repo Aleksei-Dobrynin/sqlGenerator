@@ -63,15 +63,20 @@ const {{ entity_name }}PopupForm = observer(function {{ entity_name }}PopupForm(
   const { t } = useTranslation();
   const [store] = useState(create{{ entity_name }}FormStore);
 
+{{~ if has_refs ~}}
+  const parentKey = parentFilter?.key;
+  const parentValue = parentFilter?.value;
+
+{{~ end ~}}
   useEffect(() => {
     if (openPanel) {
       store.clearStore();
 {{~ if has_refs ~}}
-      if (!id && parentFilter) store.handleSelectChange(parentFilter.key, parentFilter.value);
+      if (!id && parentKey !== undefined && parentValue !== undefined) store.handleSelectChange(parentKey, parentValue);
 {{~ end ~}}
       store.doLoad(id);
     }
-  }, [openPanel, id, store{{ if has_refs }}, parentFilter?.key, parentFilter?.value{{ end }}]);
+  }, [openPanel, id, store{{ if has_refs }}, parentKey, parentValue{{ end }}]);
 
   const handleCancel = () => {
     store.clearStore();

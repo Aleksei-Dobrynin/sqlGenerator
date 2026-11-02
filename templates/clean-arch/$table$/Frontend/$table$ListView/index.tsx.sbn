@@ -55,14 +55,19 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
   const navigate = useNavigate();
   const [store] = useState(create{{ entity_name }}ListStore);
 
+{{~ if has_fk || has_vfk ~}}
+  const parentKey = parentFilter?.key;
+  const parentValue = parentFilter?.value;
+
+{{~ end ~}}
   useEffect(() => {
 {{~ if has_fk || has_vfk ~}}
-    if (parentFilter) store.setParentFilter(parentFilter.key, parentFilter.value);
+    if (parentKey !== undefined && parentValue !== undefined) store.setParentFilter(parentKey, parentValue);
     store.loadRefs();
 {{~ end ~}}
     store.loadData();
     return () => store.clearStore();
-  }, [store{{ if has_fk || has_vfk }}, parentFilter?.key, parentFilter?.value{{ end }}]);
+  }, [store{{ if has_fk || has_vfk }}, parentKey, parentValue{{ end }}]);
 
   const handleCreate = () => {
     if (editMode === 'page') navigate('/user/{{ route_name }}s/create');
