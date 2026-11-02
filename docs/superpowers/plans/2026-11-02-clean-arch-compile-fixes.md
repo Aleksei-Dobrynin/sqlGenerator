@@ -3311,6 +3311,8 @@ Expected: для `default` — `rc=0` (вывод не изменился) **и�
 | Q-31 | 🤖 Task 27: `_locales.json` рендерит `array.join ",
 "` → голые LF в CRLF-файле | Рендер циклом построчно, как в Task 6 | Единообразие окончаний строк сген-вывода |
 | Q-32 | 🤖 Task E0: база сравнения для `clean-arch` при движковых правках | Вершина `fix/clean-arch-compile` до слияния движковой дорожки (не `master`): `master` не содержит шаблонных правок ветки, diff зашумлён. Для `default` — `master` | Изолирует эффект движка от шаблонных правок |
+| Q-33 | 🤖 Ревью T17: `Parser.ToPascalCase` (EntityName) и `StringExtensions.ToPascalCase` (`to_pascal_case`) разошлись на mixed-case: `CREATE TABLE "DocTemplate"` → папка `Doctemplate`, импорт lookup → `DocTemplate` | Parser делегирует в `StringExtensions.ToPascalCase` (одна реализация) | Убирает класс дефектов; на snake_case-именах вывод не меняется |
+| Q-34 | 🤖 Ревью T17: `ToCamelCase("HTTPServer")` → `hTTPServer`, а System.Text.Json даёт `httpServer` — JSON-контракт C#↔TS расходится | ToCamelCase по алгоритму STJ `FixCasing` (ведущая серия заглавных в нижний регистр, кроме последней перед строчной) | Совпадение ключей сериализации с TS-полями |
 
 | Q | Находки | Вопрос | Движок? | Статус |
 |---|---|---|---|---|
