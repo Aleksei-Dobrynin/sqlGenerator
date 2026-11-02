@@ -37,12 +37,13 @@
   end
   has_audit = audit_count == 4 && audit_tz_ok
 
-  # Build non-PK columns for INSERT
+  # Build non-PK columns for INSERT; без полного аудита (B-18) аудит-колонки отдаются DEFAULT БД,
+  # иначе в INSERT уйдёт default(DateTimeOffset) = 0001-01-01
   insert_columns = []
   for col in columns
-    if !col.is_primary_key
-      insert_columns = insert_columns | array.add col
-    end
+    if col.is_primary_key; continue; end
+    if !has_audit && (col.name == "created_at" || col.name == "updated_at" || col.name == "created_by" || col.name == "updated_by"); continue; end
+    insert_columns = insert_columns | array.add col
   end
 
   # Build columns for UPDATE (editable + is_active + audit updated + soft-delete)
