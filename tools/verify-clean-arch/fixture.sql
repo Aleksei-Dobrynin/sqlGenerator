@@ -1,0 +1,42 @@
+CREATE TABLE demo.ref_widget_kind (
+    id          SERIAL PRIMARY KEY,
+    tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
+    code        VARCHAR(50)  NOT NULL,
+    name        VARCHAR(200) NOT NULL
+);
+
+CREATE TABLE demo.widget (
+    id          SERIAL PRIMARY KEY,
+    tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
+    name        VARCHAR(200) NOT NULL,
+    note        TEXT,
+    kind_id     INT          NOT NULL REFERENCES demo.ref_widget_kind(id),
+    priority    SMALLINT     NOT NULL,
+    ext_uid     UUID,
+    ratio       DOUBLE PRECISION,
+    valid_from  DATE,
+    is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
+    is_deleted  BOOLEAN      NOT NULL DEFAULT FALSE,
+    deleted_at  TIMESTAMPTZ,
+    deleted_by  INT          REFERENCES org.employee(id),
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    created_by  INT          REFERENCES org.employee(id),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_by  INT          REFERENCES org.employee(id)
+);
+
+CREATE TABLE demo.widget_note (
+    id          SERIAL PRIMARY KEY,
+    tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
+    widget_id   INT          NOT NULL REFERENCES demo.widget(id),
+    note        TEXT,
+    flag        BOOLEAN      NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE demo.widget_opt (
+    id          SERIAL PRIMARY KEY,
+    tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
+    widget_id   INT,
+    label       TEXT,
+    enabled     BOOLEAN      NOT NULL DEFAULT FALSE
+);
