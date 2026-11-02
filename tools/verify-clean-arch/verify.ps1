@@ -32,6 +32,11 @@ foreach ($protected in @($Ref, $Gen)) {
         Stop-Infra "Work dir '$Work' is inside '$protected'"
     }
 }
+# Safety: never a drive root or the user's home dir as $Work (even with a marker file)
+$workNorm = $Work.TrimEnd('\')
+foreach ($forbidden in @([System.IO.Path]::GetPathRoot($Work), $HOME, $env:USERPROFILE)) {
+    if ($forbidden -and $workNorm -ieq $forbidden.TrimEnd('\')) { Stop-Infra "Work dir '$Work' is a drive root or the home dir; pass a dedicated -Work" }
+}
 # Safety (M-3): an existing non-empty $Work is used only if it carries the marker file written by this harness,
 # so a mistyped -Work (a project or home folder) is never touched. Old work dirs from before the marker give INFRA.
 $workMarker = Join-Path $Work '.sqlgen-verify-work'
@@ -39,10 +44,11 @@ if (Test-Path -LiteralPath $Work) {
     if (-not (Test-Path -LiteralPath $Work -PathType Container)) { Stop-Infra "Work path '$Work' is a file, not a directory" }
     $workHasItems = @(Get-ChildItem -LiteralPath $Work -Force | Select-Object -First 1).Count -gt 0
     if ($workHasItems -and -not (Test-Path -LiteralPath $workMarker -PathType Leaf)) {
-        Stop-Infra "Work dir '$Work' is not empty and has no marker file '.sqlgen-verify-work' (not a harness work dir, or created before the marker). Delete the dir or pass a new -Work."
+        Stop-Infra "Work dir '$Work' is not empty and has no marker file '.sqlgen-verify-work' (not created by this harness): if this is an old harness work dir, delete it; otherwise pass a new -Work."
     }
 }
-New-Item -ItemType Directory -Force $Work | Out-Null
+# New-Item has no -LiteralPath in PS 5.1; its -Path is taken literally ('[1]' in a name works, checked)
+New-Item -ItemType Directory -Force -Path $Work | Out-Null
 Set-Content -LiteralPath $workMarker -Encoding ASCII -Value 'Work dir of tools/verify-clean-arch/verify.ps1: out, backend, frontend, frontend-run are removed on every run.'
 if (-not (Test-Path $Sql)) { Stop-Infra "SQL file not found: $Sql" }
 if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\typescript\bin\tsc'))) { Stop-Infra "tsc not found in reference: $Ref" }
@@ -75,7 +81,7 @@ if (Test-Path $feRun) {
     Remove-FeRunJunction
     Remove-Item -Recurse -Force $feRun
 }
-foreach ($d in @($out, $be, $fe)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+foreach ($d in @($out, $be, $fe)) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
 
 # --- 1. Generation (cwd = generator repo: the templates dir is resolved from cwd, Program.cs) ---
 $genArgs = @('run', '--no-launch-profile', '--project', (Join-Path $Gen 'SQLFileGenerator.csproj'), '--',
