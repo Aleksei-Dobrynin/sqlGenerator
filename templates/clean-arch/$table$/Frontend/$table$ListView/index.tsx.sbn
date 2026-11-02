@@ -99,7 +99,9 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
         dataCy="{{ entity_camel }}-list"
       />
 
+{{~ if has_fk || has_vfk ~}}
       <Box sx={{ '{{' }} mb: 2, display: 'flex', gap: 1, alignItems: 'center' {{ '}}' }}>
+{{~ end ~}}
         <SearchBar
           value={store.searchField}
           onChange={store.changeSearch}
@@ -125,7 +127,9 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
         />
 {{~   end ~}}
 {{~ end ~}}
+{{~ if has_fk || has_vfk ~}}
       </Box>
+{{~ end ~}}
 
       <DataTable<I{{ entity_name }}ListDto>
         columns={columns}

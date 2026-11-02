@@ -32,7 +32,7 @@ const {{ entity_name }}AddEditView = observer(function {{ entity_name }}AddEditV
         <{{ entity_name }}AddEditBase store={store} />
       </Paper>
       <Box sx={{ '{{' }} display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 2 {{ '}}' }}>
-        <MuiButton onClick={() => navigate(-1)} data-cy="{{ entity_camel }}-page-cancel-btn">
+        <MuiButton onClick={() => navigate('/user/{{ route_name }}s')} data-cy="{{ entity_camel }}-page-cancel-btn">
           {t('common:cancel')}
         </MuiButton>
         <MuiButton
