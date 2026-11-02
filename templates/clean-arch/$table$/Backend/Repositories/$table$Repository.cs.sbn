@@ -78,16 +78,90 @@
     update_set = update_set | array.add "updated_by = @UpdatedBy"
   end
 
+  # Display-имя FK/VFK (Q-8, B-5): выражение по колонкам целевой таблицы из all_tables
+  #   name (+ name_kg и name_en → {Field()} i18n по @Lang) → title → last_name + first_name (+ middle_name)
+  #   → первая NOT NULL строковая колонка цели (не PK/FK/системная/служебная);
+  #   nullable name/title → COALESCE(…, id::text), как Lookup цели (B-25);
+  #   цель вне генерации / ничего не подошло → NULL::text без JOIN.
+  # Словари all_tables общие для всех шаблонов — только чтение.
+  display_targets = []
+  for col in dto_columns
+    if col.is_foreign_key
+      fk_target = null
+      for fk in foreign_keys
+        if fk_target == null && fk.column_name == col.name
+          fk_target = fk.references_table
+        end
+      end
+      display_targets = display_targets | array.add { col_name: col.name, alias: "fk_" + (col.name | to_snake_case), target_table: fk_target }
+    end
+  end
+  for vfk in virtual_foreign_keys
+    display_targets = display_targets | array.add { col_name: vfk.column_name, alias: "vfk_" + (vfk.column_name | to_snake_case), target_table: vfk.references_table }
+  end
+
+  display_skip_cols = ["tenant_id", "is_active", "is_deleted", "deleted_at", "deleted_by"]
+  fk_display = {}
+  display_fk_names = []
+  for dt in display_targets
+    expr = null
+    for tbl in all_tables
+      if tbl.table_name != dt.target_table; continue; end
+      a = dt.alias
+      tcols = {}
+      for tc in tbl.columns
+        tcols[tc.name] = tc
+      end
+      c_name = tcols["name"]
+      c_title = tcols["title"]
+      if c_name != null && c_name.csharp_type != "string"; c_name = null; end
+      if c_title != null && c_title.csharp_type != "string"; c_title = null; end
+      if c_name != null
+        if tcols["name_kg"] != null && tcols["name_en"] != null
+          expr = "{Field(\"" + a + "\")}"
+        else
+          expr = a + ".name"
+        end
+        if c_name.is_nullable
+          expr = "COALESCE(" + expr + ", " + a + ".id::text)"
+        end
+      else if c_title != null
+        expr = a + ".title"
+        if c_title.is_nullable
+          expr = "COALESCE(" + expr + ", " + a + ".id::text)"
+        end
+      else if tcols["last_name"] != null && tcols["first_name"] != null
+        expr = "concat_ws(' ', " + a + ".last_name, " + a + ".first_name"
+        if tcols["middle_name"] != null
+          expr = expr + ", " + a + ".middle_name"
+        end
+        expr = expr + ")"
+      else
+        for tc in tbl.columns
+          if expr == null && tc.csharp_type == "string" && !tc.is_nullable && !tc.is_primary_key && !tc.is_foreign_key && !tc.is_system && !(display_skip_cols | array.contains tc.name)
+            expr = a + "." + tc.name
+          end
+        end
+      end
+    end
+    if expr == null
+      fk_display[dt.col_name] = "NULL::text /* TODO: display-имя */"
+    else
+      fk_display[dt.col_name] = expr
+      display_fk_names = display_fk_names | array.add dt.col_name
+    end
+  end
+
   # SELECT для Detail/List: собственные колонки + display-имена FK/VFK + is_active
   dto_select = ["t.id AS Id"]
   for col in dto_columns
     dto_select = dto_select | array.add ("t." + (col.name | to_snake_case) + " AS " + (col.name | to_pascal_case))
     if col.is_foreign_key
-      dto_select = dto_select | array.add ("fk_" + (col.name | to_snake_case) + ".name AS " + (col.name | remove_id_suffix | to_pascal_case) + "DisplayName")
+      dto_select = dto_select | array.add (fk_display[col.name] + " AS " + (col.name | remove_id_suffix | to_pascal_case) + "DisplayName")
     end
   end
   for vfk in virtual_foreign_keys
-    dto_select = dto_select | array.add ("vfk_" + (vfk.column_name | to_snake_case) + ".name AS " + (vfk.column_name | remove_id_suffix | to_pascal_case) + "DisplayName")
+    dto_select = dto_select | array.add (fk_display[vfk.column_name] + " AS " + (vfk.column_name | remove_id_suffix | to_pascal_case) + "DisplayName")
   end
   if has_is_active
     dto_select = dto_select | array.add "t.is_active AS IsActive"
@@ -124,13 +198,6 @@
       if display_col == null && col.csharp_type == "string" && !col.is_foreign_key && !col.is_nullable
         display_col = col
       end
-    end
-  end
-
-  display_fk_names = []
-  for col in dto_columns
-    if col.is_foreign_key
-      display_fk_names = display_fk_names | array.add col.name
     end
   end
 
@@ -298,6 +365,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
               LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.id = t.{{ fk.column_name | to_snake_case }}
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
+{{~   if !(display_fk_names | array.contains vfk.column_name); continue; end ~}}
               LEFT JOIN {{ vfk.references_table }} vfk_{{ vfk.column_name | to_snake_case }} ON vfk_{{ vfk.column_name | to_snake_case }}.id = t.{{ vfk.column_name | to_snake_case }}
 {{~ end ~}}
               WHERE t.id = @Id AND t.tenant_id = @TenantId{{ if has_is_deleted }} AND NOT t.is_deleted{{ end }}",
@@ -350,6 +418,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
               LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.id = t.{{ fk.column_name | to_snake_case }}
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
+{{~   if !(display_fk_names | array.contains vfk.column_name); continue; end ~}}
               LEFT JOIN {{ vfk.references_table }} vfk_{{ vfk.column_name | to_snake_case }} ON vfk_{{ vfk.column_name | to_snake_case }}.id = t.{{ vfk.column_name | to_snake_case }}
 {{~ end ~}}
               {where}
