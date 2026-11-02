@@ -38,7 +38,7 @@
   # Filter columns for Create/Update params (exclude system + tenant + flags)
   dto_columns = []
   for col in editable_columns
-    if col.name != "tenant_id" && col.name != "is_active" && col.name != "is_deleted"
+    if col.name != "tenant_id" && col.name != "is_active" && col.name != "is_deleted" && col.name != "deleted_at" && col.name != "deleted_by"
       dto_columns = dto_columns | array.add col
     end
   end
