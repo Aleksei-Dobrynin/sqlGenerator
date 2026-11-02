@@ -25,6 +25,7 @@ using Template_v1.Domain.Exceptions;
 
 namespace Template_v1.Application.Services;
 
+// TODO: человекочитаемое имя сущности в EntityNotFoundException (сейчас "{{ entity_name }}"; в эталоне — напр. "Компания")
 public class {{ entity_name }}Service : I{{ entity_name }}Service
 {
     private readonly I{{ entity_name }}Repository _repo;

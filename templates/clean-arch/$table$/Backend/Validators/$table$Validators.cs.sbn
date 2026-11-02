@@ -12,6 +12,7 @@ using FluentValidation;
 namespace Template_v1.Application.Validators;
 
 // TODO: Добавить Must(ValueObject.IsValid) если поле вынесено в VO (Email, PhoneNumber, Inn и т.д.)
+// TODO: человекочитаемые имена полей в WithMessage (сейчас — идентификаторы; в эталоне — напр. "Название пресета обязательно")
 
 public class Create{{ entity_name }}Validator : AbstractValidator<Create{{ entity_name }}Dto>
 {
