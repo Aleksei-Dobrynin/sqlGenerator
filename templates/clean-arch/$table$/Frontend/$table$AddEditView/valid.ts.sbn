@@ -36,7 +36,7 @@
     if !col.is_nullable && ts_kind[col.name] != "bool" && !is_fk
       needs_check_required = true
     end
-    if is_fk && !col.is_nullable
+    if is_fk && !col.is_nullable && ts_kind[col.name] != "bool"
       needs_check_id = true
     end
   end
