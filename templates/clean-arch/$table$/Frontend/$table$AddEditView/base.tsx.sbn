@@ -53,6 +53,20 @@
     vfk_col_names = vfk_col_names | array.add vfk.column_name
   end
 
+  # Q-44: TextField рендерится только для не-FK/VFK колонок вида number/string — импорт только при них
+  has_text = false
+  for col in dto_columns
+    if !col.is_foreign_key && !(vfk_col_names | array.contains col.name) && (ts_kind[col.name] == "number" || ts_kind[col.name] == "string")
+      has_text = true
+    end
+  end
+  ui_imports = ["Grid"]
+  if has_text; ui_imports = ui_imports | array.add "TextField"; end
+  if has_fk || has_vfk; ui_imports = ui_imports | array.add "SelectField"; end
+  if has_datetime; ui_imports = ui_imports | array.add "DateField"; end
+  if has_ts; ui_imports = ui_imports | array.add "TimeField"; end
+  if has_bool; ui_imports = ui_imports | array.add "SwitchField"; end
+
   entity_camel = entity_name | to_camel_case
 
   # Ключ локали колонки (Q-35): label:<entityCamel>.<ключ>; FK/VFK — после remove_id_suffix.
@@ -79,7 +93,7 @@
   end
 ~}}
 import { observer } from 'mobx-react';
-import { Grid, TextField{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}{{~ if has_datetime ~}}, DateField{{~ end ~}}{{~ if has_ts ~}}, TimeField{{~ end ~}}{{~ if has_bool ~}}, SwitchField{{~ end }} } from '@ui-kit';
+import { {{ ui_imports | array.join ", " }} } from '@ui-kit';
 import { useTranslation } from 'react-i18next';
 import type {{ entity_name }}FormStore from './store';
 
