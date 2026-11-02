@@ -127,6 +127,13 @@
       end
     end
   end
+
+  display_fk_names = []
+  for col in dto_columns
+    if col.is_foreign_key
+      display_fk_names = display_fk_names | array.add col.name
+    end
+  end
 ~}}
 using Dapper;
 using Template_v1.Application.DTOs;
@@ -236,6 +243,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {{~ end ~}}
               FROM {{ table_name }} t
 {{~ for fk in foreign_keys ~}}
+{{~   if !(display_fk_names | array.contains fk.column_name); continue; end ~}}
               LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.id = t.{{ fk.column_name | to_snake_case }}
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
@@ -287,6 +295,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {{~ end ~}}
               FROM {{ table_name }} t
 {{~ for fk in foreign_keys ~}}
+{{~   if !(display_fk_names | array.contains fk.column_name); continue; end ~}}
               LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.id = t.{{ fk.column_name | to_snake_case }}
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
