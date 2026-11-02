@@ -109,6 +109,24 @@
     detail_select = detail_select | array.add "t.created_at AS CreatedAt"
     detail_select = detail_select | array.add "t.updated_at AS UpdatedAt"
   end
+
+  # Колонка отображения/поиска (B-17, B-25): name → title → первая NOT NULL строка не-FK
+  display_col = null
+  for col in dto_columns
+    if col.name == "name" && col.csharp_type == "string"; display_col = col; end
+  end
+  if display_col == null
+    for col in dto_columns
+      if col.name == "title" && col.csharp_type == "string"; display_col = col; end
+    end
+  end
+  if display_col == null
+    for col in dto_columns
+      if display_col == null && col.csharp_type == "string" && !col.is_foreign_key && !col.is_nullable
+        display_col = col
+      end
+    end
+  end
 ~}}
 using Dapper;
 using Template_v1.Application.DTOs;
@@ -237,7 +255,9 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {{~ else if has_is_active ~}}
             .Must("t.is_active = @IsActiveFilter", "IsActiveFilter", true)
 {{~ end ~}}
-            .When(filter.Search, "(t.name ILIKE '%' || @Search || '%')", "Search") // TODO: Настройте поля для поиска
+{{~ if display_col ~}}
+            .When(filter.Search, "t.{{ display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search")
+{{~ end ~}}
 {{~ if has_is_active && has_is_deleted ~}}
             .When(filter.IsActive, "t.is_active = @FilterIsActive", "FilterIsActive")
 {{~ end ~}}
@@ -330,15 +350,6 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 
 {{~ end ~}}
 
-{{~
-  # Lookup: find best display name column
-  lookup_display_col = null
-  for col in dto_columns
-    if col.csharp_type == "string" && !col.is_foreign_key && !col.is_nullable && lookup_display_col == null
-      lookup_display_col = col
-    end
-  end
-~}}
     // ═══════════════════════════════════════════════════════════
     // Lookup
     // ═══════════════════════════════════════════════════════════
@@ -352,8 +363,8 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {{~ else if has_is_active ~}}
             .Must("t.is_active = @IsActiveFilter", "IsActiveFilter", true)
 {{~ end ~}}
-{{~ if lookup_display_col ~}}
-            .When(search, "t.{{ lookup_display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search");
+{{~ if display_col ~}}
+            .When(search, "t.{{ display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search");
 {{~ else ~}}
             .When(search, "t.id::text ILIKE '%' || @Search || '%'", "Search"); // TODO: Настройте поля для поиска
 {{~ end ~}}
@@ -363,8 +374,8 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         return await uow.Connection.QueryAsync<{{ entity_name }}LookupDto>(
             $@"SELECT
                 t.id AS Id,
-{{~ if lookup_display_col ~}}
-                t.{{ lookup_display_col.name | to_snake_case }} AS DisplayName
+{{~ if display_col ~}}
+                t.{{ display_col.name | to_snake_case }} AS DisplayName
 {{~ else ~}}
                 t.id::text AS DisplayName -- TODO: Замените на нужное поле
 {{~ end ~}}
