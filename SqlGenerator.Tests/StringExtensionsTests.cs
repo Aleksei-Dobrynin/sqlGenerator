@@ -40,4 +40,20 @@ public class StringExtensionsTests
     [InlineData("Company", "company")]
     public void ToCamelCase_PreservesMixedCase(string input, string expected)
         => Assert.Equal(expected, input.ToCamelCase());
+
+    // Q-34: ведущая аббревиатура — как System.Text.Json JsonNamingPolicy.CamelCase (FixCasing),
+    // иначе JSON-ключ C#-свойства и TS-поле фронта расходятся.
+    [Theory]
+    [InlineData("HTTPServer", "httpServer")]
+    [InlineData("IOSDevice", "iosDevice")]
+    [InlineData("ID", "id")]
+    [InlineData("UserID", "userID")]
+    [InlineData("RefWidgetKind", "refWidgetKind")]
+    [InlineData("A", "a")]
+    [InlineData("", "")]
+    public void ToCamelCase_LeadingAcronym_MatchesSystemTextJson(string input, string expected)
+    {
+        Assert.Equal(expected, input.ToCamelCase());
+        Assert.Equal(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(input.ToPascalCase()), input.ToCamelCase());
+    }
 }

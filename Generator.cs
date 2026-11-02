@@ -52,8 +52,10 @@ namespace SQLFileGenerator
             if (string.IsNullOrEmpty(pascal))
                 return pascal;
 
-            // Первая буква в нижнем регистре
-            return char.ToLower(pascal[0]) + pascal.Substring(1);
+            // Q-34: нижний регистр ведущей буквы/аббревиатуры — ровно как System.Text.Json
+            // (JsonNamingPolicy.CamelCase, FixCasing): HTTPServer -> httpServer, UserID -> userID.
+            // Так JSON-ключ C#-свойства совпадает с TS-полем фронта.
+            return System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(pascal);
         }
 
         /// <summary>
