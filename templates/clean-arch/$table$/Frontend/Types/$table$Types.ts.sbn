@@ -22,11 +22,22 @@
   end
 
   has_is_active = false
-  has_audit = false
   for col in columns
     if col.name == "is_active"; has_is_active = true; end
-    if col.name == "created_at"; has_audit = true; end
   end
+
+  # Аудит (B-18): только полный набор IAuditableEntity и timestamptz
+  audit_count = 0
+  audit_tz_ok = true
+  for col in columns
+    if col.name == "created_at" || col.name == "updated_at" || col.name == "created_by" || col.name == "updated_by"
+      audit_count = audit_count + 1
+      if (col.name == "created_at" || col.name == "updated_at") && col.csharp_type != "DateTimeOffset"
+        audit_tz_ok = false
+      end
+    end
+  end
+  has_audit = audit_count == 4 && audit_tz_ok
 ~}}
 export interface I{{ entity_name }}ListDto {
   id: number;

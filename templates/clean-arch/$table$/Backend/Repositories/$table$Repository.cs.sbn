@@ -11,7 +11,6 @@
 
   has_is_active = false
   has_is_deleted = false
-  has_audit = false
   has_tenant = false
   for col in columns
     if col.name == "is_active"
@@ -20,13 +19,23 @@
     if col.name == "is_deleted"
       has_is_deleted = true
     end
-    if col.name == "created_at"
-      has_audit = true
-    end
     if col.name == "tenant_id"
       has_tenant = true
     end
   end
+
+  # Аудит (B-18): только полный набор IAuditableEntity и timestamptz
+  audit_count = 0
+  audit_tz_ok = true
+  for col in columns
+    if col.name == "created_at" || col.name == "updated_at" || col.name == "created_by" || col.name == "updated_by"
+      audit_count = audit_count + 1
+      if (col.name == "created_at" || col.name == "updated_at") && col.csharp_type != "DateTimeOffset"
+        audit_tz_ok = false
+      end
+    end
+  end
+  has_audit = audit_count == 4 && audit_tz_ok
 
   # Build non-PK columns for INSERT
   insert_columns = []
