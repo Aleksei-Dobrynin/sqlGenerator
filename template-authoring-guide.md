@@ -107,7 +107,9 @@ IsSystem            is_system         # true/false (системная коло�
     end
   end
 ~}}
-public {{ cs_types[col.name] }} {{ col.name | to_pascal_case }} { get; private set; }
+{{~ for col in columns ~}}
+    public {{ cs_types[col.name] }} {{ col.name | to_pascal_case }} { get; private set; }
+{{~ end ~}}
 ```
 
 Оговорки:
