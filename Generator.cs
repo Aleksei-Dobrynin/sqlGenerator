@@ -305,6 +305,13 @@ namespace SQLFileGenerator
             // Получаем все файлы (независимо от расширения)
             var templateFiles = Directory.GetFiles(templatesDir, "*", SearchOption.AllDirectories);
 
+            // Q-8 perf: all_tables / virtual_all_tables (с columns всех таблиц) строятся один раз на вызов,
+            // а не на каждый шаблон. Словари ОБЩИЕ для всех шаблонов вызова — шаблоны не должны их мутировать.
+            var allTablesData = allTables.Select(t => CreateTableData(t)).ToArray();
+            var virtualAllTablesData = includeVirtualFks
+                ? allTables.Select(t => CreateVirtualTableData(t)).ToArray()
+                : Array.Empty<Dictionary<string, object>>();
+
             foreach (var templateFile in templateFiles)
             {
                 // Относительный путь к файлу (чтобы сохранить структуру директорий)
@@ -421,16 +428,14 @@ namespace SQLFileGenerator
                 }
 
                 // *** Добавляем все таблицы для поддержки master-detail паттерна ***
-                scriptObject["all_tables"] = allTables.Select(t => CreateTableData(t)).ToArray();
+                scriptObject["all_tables"] = allTablesData;
 
                 // Virtual FK переменные — всегда присутствуют (пустые если отключено), чтобы шаблоны не падали
                 scriptObject["virtual_foreign_keys"] = includeVirtualFks
                     ? table.VirtualForeignKeys.Select(fk => CreateForeignKeyData(fk)).ToArray()
                     : Array.Empty<Dictionary<string, object>>();
 
-                scriptObject["virtual_all_tables"] = includeVirtualFks
-                    ? allTables.Select(t => CreateVirtualTableData(t)).ToArray()
-                    : Array.Empty<Dictionary<string, object>>();
+                scriptObject["virtual_all_tables"] = virtualAllTablesData;
 
                 // Импортируем вспомогательные функции
                 scriptObject.Import("map_type", new Func<string, string>(MapType));
