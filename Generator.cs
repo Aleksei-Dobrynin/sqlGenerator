@@ -260,7 +260,16 @@ namespace SQLFileGenerator
         }
 
         /// <summary>
-        /// Создает полное представление таблицы для all_tables с минимальной информацией
+        /// Системные колонки: is_system = true, исключаются из editable_columns.
+        /// Один расчёт для columns текущей таблицы и для columns элементов all_tables/virtual_all_tables.
+        /// </summary>
+        private static readonly HashSet<string> SystemColumns = new() { "id", "created_at", "updated_at", "created_by", "updated_by" };
+
+        private static bool IsSystemColumn(ColumnSchema column) => SystemColumns.Contains(column.Name.ToLower());
+
+        /// <summary>
+        /// Создает представление таблицы для all_tables: имена, реальные FK и колонки
+        /// (те же данные колонок, что и columns текущей таблицы, включая is_system и sql_type).
         /// </summary>
         private static Dictionary<string, object> CreateTableData(TableSchema table)
         {
@@ -269,7 +278,7 @@ namespace SQLFileGenerator
                 ["entity_name"] = table.EntityName,
                 ["table_name"] = table.TableName,
                 ["foreign_keys"] = table.ForeignKeys.Select(fk => CreateForeignKeyData(fk)).ToArray(),
-                ["columns"] = table.Columns.Select(c => CreateColumnData(c)).ToArray()
+                ["columns"] = table.Columns.Select(c => CreateColumnData(c, IsSystemColumn(c))).ToArray()
             };
         }
 
@@ -288,7 +297,7 @@ namespace SQLFileGenerator
                 ["entity_name"] = table.EntityName,
                 ["table_name"] = table.TableName,
                 ["foreign_keys"] = combinedFks,
-                ["columns"] = table.Columns.Select(c => CreateColumnData(c)).ToArray()
+                ["columns"] = table.Columns.Select(c => CreateColumnData(c, IsSystemColumn(c))).ToArray()
             };
         }
 
@@ -297,6 +306,7 @@ namespace SQLFileGenerator
         /// Сканирует все файлы в директории, применяет к ним шаблонизацию
         /// и сохраняет результаты в указанную директорию.
         /// Поддерживает плейсхолдер $table$ как в именах файлов, так и в именах директорий.
+        /// all_tables/virtual_all_tables строятся один раз на вызов и общие для всех его шаблонов — шаблоны их не мутируют.
         /// </summary>
         /// <param name="templatesDir">Путь к директории с шаблонами</param>
         /// <param name="resultDir">Путь к директории для сохранения результатов</param>
@@ -387,17 +397,14 @@ namespace SQLFileGenerator
                 scriptObject["entity_name"] = table.EntityName;
                 scriptObject["table_name"] = table.TableName;
 
-                // Определяем системные колонки
-                var systemColumns = new HashSet<string> { "id", "created_at", "updated_at", "created_by", "updated_by" };
-
-                // Все колонки с поддержкой ОБОИХ стилей именования
+                // Все колонки с поддержкой ОБОИХ стилей именования (is_system — по SystemColumns)
                 scriptObject["columns"] = table.Columns.Select(c =>
-                    CreateColumnData(c, systemColumns.Contains(c.Name.ToLower()))
+                    CreateColumnData(c, IsSystemColumn(c))
                 ).ToArray();
 
                 // Добавляем отфильтрованные колонки для удобства использования в шаблонах
                 scriptObject["editable_columns"] = table.Columns
-                    .Where(c => !systemColumns.Contains(c.Name.ToLower()))
+                    .Where(c => !IsSystemColumn(c))
                     .Select(c => CreateColumnData(c, false))
                     .ToArray();
 

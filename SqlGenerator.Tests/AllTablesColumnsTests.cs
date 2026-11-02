@@ -19,14 +19,15 @@ public class AllTablesColumnsTests
         var templatesDir = Path.Combine(root, "templates");
         var resultDir = Path.Combine(root, "result");
         Directory.CreateDirectory(templatesDir);
-        const string loop = "{{ for t in TABLES }}{{ t.table_name }}:{{ for c in t.columns }}{{ c.name }}/{{ c.csharp_type }}/{{ c.sql_type }}/{{ c.is_primary_key }},{{ end }};{{ end }}";
+        const string loop = "{{ for t in TABLES }}{{ t.table_name }}:{{ for c in t.columns }}{{ c.name }}/{{ c.csharp_type }}/{{ c.sql_type }}/{{ c.is_primary_key }}/{{ c.is_system }},{{ end }};{{ end }}";
         File.WriteAllText(Path.Combine(templatesDir, "$table$_all.txt.sbn"), loop.Replace("TABLES", "all_tables"));
         File.WriteAllText(Path.Combine(templatesDir, "$table$_virtual.txt.sbn"), loop.Replace("TABLES", "virtual_all_tables"));
 
         var tables = SqlParser.ParsePostgresCreateTableScript(@"
 CREATE TABLE demo.ref_color (
     id   SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL
+    name VARCHAR(100) NOT NULL,
+    created_by VARCHAR(100) NOT NULL
 );
 CREATE TABLE demo.widget (
     id       SERIAL PRIMARY KEY,
@@ -39,8 +40,10 @@ CREATE TABLE demo.widget (
         {
             FileGenerator.ProcessTemplatesDirectory(templatesDir, resultDir, widget, tables);
 
-            var expected = "demo.ref_color:id/int/serial/true,name/string/varchar/false,;"
-                         + "demo.widget:id/int/serial/true,color_id/int/int/false,valid_from/DateTime/date/false,;";
+            // is_system — тот же расчёт, что у columns текущей таблицы (T23 review): системная created_by
+            // (varchar NOT NULL) должна отфильтровываться правилом display-колонки.
+            var expected = "demo.ref_color:id/int/serial/true/true,name/string/varchar/false/false,created_by/string/varchar/false/true,;"
+                         + "demo.widget:id/int/serial/true/true,color_id/int/int/false/false,valid_from/DateTime/date/false/false,;";
             var all = File.ReadAllText(Path.Combine(resultDir, $"{widget.EntityName}_all.txt"));
             var virt = File.ReadAllText(Path.Combine(resultDir, $"{widget.EntityName}_virtual.txt"));
             Assert.Equal(expected, all);
