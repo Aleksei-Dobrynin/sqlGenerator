@@ -104,6 +104,8 @@ CREATE TABLE demo.widget_doc (
 
 -- Task 38 (Q-38): краевые имена маршрутов — цифра в имени (address-line-1s, не address-line1s),
 -- плюрализация -us (order-statuses), вторая схема (fin.* → ref-currencies, схема в маршрут не входит)
+-- demo.address_line_1 — единственная сущность-индикатор дрейфа entity_name↔table_name: только на ней
+-- маршрут от entity_name (AddressLine1 → address-line1s) расходится с маршрутом от table_name. Не удалять.
 CREATE TABLE demo.address_line_1 (
     id          SERIAL PRIMARY KEY,
     tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),

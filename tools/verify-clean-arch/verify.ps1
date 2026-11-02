@@ -154,16 +154,26 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND FAIL'; $fail++ } else { Write-Ho
 # --- 5. CONSISTENCY (Q-38): one route X per entity across all generated files; the whole stage counts as ONE failure ---
 # String literals are not checked by the compiler: a drifted copy of the route expression shows up only at runtime (403/404).
 # X = [Route("api/X")] of the controller. Rules per entity:
-#   Frontend/**/*.ts(x): every literal '/api...' is '/api/X' or '/api/X/...'; every '/user/...' is '/user/X' or '/user/X/...'.
+#   Frontend/**/*.ts(x) (the folder is required): every literal '/api...' is '/api/X' or '/api/X/...'; every '/user/...'
+#     is '/user/X' or '/user/X/...'; at least one literal of each kind exists (no vacuous pass).
 #     No parent/child exception: cross-entity calls go through imported hooks (@api/<Other>/...), whose literals
 #     are checked in the other entity's own folder. A cross-entity path literal is reported on purpose.
 #   Backend/**/*.cs: every RequirePermission("Y.<action>") has Y = X (at least one must exist).
 #   Integration/*_migration.sql: every seed row has code 'X.<action>' and resource 'X'; it seeds every controller code.
 #   Integration/*_frontend.tsx.txt: relative route paths are 'X' or 'X/...' ('X', 'X/create', 'X/:id/edit' present);
 #     '/user/...' literals as in Frontend ('/user' itself is the breadcrumb root); '/user/X' present.
-# Template guard: every file with 'route_name =' in templates/clean-arch has the one canonical expression on that line.
-$conBad = @()
-function Add-ConBad([string]$msg) { $script:conBad += $msg }
+# Template guard (templates/clean-arch): canonical route_name lines == files with 'route_name ='; every line with
+#   'pluralize' is the canonical expression; the controller template has 'perm_name = route_name' verbatim.
+# Limitations (by design or not covered):
+#   - a route literal inside a comment is checked like code: a stale route in a comment is a FAIL on purpose;
+#   - not checked: absolute URLs ('http://host/api/...': the literal must start right after the quote),
+#     action-level routes ([HttpGet("lookup")] etc.), RequirePermission with a constant/expression argument
+#     (only string literals are read; none at all -> 'no RequirePermission' is reported);
+#   - the only fixture entity where entity_name and table_name give different routes is demo.address_line_1
+#     (address-line-1s vs address-line1s): without it an entity_name-based drift passes the per-entity checks
+#     and is caught only by the template guard.
+$conBad = New-Object 'System.Collections.Generic.List[string]'
+function Add-ConBad([string]$msg) { $script:conBad.Add($msg) }
 function Test-UnderRoute([string]$lit, [string]$base) { return ($lit -ceq $base -or $lit.StartsWith("$base/", [System.StringComparison]::Ordinal)) }
 # Literal = text right after a quote (' " `) up to the next quote; template literals with ${...} have no quotes inside
 $apiLitRe  = '(?<=[''"`])/api(?=[/''"`])[^''"`]*'
@@ -177,23 +187,27 @@ foreach ($e in $entities) {
     $x = $routes[0].Groups[1].Value
 
     $feDir = Join-Path $e.FullName 'Frontend'
-    if (Test-Path $feDir) {
+    if (-not (Test-Path $feDir)) { Add-ConBad "${n}: Frontend folder is missing" }
+    else {
+        $apiOk = 0; $userOk = 0
         Get-ChildItem $feDir -Recurse -File -Include '*.ts', '*.tsx' | ForEach-Object {
             $text = Get-Content -Raw -Encoding UTF8 $_.FullName
             foreach ($m in [regex]::Matches($text, $apiLitRe)) {
-                if (-not (Test-UnderRoute $m.Value "/api/$x")) { Add-ConBad "${n}: $($_.Name): '$($m.Value)' is not under /api/$x" }
+                if (Test-UnderRoute $m.Value "/api/$x") { $apiOk++ } else { Add-ConBad "${n}: $($_.Name): '$($m.Value)' is not under /api/$x" }
             }
             foreach ($m in [regex]::Matches($text, $userLitRe)) {
-                if (-not (Test-UnderRoute $m.Value "/user/$x")) { Add-ConBad "${n}: $($_.Name): '$($m.Value)' is not under /user/$x" }
+                if (Test-UnderRoute $m.Value "/user/$x") { $userOk++ } else { Add-ConBad "${n}: $($_.Name): '$($m.Value)' is not under /user/$x" }
             }
         }
+        if ($apiOk -eq 0)  { Add-ConBad "${n}: Frontend has no '/api/$x' literal" }
+        if ($userOk -eq 0) { Add-ConBad "${n}: Frontend has no '/user/$x' literal" }
     }
 
-    $ctlCodes = @()
+    $ctlCodes = New-Object 'System.Collections.Generic.List[string]'
     Get-ChildItem (Join-Path $e.FullName 'Backend') -Recurse -File -Filter '*.cs' | ForEach-Object {
         foreach ($m in [regex]::Matches((Get-Content -Raw -Encoding UTF8 $_.FullName), 'RequirePermission\("([^"]*)"\)')) {
             $code = $m.Groups[1].Value
-            $ctlCodes += $code
+            $ctlCodes.Add($code)
             $dot = $code.LastIndexOf('.')
             if ($dot -lt 1 -or $code.Substring(0, $dot) -cne $x) { Add-ConBad "${n}: $($_.Name): RequirePermission(""$code"") is not $x.<action>" }
         }
@@ -206,10 +220,9 @@ foreach ($e in $entities) {
         # Seed row: ('name', 'code', 'resource', 'action', ...)
         $rows = [regex]::Matches((Get-Content -Raw -Encoding UTF8 $mig[0].FullName), "\(\s*'[^']*'\s*,\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*'([^']*)'")
         if ($rows.Count -eq 0) { Add-ConBad "${n}: $($mig[0].Name): no permission seed rows" }
-        $seeded = @()
+        $seeded = @($rows | ForEach-Object { $_.Groups[1].Value })
         foreach ($r in $rows) {
             $code = $r.Groups[1].Value; $res = $r.Groups[2].Value; $act = $r.Groups[3].Value
-            $seeded += $code
             if ($code -cne "$x.$act") { Add-ConBad "${n}: $($mig[0].Name): code '$code' is not '$x.$act'" }
             if ($res -cne $x)         { Add-ConBad "${n}: $($mig[0].Name): resource '$res' is not '$x'" }
         }
@@ -237,27 +250,33 @@ foreach ($e in $entities) {
     }
 }
 
-# Template guard: lines with the canonical expression == files with 'route_name ='; any other 'route_name =' line is a drift.
+# Template guard: lines with the canonical expression == files with 'route_name ='; any other 'route_name =' or
+# 'pluralize' line is a drift; the controller derives permission codes from the route ('perm_name = route_name').
 # With -TemplatesRef the generator used the templates at that git ref, so the guard reads them from the ref too.
 $routeExprRe = '^\s*route_name = table_name \| string\.split "\." \| array\.last \| to_kebab_case \| pluralize\s*(#.*)?$'
 $routeAnyRe  = '\broute_name\s*=(?!=)'
-$tplLines = @()   # objects: File, Line
+$permAnyRe   = '\bperm_name\s*=(?!=)'
+$permLine    = 'perm_name = route_name'
+$tplKeyRe    = 'route_name|pluralize|perm_name'   # pre-filter: only these lines are kept
+$tplLines = New-Object 'System.Collections.Generic.List[object]'   # objects: File ('/'-separated, from templates/), Line
 if ($TemplatesRef) {
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { $grepOut = @(& git -C $Gen grep -n -F 'route_name' $TemplatesRef -- 'templates/clean-arch' | ForEach-Object { "$_" }); $grepExit = $LASTEXITCODE }
+    try { $grepOut = @(& git -C $Gen grep -n -E $tplKeyRe $TemplatesRef -- 'templates/clean-arch' | ForEach-Object { "$_" }); $grepExit = $LASTEXITCODE }
     finally { $ErrorActionPreference = $prevEap }
     if ($grepExit -ge 2) { Stop-Infra "git grep failed on templates ref '$TemplatesRef' (exit=$grepExit)" }
     foreach ($g in $grepOut) {
         $rest = $g.Substring($TemplatesRef.Length + 1)   # strip '<ref>:'
-        if ($rest -match '^(?<f>[^:]+):\d+:(?<t>.*)$') { $tplLines += [pscustomobject]@{ File = $Matches['f']; Line = $Matches['t'] } }
+        if ($rest -match '^(?<f>[^:]+):\d+:(?<t>.*)$') { $tplLines.Add([pscustomobject]@{ File = $Matches['f']; Line = $Matches['t'] }) }
     }
 } else {
     $tplDir = Join-Path $Gen 'templates\clean-arch'
     if (-not (Test-Path $tplDir)) { Stop-Infra "templates not found: $tplDir" }
     Get-ChildItem $tplDir -Recurse -File | ForEach-Object {
-        $f = $_.FullName.Substring($Gen.TrimEnd('\').Length + 1)
-        foreach ($l in (Get-Content -LiteralPath $_.FullName -Encoding UTF8)) { $tplLines += [pscustomobject]@{ File = $f; Line = $l } }
+        $f = $_.FullName.Substring($Gen.TrimEnd('\').Length + 1).Replace('\', '/')
+        foreach ($l in (Get-Content -LiteralPath $_.FullName -Encoding UTF8)) {
+            if ($l -cmatch $tplKeyRe) { $tplLines.Add([pscustomobject]@{ File = $f; Line = $l }) }
+        }
     }
 }
 $assign   = @($tplLines | Where-Object { $_.Line -cmatch $routeAnyRe })
@@ -267,12 +286,21 @@ if ($tplFiles.Count -eq 0) { Add-ConBad "templates: no 'route_name =' in templat
 if ($exact.Count -ne $tplFiles.Count) {
     Add-ConBad "templates: $($exact.Count) canonical route_name line(s) vs $($tplFiles.Count) file(s) with 'route_name ='"
 }
-foreach ($a in $assign) {
-    if ($a.Line -cnotmatch $routeExprRe) { Add-ConBad "templates: $($a.File): non-canonical '$($a.Line.Trim())'" }
+foreach ($a in $tplLines) {   # every route_name assignment and every pluralize line is the canonical expression
+    if (($a.Line -cmatch $routeAnyRe -or $a.Line -cmatch 'pluralize') -and $a.Line -cnotmatch $routeExprRe) {
+        Add-ConBad "templates: $($a.File): non-canonical '$($a.Line.Trim())'"
+    }
 }
 foreach ($f in $tplFiles) {   # a file without a canonical line is already reported above as non-canonical
     $k = @($exact | Where-Object { $_.File -ceq $f }).Count
     if ($k -gt 1) { Add-ConBad "templates: $($f): $k canonical route_name lines, expected 1" }
+}
+$ctlTpl = 'templates/clean-arch/$table$/Backend/Controllers/$table$Controller.cs.sbn'
+if (@($tplLines | Where-Object { $_.File -ceq $ctlTpl -and $_.Line.Trim() -ceq $permLine }).Count -eq 0) {
+    Add-ConBad "templates: $($ctlTpl): '$permLine' is missing"
+}
+foreach ($a in @($tplLines | Where-Object { $_.Line -cmatch $permAnyRe -and $_.Line.Trim() -cne $permLine })) {
+    Add-ConBad "templates: $($a.File): non-verbatim '$($a.Line.Trim())', expected '$permLine'"
 }
 
 if ($conBad.Count -gt 0) {
