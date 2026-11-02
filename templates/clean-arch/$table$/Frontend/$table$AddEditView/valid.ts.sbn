@@ -56,8 +56,8 @@ import i18n from 'i18next';
 import type {{ entity_name }}FormStore from './store';
 
 {{~ if !has_checks ~}}
-// Обязательных полей нет — валидация всегда успешна.
-export const validate = (_fieldName: string, _store: {{ entity_name }}FormStore): boolean => true;
+// Обязательных полей нет — валидация всегда успешна (сигнатура — в типе, без неиспользуемых параметров).
+export const validate: (fieldName: string, store: {{ entity_name }}FormStore) => boolean = () => true;
 {{~ else ~}}
 export const validate = (fieldName: string, store: {{ entity_name }}FormStore): boolean => {
   const isAll = fieldName === '_all';

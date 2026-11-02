@@ -115,6 +115,7 @@ export default {{ entity_name }}MtmTabs;
 {{~ else ~}}
 // {{ entity_name }}MtmTabs — нет связанных дочерних таблиц
 // Добавьте дочерние ListView сюда при появлении связей
+import type { FC } from 'react';
 
 interface Props {
   {{ entity_camel }}Id: number;
@@ -122,9 +123,8 @@ interface Props {
   orientation?: string;
 }
 
-const {{ entity_name }}MtmTabs = (_props: Props) => {
-  return null;
-};
+// Пропсы задают контракт вызова; без вкладок они не используются (FC без параметра — без no-unused-vars)
+const {{ entity_name }}MtmTabs: FC<Props> = () => null;
 
 export default {{ entity_name }}MtmTabs;
 {{~ end ~}}

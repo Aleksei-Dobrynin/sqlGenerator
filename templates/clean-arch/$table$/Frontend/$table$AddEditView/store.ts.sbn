@@ -182,8 +182,10 @@ class {{ entity_name }}FormStore {
 {{~ end ~}}
 
   async loadRefs() {
+{{~ if !(has_fk || has_vfk) ~}}
+    // FK/VFK нет — справочники не загружаются
+{{~ else ~}}
     try {
-{{~ if has_fk || has_vfk ~}}
       const [{{ for col in dto_columns }}{{ if col.is_foreign_key }}{{ col.name | remove_id_suffix | to_camel_case }}Result, {{ end }}{{ end }}{{ for vfk in virtual_foreign_keys }}{{ vfk.column_name | remove_id_suffix | to_camel_case }}Result, {{ end }}] = await Promise.all([
 {{~   for col in dto_columns ~}}
 {{~     if col.is_foreign_key ~}}
@@ -214,10 +216,10 @@ class {{ entity_name }}FormStore {
         this.{{ vfk.column_name | remove_id_suffix | to_camel_case }}Refs = {{ vfk.column_name | remove_id_suffix | to_camel_case }}Result;
 {{~   end ~}}
       });
-{{~ end ~}}
     } catch {
       // refs load silently
     }
+{{~ end ~}}
   }
 
   async loadEntity(id: number) {
