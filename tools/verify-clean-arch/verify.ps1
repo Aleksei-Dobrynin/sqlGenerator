@@ -1,4 +1,5 @@
-# Clean-arch verification harness: generate -> SQL check -> dotnet build -> tsc -> route/permission consistency.
+# Clean-arch verification harness: generate -> SQL check -> dotnet build -> tsc -> route/permission consistency
+# -> vitest (generated store tests).
 # Exit code: 0 = all green, 1..N = number of failed stages, 100 = infrastructure failure
 # (generator crashed / incomplete output / bad paths).
 # NOTE: parallel runs need unique -Gen (separate git worktree: dotnet run builds into its bin/obj)
@@ -32,13 +33,25 @@ foreach ($protected in @($Ref, $Gen)) {
 if (-not (Test-Path $Sql)) { Stop-Infra "SQL file not found: $Sql" }
 if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\typescript\bin\tsc'))) { Stop-Infra "tsc not found in reference: $Ref" }
 if (-not (Test-Path (Join-Path $Ref 'new_backend_boilerplate'))) { Stop-Infra "Reference not found: $Ref" }
+if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\vitest\vitest.mjs'))) { Stop-Infra "vitest not found in reference: $Ref" }
 
 $out   = Join-Path $Work 'out'
 $be    = Join-Path $Work 'backend'
 $fe    = Join-Path $Work 'frontend'
 $refFe = Join-Path $Ref 'new_frontend_boilerplate'
+$feRun = Join-Path $Work 'frontend-run'
 $fail  = 0
 
+# frontend-run\node_modules is a junction to the reference node_modules: remove the link FIRST (rmdir without /s
+# deletes only the link). Remove-Item -Recurse in PS 5.1 may walk into a junction and wipe the reference.
+if (Test-Path $feRun) {
+    $nm = Join-Path $feRun 'node_modules'
+    if (Test-Path $nm) {
+        cmd /c rmdir "$nm"
+        if (Test-Path $nm) { Stop-Infra "cannot remove junction $nm" }
+    }
+    Remove-Item -Recurse -Force $feRun
+}
 foreach ($d in @($out, $be, $fe)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
 
 # --- 1. Generation (cwd = generator repo: the templates dir is resolved from cwd, Program.cs) ---
@@ -141,6 +154,7 @@ $tsconfig = @"
       "@ui-kit": ["ui-kit/index.ts"], "@ui-kit/*": ["ui-kit/*"],
       "react": ["$refU/node_modules/@types/react"], "react/*": ["$refU/node_modules/@types/react/*"],
       "react-dom": ["$refU/node_modules/@types/react-dom"], "react-dom/*": ["$refU/node_modules/@types/react-dom/*"],
+      "chai": ["$refU/node_modules/@types/chai"],
       "*": ["$refU/node_modules/*", "$refU/node_modules/@types/*"]
     }
   },
@@ -307,6 +321,50 @@ if ($conBad.Count -gt 0) {
     $conBad | ForEach-Object { Write-Host "CONSISTENCY FAIL: $_" }
     $fail++
 } else { Write-Host "CONSISTENCY OK ($($entities.Count) entities, $($tplFiles.Count) template files)" }
+
+# --- 6. Frontend tests (Q-20a): copy of the reference frontend (node_modules = junction) + generated code + vitest ---
+# Only the generated feature folders are run: the filter 'src/features/<Entity>/' (trailing '/') does not pick up
+# WidgetNote for Widget; the reference's own tests are not run.
+# Nothing may be written into the reference node_modules (reachable through the junction): --no-cache (results
+# cache) and --configLoader runner (the default 'bundle' loader writes node_modules/.vite-temp). The runner loader
+# has no __dirname, so the COPY of vitest.config.ts uses import.meta.dirname instead.
+robocopy $refFe $feRun /E /XD node_modules dist coverage .git /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { Stop-Infra 'robocopy frontend failed' }
+New-Item -ItemType Junction -Path (Join-Path $feRun 'node_modules') -Target (Join-Path $refFe 'node_modules') | Out-Null
+$vitestCfg = Join-Path $feRun 'vitest.config.ts'
+if (-not (Test-Path $vitestCfg)) { Stop-Infra "vitest.config.ts not found in $refFe" }
+[System.IO.File]::WriteAllText($vitestCfg, ((Get-Content -Raw $vitestCfg) -replace '\b__dirname\b', 'import.meta.dirname'), (New-Object System.Text.UTF8Encoding($false)))
+foreach ($e in $entities) {
+    $n = $e.Name
+    $f = Join-Path $e.FullName 'Frontend'
+    if (-not (Test-Path $f)) { continue }
+    $pairs = @(
+        @('Api',              "src\api\$n"),
+        @('Types',            "src\constants\DataModels\$n"),
+        @("${n}ListView",     "src\features\$n\${n}ListView"),
+        @("${n}AddEditView",  "src\features\$n\${n}AddEditView")
+    )
+    foreach ($p in $pairs) {
+        $src = Join-Path $f $p[0]
+        if (Test-Path $src) {
+            $dst = Join-Path $feRun $p[1]
+            New-Item -ItemType Directory -Force $dst | Out-Null
+            Copy-Item (Join-Path $src '*') $dst -Recurse -Force
+        }
+    }
+}
+$testFiles = @(Get-ChildItem (Join-Path $feRun 'src\features') -Recurse -File -Filter '*.test.ts' |
+    Where-Object { $entities.Name -contains $_.Directory.Parent.Parent.Name })
+$expectedTests = 2 * $entities.Count
+if ($testFiles.Count -ne $expectedTests) {
+    Write-Host "FRONTEND TESTS FAIL: expected $expectedTests generated store tests, found $($testFiles.Count)"
+    $fail++
+} else {
+    $filters = @($entities | ForEach-Object { "src/features/$($_.Name)/" })
+    Push-Location $feRun
+    try { node (Join-Path $feRun 'node_modules\vitest\vitest.mjs') run --no-cache --configLoader runner @filters } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Write-Host "FRONTEND TESTS OK ($($testFiles.Count) files)" }
+}
 
 Write-Host "TOTAL FAILURES: $fail"
 exit $fail

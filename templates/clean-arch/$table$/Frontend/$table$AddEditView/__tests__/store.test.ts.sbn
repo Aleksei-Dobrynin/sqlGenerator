@@ -1,0 +1,242 @@
+{{~
+  # Q-20a: FormStore tests per the reference spec (Specs/frontend/patterns/TESTING.md 2.3):
+  # handleChange + validate, clearStore, onSaveClick create/update. Store via the factory create<Entity>FormStore().
+  dto_columns = []
+  for col in editable_columns
+    if col.name != "tenant_id" && col.name != "is_active" && col.name != "is_deleted" && col.name != "deleted_at" && col.name != "deleted_by"
+      dto_columns = dto_columns | array.add col
+    end
+  end
+  vfk_cols = {}
+  for vfk in virtual_foreign_keys
+    vfk_cols[vfk.column_name] = true
+  end
+
+  has_is_active = false
+  for col in columns
+    if col.name == "is_active"; has_is_active = true; end
+  end
+
+  # TS-вид колонки — как в store.ts (F-3, Q-7b, Q-42)
+  ts_kind = {}
+  ts_wall = {}
+  for col in dto_columns
+    cs_type = col.csharp_type
+    if cs_type == "int" || cs_type == "long" || cs_type == "short" || cs_type == "byte" || cs_type == "decimal" || cs_type == "float" || cs_type == "double"
+      ts_kind[col.name] = "number"
+    else if cs_type == "bool"
+      ts_kind[col.name] = "bool"
+    else if cs_type == "DateTime" || cs_type == "DateTimeOffset"
+      if col.sql_type == "date" || (col.sql_type == "" && cs_type == "DateTime")
+        ts_kind[col.name] = "date"
+      else
+        ts_kind[col.name] = "datetime"
+        ts_wall[col.name] = col.sql_type == "timestamp" || col.sql_type == "timestamp without time zone" || (col.sql_type == "" && cs_type == "DateTime")
+      end
+    else
+      ts_kind[col.name] = "string"
+    end
+  end
+
+  # Lookup-модули — как в store.ts (F-2, Q-24): мокаются только цели внутри генерации;
+  # для цели вне генерации store вызывает заглушку Promise.resolve([]) — мок не нужен
+  generated_tables = {}
+  for tbl in all_tables
+    generated_tables[tbl.table_name] = true
+  end
+  lookup_entity = {}
+  lookup_local = {}
+  for fk in foreign_keys
+    lookup_entity[fk.column_name] = fk.references_table | string.split "." | array.last | to_pascal_case
+    lookup_local[fk.column_name] = generated_tables[fk.references_table] == true
+  end
+  for vfk in virtual_foreign_keys
+    lookup_entity[vfk.column_name] = vfk.references_table | string.split "." | array.last | to_pascal_case
+    lookup_local[vfk.column_name] = generated_tables[vfk.references_table] == true
+  end
+  lookup_seen = {}
+  lookup_imports = []
+  for col in dto_columns
+    if col.is_foreign_key && lookup_local[col.name] && !lookup_seen[lookup_entity[col.name]]
+      lookup_seen[lookup_entity[col.name]] = true
+      lookup_imports = lookup_imports | array.add lookup_entity[col.name]
+    end
+  end
+  for vfk in virtual_foreign_keys
+    if lookup_local[vfk.column_name] && !lookup_seen[lookup_entity[vfk.column_name]]
+      lookup_seen[lookup_entity[vfk.column_name]] = true
+      lookup_imports = lookup_imports | array.add lookup_entity[vfk.column_name]
+    end
+  end
+
+  # Обязательные поля (как valid.ts): значение для заполнения, ожидаемое значение в DTO (как buildDto),
+  # значение после clearStore. checkRequired(0) === true -> число не-FK по умолчанию валидно.
+  required = []
+  has_failing_default = false
+  needs_dayjs = false
+  first_string = null
+  for col in dto_columns
+    kind = ts_kind[col.name]
+    is_fk_col = col.is_foreign_key || vfk_cols[col.name] == true
+    if !col.is_nullable && kind != "bool"
+      if kind == "number"
+        val = "1"
+        dto_val = "1"
+        if is_fk_col
+          empty_val = "null"
+        else
+          empty_val = "0"
+        end
+      else if kind == "date"
+        val = "dayjs('2026-01-01T10:00:00')"
+        dto_val = "'2026-01-01'"
+        empty_val = "null"
+        needs_dayjs = true
+      else if kind == "datetime"
+        val = "dayjs('2026-01-01T10:00:00')"
+        if ts_wall[col.name]
+          dto_val = "'2026-01-01T10:00:00'"
+        else
+          dto_val = "dayjs('2026-01-01T10:00:00').toISOString()"
+        end
+        empty_val = "null"
+        needs_dayjs = true
+      else
+        val = "'x'"
+        dto_val = "'x'"
+        empty_val = "''"
+      end
+      fails = is_fk_col || kind != "number"
+      if fails; has_failing_default = true; end
+      r = { name: (col.name | to_camel_case), value: val, dto: dto_val, empty: empty_val, fails: fails }
+      required = required | array.add r
+      if first_string == null && !is_fk_col && kind == "string"; first_string = r; end
+    end
+  end
+  has_required = (required | array.size) > 0
+~}}
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+{{~ if needs_dayjs ~}}
+import dayjs from 'dayjs';
+{{~ end ~}}
+import MainStore from '@/MainStore';
+import { create{{ entity_name }}FormStore } from '../store';
+import { create{{ entity_name }}, update{{ entity_name }} } from '@api/{{ entity_name }}/useSave{{ entity_name }}';
+
+vi.mock('@api/{{ entity_name }}/useSave{{ entity_name }}', () => ({ create{{ entity_name }}: vi.fn(), update{{ entity_name }}: vi.fn() }));
+vi.mock('@api/{{ entity_name }}/useGet{{ entity_name }}', () => ({ get{{ entity_name }}: vi.fn() }));
+{{~ for target in lookup_imports ~}}
+vi.mock('@api/{{ target }}/useGet{{ target }}Lookup', () => ({ get{{ target }}Lookup: vi.fn().mockResolvedValue([]) }));
+{{~ end ~}}
+{{~ if has_required ~}}
+
+const fillRequired = (store: ReturnType<typeof create{{ entity_name }}FormStore>) => {
+{{~ for r in required ~}}
+  store.{{ r.name }} = {{ r.value }};
+{{~ end ~}}
+};
+{{~ end ~}}
+
+describe('{{ entity_name }}FormStore', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    MainStore.closeErrorDialog();
+  });
+
+  it('clearStore resets id, fields, errors and flags', () => {
+    const store = create{{ entity_name }}FormStore();
+{{~ if has_required ~}}
+    fillRequired(store);
+{{~ end ~}}
+    store.id = 5;
+    store.errors = { any: 'error' };
+    store.isSaving = true;
+    store.clearStore();
+    expect(store.id).toBeNull();
+{{~ for r in required ~}}
+    expect(store.{{ r.name }}).toBe({{ r.empty }});
+{{~ end ~}}
+    expect(store.errors).toEqual({});
+    expect(store.isSaving).toBe(false);
+  });
+{{~ if has_failing_default ~}}
+
+  it('onSaveClick with empty required fields shows an error and does not call the api', async () => {
+    const store = create{{ entity_name }}FormStore();
+    await store.onSaveClick();
+    expect(MainStore.errorDialog.open).toBe(true);
+{{~   for r in required ~}}
+{{~     if r.fails ~}}
+    expect(store.errors).toHaveProperty('{{ r.name }}');
+{{~     end ~}}
+{{~   end ~}}
+    expect(create{{ entity_name }}).not.toHaveBeenCalled();
+    expect(update{{ entity_name }}).not.toHaveBeenCalled();
+  });
+{{~ end ~}}
+
+  it('onSaveClick creates a new entity when id is null', async () => {
+    const store = create{{ entity_name }}FormStore();
+{{~ if has_required ~}}
+    fillRequired(store);
+{{~ end ~}}
+    vi.mocked(create{{ entity_name }}).mockResolvedValue({ id: 42 } as never);
+    const onSuccess = vi.fn();
+    await store.onSaveClick(onSuccess);
+    expect(MainStore.errorDialog.open).toBe(false);
+    expect(create{{ entity_name }}).toHaveBeenCalledTimes(1);
+    expect(create{{ entity_name }}).toHaveBeenCalledWith(expect.objectContaining({
+{{~ for r in required ~}}
+      {{ r.name }}: {{ r.dto }},
+{{~ end ~}}
+{{~ if has_is_active ~}}
+      isActive: true,
+{{~ end ~}}
+    }));
+    expect(update{{ entity_name }}).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledWith(42);
+    expect(store.isSaving).toBe(false);
+  });
+
+  it('onSaveClick updates an existing entity when id is set', async () => {
+    const store = create{{ entity_name }}FormStore();
+{{~ if has_required ~}}
+    fillRequired(store);
+{{~ end ~}}
+    store.id = 7;
+    vi.mocked(update{{ entity_name }}).mockResolvedValue(undefined);
+    const onSuccess = vi.fn();
+    await store.onSaveClick(onSuccess);
+    expect(update{{ entity_name }}).toHaveBeenCalledWith(7, expect.objectContaining({
+{{~ for r in required ~}}
+      {{ r.name }}: {{ r.dto }},
+{{~ end ~}}
+    }));
+    expect(create{{ entity_name }}).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledWith(7);
+  });
+
+  it('onSaveClick does not call onSuccess when the api fails', async () => {
+    const store = create{{ entity_name }}FormStore();
+{{~ if has_required ~}}
+    fillRequired(store);
+{{~ end ~}}
+    vi.mocked(create{{ entity_name }}).mockRejectedValue(new Error('network'));
+    const onSuccess = vi.fn();
+    await store.onSaveClick(onSuccess);
+    expect(create{{ entity_name }}).toHaveBeenCalledTimes(1);
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(store.isSaving).toBe(false);
+  });
+{{~ if first_string ~}}
+
+  it('handleChange validates the field', () => {
+    const store = create{{ entity_name }}FormStore();
+    store.handleChange('{{ first_string.name }}', '');
+    expect(store.errors).toHaveProperty('{{ first_string.name }}');
+    store.handleChange('{{ first_string.name }}', 'x');
+    expect(store.errors).not.toHaveProperty('{{ first_string.name }}');
+    expect(store.{{ first_string.name }}).toBe('x');
+  });
+{{~ end ~}}
+});
