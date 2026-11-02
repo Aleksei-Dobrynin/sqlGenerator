@@ -163,4 +163,7 @@ public class Update{{ entity_name }}Dto
     public {{ col.csharp_type }} {{ col.name | to_pascal_case }} { get; set; }
 {{~   end ~}}
 {{~ end ~}}
+{{~ if has_is_active ~}}
+    public bool IsActive { get; set; } = true;
+{{~ end ~}}
 }

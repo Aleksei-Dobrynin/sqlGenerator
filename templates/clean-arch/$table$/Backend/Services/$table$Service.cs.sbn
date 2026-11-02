@@ -114,6 +114,9 @@ public class {{ entity_name }}Service : I{{ entity_name }}Service
                 {{ col.name | to_camel_case }}: dto.{{ col.name | to_pascal_case }},
 {{~ end ~}}
                 updatedBy: currentUserId);
+{{~ if has_is_active ~}}
+            if (dto.IsActive) entity.Activate(currentUserId); else entity.Deactivate(currentUserId);
+{{~ end ~}}
 
             await _repo.Update(entity, _uow);
             await _uow.CommitAsync();

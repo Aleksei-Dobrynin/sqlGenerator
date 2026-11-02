@@ -74,6 +74,9 @@ export interface I{{ entity_name }}DetailDto {
   {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};
 {{~   end ~}}
 {{~ end ~}}
+{{~ if has_is_active ~}}
+  isActive: boolean;
+{{~ end ~}}
 {{~ if has_audit ~}}
   createdAt: string;
   updatedAt: string;
@@ -92,6 +95,9 @@ export interface I{{ entity_name }}SaveDto {
 {{~   else ~}}
   {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};
 {{~   end ~}}
+{{~ end ~}}
+{{~ if has_is_active ~}}
+  isActive: boolean;
 {{~ end ~}}
 }
 

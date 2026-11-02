@@ -29,6 +29,11 @@
     if col.is_foreign_key; has_fk = true; end
     if ts_kind[col.name] == "bool"; has_bool = true; end
   end
+  has_is_active = false
+  for col in columns
+    if col.name == "is_active"; has_is_active = true; end
+  end
+  if has_is_active; has_bool = true; end
 
   has_vfk = virtual_foreign_keys | array.size > 0
   vfk_col_names = []
@@ -39,7 +44,7 @@
   entity_camel = entity_name | to_camel_case
 ~}}
 import { observer } from 'mobx-react';
-import { Grid, TextField{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}{{~ if has_datetime ~}}, DateField{{~ end ~}}{{~ if has_bool ~}}, SwitchField{{~ end ~}} } from '@ui-kit';
+import { Grid, TextField{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}{{~ if has_datetime ~}}, DateField{{~ end ~}}{{~ if has_bool ~}}, SwitchField{{~ end }} } from '@ui-kit';
 import { useTranslation } from 'react-i18next';
 import type {{ entity_name }}FormStore from './store';
 
@@ -159,6 +164,19 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         />
       </Grid>
 {{~   end ~}}
+{{~ end ~}}
+{{~ if has_is_active ~}}
+      {store.id && (
+        <Grid size={{ '{{' }} xs: 12, sm: 6 {{ '}}' }}>
+          <SwitchField
+            name="isActive"
+            label={t('label:{{ entity_camel }}.isActive')}
+            checked={store.isActive}
+            onChange={store.handleChange}
+            dataCy="{{ entity_camel }}-form-isActive"
+          />
+        </Grid>
+      )}
 {{~ end ~}}
     </Grid>
   );

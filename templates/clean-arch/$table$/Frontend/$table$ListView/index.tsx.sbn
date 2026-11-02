@@ -34,7 +34,7 @@
 ~}}
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react';
-import { Box, DataTable{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}, ListPageHeader, SearchBar } from '@ui-kit';
+import { Box{{~ if has_is_active ~}}, Chip{{~ end ~}}, DataTable{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}, ListPageHeader, SearchBar } from '@ui-kit';
 import type { DataTableColumn } from '@ui-kit';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -94,6 +94,20 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
 {{~   else ~}}
     { key: '{{ col.name | to_camel_case }}', label: t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}') },
 {{~   end ~}}
+{{~ end ~}}
+{{~ if has_is_active ~}}
+    {
+      key: 'isActive',
+      label: t('label:{{ entity_camel }}.isActive'),
+      render: (row) => (
+        <Chip
+          label={row.isActive ? t('common:yes') : t('common:no')}
+          color={row.isActive ? 'success' : 'default'}
+          size="small"
+          data-cy={`{{ entity_camel }}-list-active-${row.id}`}
+        />
+      ),
+    },
 {{~ end ~}}
   ];
 

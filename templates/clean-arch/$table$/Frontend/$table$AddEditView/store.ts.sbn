@@ -28,6 +28,11 @@
     if col.is_foreign_key; has_fk = true; end
   end
 
+  has_is_active = false
+  for col in columns
+    if col.name == "is_active"; has_is_active = true; end
+  end
+
   has_vfk = virtual_foreign_keys | array.size > 0
   vfk_col_names = []
   for vfk in virtual_foreign_keys
@@ -77,6 +82,9 @@ import { validate } from './valid';
 
 class {{ entity_name }}FormStore {
   id: number | null = null;
+{{~ if has_is_active ~}}
+  isActive = true;
+{{~ end ~}}
 {{~ for col in dto_columns ~}}
 {{~   is_fk_col = col.is_foreign_key
       if !is_fk_col
@@ -164,6 +172,9 @@ class {{ entity_name }}FormStore {
       const data = await get{{ entity_name }}(id);
       runInAction(() => {
         this.id = data.id;
+{{~ if has_is_active ~}}
+        this.isActive = data.isActive;
+{{~ end ~}}
 {{~ for col in dto_columns ~}}
 {{~   if ts_kind[col.name] == "date" ~}}
         this.{{ col.name | to_camel_case }} = data.{{ col.name | to_camel_case }} ? dayjs(data.{{ col.name | to_camel_case }}) : null;
@@ -206,6 +217,9 @@ class {{ entity_name }}FormStore {
       {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }},
 {{~   end ~}}
 {{~ end ~}}
+{{~ if has_is_active ~}}
+      isActive: this.isActive,
+{{~ end ~}}
     };
   }
 
@@ -238,6 +252,9 @@ class {{ entity_name }}FormStore {
 
   clearStore = () => {
     this.id = null;
+{{~ if has_is_active ~}}
+    this.isActive = true;
+{{~ end ~}}
 {{~ for col in dto_columns ~}}
 {{~   is_fk_col = col.is_foreign_key
       if !is_fk_col
