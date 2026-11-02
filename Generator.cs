@@ -196,7 +196,9 @@ namespace SQLFileGenerator
             return new TemplateContext
             {
                 OnOutputLimit = ScriptLimitBehavior.Throw,
-                OnStringLimit = ScriptLimitBehavior.Throw
+                OnStringLimit = ScriptLimitBehavior.Throw,
+                // Q-41: шаблоны обходят all_tables и колонки; дефолтные 1000 итераций на рендер (вкл. внутренние array.add/contains) валят ~45 колонок и сотни таблиц; конечный лимит — защита от бесконечного цикла (превышение всегда бросает ScriptRuntimeException).
+                LoopLimit = 1_000_000
             };
         }
 

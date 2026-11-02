@@ -38,6 +38,7 @@ public class ScribanLimitsTests
         Assert.Equal(DefaultLimit, context.LimitToString);
         Assert.Null(context.OutputLimit);
         Assert.Equal(20, context.ObjectRecursionLimit);
+        Assert.Equal(1_000_000, context.LoopLimit); // Q-41: поднят с дефолтных 1000, остаётся конечным
         Assert.Equal(ScriptLimitBehavior.Throw, context.OnOutputLimit);
         Assert.Equal(ScriptLimitBehavior.Throw, context.OnStringLimit);
     }
@@ -101,6 +102,48 @@ public class ScribanLimitsTests
         finally
         {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void EngineContext_LoopLimit_AllowsCumulativeArrayAddOverWideTable()
+    {
+        // Q-41: дефолтный LoopLimit 7.x (1000) суммирует итерации рендера, включая внутренние
+        // (array.add копирует список): 60 добавлений = 60 + 0..59 = 1830 > 1000.
+        var result = Render(FileGenerator.CreateTemplateContext(),
+            "{{ x = []; for i in 1..60; x = x | array.add i; end; x.size }}");
+        Assert.Equal("60", result);
+    }
+
+    [Fact]
+    public void EngineContext_LoopLimit_StillStopsRunawayLoop()
+    {
+        // Q-41: лимит конечный — очень длинный цикл по-прежнему прерывается исключением.
+        Assert.Throws<ScriptRuntimeException>(() =>
+            Render(FileGenerator.CreateTemplateContext(), "{{ for i in 1..2000000 }}{{ end }}"));
+    }
+
+    [Fact]
+    public void CleanArch_Table60Columns_RendersWithoutLoopLimitError()
+    {
+        var templatesDir = Path.Combine(FindRepoRoot(), "templates", "clean-arch");
+        var resultDir = Path.Combine(Path.GetTempPath(), "sqlgen-wide-" + Guid.NewGuid().ToString("N"));
+        var types = new[] { "string", "int", "long", "decimal", "bool", "DateTime", "Guid" };
+        var table = new TableSchema { TableName = "demo.wide_table", EntityName = "WideTable" };
+        table.Columns.Add(new ColumnSchema { Name = "id", CSharpType = "int", IsPrimaryKey = true });
+        table.Columns.Add(new ColumnSchema { Name = "tenant_id", CSharpType = "int" });
+        for (var c = table.Columns.Count; c < 60; c++)
+            table.Columns.Add(new ColumnSchema { Name = $"col_{c:D2}", CSharpType = types[c % types.Length], IsNullable = c % 3 == 0 });
+
+        try
+        {
+            var console = CaptureConsole(() => FileGenerator.GenerateOtherFiles(new List<TableSchema> { table }, templatesDir, resultDir));
+            Assert.DoesNotContain("Error rendering template", console);
+            Assert.DoesNotContain("Error in template", console);
+        }
+        finally
+        {
+            if (Directory.Exists(resultDir)) Directory.Delete(resultDir, recursive: true);
         }
     }
 
