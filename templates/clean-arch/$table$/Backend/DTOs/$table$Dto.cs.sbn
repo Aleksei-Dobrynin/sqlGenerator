@@ -94,6 +94,7 @@ public class {{ entity_name }}ListFilter : PagedRequest
     public bool? IsActive { get; set; }
 {{~ end ~}}
 {{~ for fk in foreign_keys ~}}
+{{~   if fk.column_name == "tenant_id"; continue; end ~}}
     public {{ fk.csharp_type }}? {{ fk.column_name | to_pascal_case }} { get; set; }
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}

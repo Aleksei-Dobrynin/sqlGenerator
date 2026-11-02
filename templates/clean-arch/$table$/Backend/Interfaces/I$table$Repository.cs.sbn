@@ -19,6 +19,7 @@ public interface I{{ entity_name }}Repository
     Task<{{ entity_name }}DetailDto?> GetById(int id, int tenantId, string lang, IUnitOfWork uow);
     Task<PagedResponse<{{ entity_name }}ListDto>> GetList({{ entity_name }}ListFilter filter, int tenantId, string lang, IUnitOfWork uow);
 {{~ for fk in foreign_keys ~}}
+{{~   if fk.column_name == "tenant_id"; continue; end ~}}
     Task<List<{{ entity_name }}ListDto>> GetBy{{ fk.column_name | remove_id_suffix | to_pascal_case }}({{ fk.csharp_type }} {{ fk.column_name | to_camel_case }}, int tenantId, IUnitOfWork uow);
 {{~ end ~}}
 
