@@ -260,7 +260,8 @@ namespace SQLFileGenerator
             {
                 ["entity_name"] = table.EntityName,
                 ["table_name"] = table.TableName,
-                ["foreign_keys"] = table.ForeignKeys.Select(fk => CreateForeignKeyData(fk)).ToArray()
+                ["foreign_keys"] = table.ForeignKeys.Select(fk => CreateForeignKeyData(fk)).ToArray(),
+                ["columns"] = table.Columns.Select(c => CreateColumnData(c)).ToArray()
             };
         }
 
@@ -278,7 +279,8 @@ namespace SQLFileGenerator
             {
                 ["entity_name"] = table.EntityName,
                 ["table_name"] = table.TableName,
-                ["foreign_keys"] = combinedFks
+                ["foreign_keys"] = combinedFks,
+                ["columns"] = table.Columns.Select(c => CreateColumnData(c)).ToArray()
             };
         }
 
