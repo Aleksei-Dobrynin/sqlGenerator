@@ -3,7 +3,8 @@
 # Exit code: 0 = all green, 1..N = number of failed stages, 100 = infrastructure failure
 # (generator crashed / incomplete output / bad paths).
 # NOTE: parallel runs need unique -Gen (separate git worktree: dotnet run builds into its bin/obj)
-# and unique -Work (temp dir that is wiped on every run).
+# and unique -Work (temp dir; its subfolders out, backend, frontend, frontend-run are removed on every run).
+# -Work must be missing, empty or a dir created by this harness (marker file .sqlgen-verify-work), otherwise INFRA.
 param(
     [string]$Gen          = (Split-Path (Split-Path $PSScriptRoot)),
     [string]$Ref          = 'D:\Practice\core_clean_arch_template',
@@ -23,13 +24,26 @@ $Sql  = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
 
 function Stop-Infra([string]$msg) { Write-Host "INFRA FAIL: $msg"; exit 100 }
 
-# Safety: $Work is wiped on every run, never let it point into the reference or generator repo
+# Safety: the subfolders out, backend, frontend, frontend-run of $Work are removed on every run (other content of
+# $Work is kept); never let $Work point into the reference or generator repo
 foreach ($protected in @($Ref, $Gen)) {
     $p = $protected.TrimEnd('\') + '\'
     if (($Work.TrimEnd('\') + '\').StartsWith($p, [System.StringComparison]::OrdinalIgnoreCase)) {
         Stop-Infra "Work dir '$Work' is inside '$protected'"
     }
 }
+# Safety (M-3): an existing non-empty $Work is used only if it carries the marker file written by this harness,
+# so a mistyped -Work (a project or home folder) is never touched. Old work dirs from before the marker give INFRA.
+$workMarker = Join-Path $Work '.sqlgen-verify-work'
+if (Test-Path -LiteralPath $Work) {
+    if (-not (Test-Path -LiteralPath $Work -PathType Container)) { Stop-Infra "Work path '$Work' is a file, not a directory" }
+    $workHasItems = @(Get-ChildItem -LiteralPath $Work -Force | Select-Object -First 1).Count -gt 0
+    if ($workHasItems -and -not (Test-Path -LiteralPath $workMarker -PathType Leaf)) {
+        Stop-Infra "Work dir '$Work' is not empty and has no marker file '.sqlgen-verify-work' (not a harness work dir, or created before the marker). Delete the dir or pass a new -Work."
+    }
+}
+New-Item -ItemType Directory -Force $Work | Out-Null
+Set-Content -LiteralPath $workMarker -Encoding ASCII -Value 'Work dir of tools/verify-clean-arch/verify.ps1: out, backend, frontend, frontend-run are removed on every run.'
 if (-not (Test-Path $Sql)) { Stop-Infra "SQL file not found: $Sql" }
 if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\typescript\bin\tsc'))) { Stop-Infra "tsc not found in reference: $Ref" }
 if (-not (Test-Path (Join-Path $Ref 'new_backend_boilerplate'))) { Stop-Infra "Reference not found: $Ref" }

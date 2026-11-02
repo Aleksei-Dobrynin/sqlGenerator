@@ -33,7 +33,7 @@
         ts_kind[col.name] = "date"
       else
         ts_kind[col.name] = "datetime"
-        ts_wall[col.name] = col.sql_type == "timestamp" || col.sql_type == "timestamp without time zone" || (col.sql_type == "" && cs_type == "DateTime")
+        ts_wall[col.name] = col.sql_type == "timestamp" || col.sql_type == "timestamp without time zone"
       end
     else
       ts_kind[col.name] = "string"
