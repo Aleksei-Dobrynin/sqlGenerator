@@ -122,15 +122,21 @@ public class {{ entity_name }}Service : I{{ entity_name }}Service
         await _uow.BeginAsync();
         try
         {
+{{~ if has_is_active || has_is_deleted ~}}
             var entity = await _repo.GetEntityById(id, tenantId, _uow)
                 ?? throw new EntityNotFoundException("{{ entity_name }}", id);
 
-{{~ if has_is_deleted ~}}
-            entity.Delete(currentUserId);
-{{~ else if has_is_active ~}}
+{{~   if has_is_active ~}}
             entity.Deactivate(currentUserId);
-{{~ end ~}}
+{{~   else ~}}
+            entity.Delete(currentUserId);
+{{~   end ~}}
             await _repo.Update(entity, _uow);
+{{~ else ~}}
+            _ = await _repo.GetEntityById(id, tenantId, _uow)
+                ?? throw new EntityNotFoundException("{{ entity_name }}", id);
+            await _repo.Delete(id, tenantId, _uow);
+{{~ end ~}}
             await _uow.CommitAsync();
         }
         catch

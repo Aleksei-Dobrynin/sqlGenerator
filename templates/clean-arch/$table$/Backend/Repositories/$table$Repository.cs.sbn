@@ -242,6 +242,16 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
             },
             uow.Transaction);
     }
+{{~ if !has_is_active && !has_is_deleted ~}}
+
+    public async Task Delete(int id, int tenantId, IUnitOfWork uow)
+    {
+        await uow.Connection.ExecuteAsync(
+            @"DELETE FROM {{ table_name }} WHERE id = @Id AND tenant_id = @TenantId",
+            new { Id = id, TenantId = tenantId },
+            uow.Transaction);
+    }
+{{~ end ~}}
 
     // ═══════════════════════════════════════════════════════════
     // DTO query operations

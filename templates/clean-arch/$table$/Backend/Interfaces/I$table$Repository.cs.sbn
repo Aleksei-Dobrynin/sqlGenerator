@@ -1,6 +1,13 @@
 {{~
   # системные FK (tenant/audit): без GetBy* (Q-23)
   system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]
+
+  has_is_active = false
+  has_is_deleted = false
+  for col in columns
+    if col.name == "is_active"; has_is_active = true; end
+    if col.name == "is_deleted"; has_is_deleted = true; end
+  end
 ~}}
 using Template_v1.Application.DTOs;
 using Template_v1.Application.DTOs.Common;
@@ -16,6 +23,9 @@ public interface I{{ entity_name }}Repository
     Task<{{ entity_name }}?> GetEntityById(int id, int tenantId, IUnitOfWork uow);
     Task<int> Create({{ entity_name }} entity, IUnitOfWork uow);
     Task Update({{ entity_name }} entity, IUnitOfWork uow);
+{{~ if !has_is_active && !has_is_deleted ~}}
+    Task Delete(int id, int tenantId, IUnitOfWork uow);
+{{~ end ~}}
 
     // ═══════════════════════════════════════════════════════════
     // DTO query operations (для API responses, read-only)

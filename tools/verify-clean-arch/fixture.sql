@@ -40,3 +40,12 @@ CREATE TABLE demo.widget_opt (
     label       TEXT,
     enabled     BOOLEAN      NOT NULL DEFAULT FALSE
 );
+
+CREATE TABLE demo.widget_log (
+    id          SERIAL PRIMARY KEY,
+    tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
+    message     TEXT         NOT NULL,
+    is_deleted  BOOLEAN      NOT NULL DEFAULT FALSE,
+    deleted_at  TIMESTAMPTZ,
+    deleted_by  INT          REFERENCES org.employee(id)
+);
