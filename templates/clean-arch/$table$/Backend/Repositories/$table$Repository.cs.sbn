@@ -181,7 +181,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         var row = await uow.Connection.QueryFirstOrDefaultAsync(
             @"SELECT
 {{~ for col in columns ~}}
-                t.{{ col.name | to_snake_case }} AS {{ col.name | to_pascal_case }}{{~ if !for.last ~}},{{~ end ~}}
+                t.{{ col.name | to_snake_case }} AS {{ col.name | to_pascal_case }}{{ if !for.last }},{{ end }}
 {{~ end ~}}
               FROM {{ table_name }} t
               WHERE t.id = @Id AND t.tenant_id = @TenantId",
@@ -193,23 +193,28 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         // TODO: Проверить — нужно ли использовать Value Objects при Reconstitute
         return {{ domain_name }}.Reconstitute(
 {{~ for col in columns ~}}
-            {{ col.name | to_camel_case }}: row.{{ col.name | to_pascal_case }}{{~ if !for.last ~}},{{~ end ~}}
-{{~ end ~}});
+            {{ col.name | to_camel_case }}: row.{{ col.name | to_pascal_case }}{{ if !for.last }},{{ else }});{{ end }}
+{{~ end ~}}
     }
 
     public async Task<int> Create({{ domain_name }} entity, IUnitOfWork uow)
     {
         // TODO: Проверить — нужно ли извлекать .Value из Value Objects
         return await uow.Connection.ExecuteScalarAsync<int>(
-            @"INSERT INTO {{ table_name }}
-                ({{~ for col in insert_columns ~}}{{ col.name | to_snake_case }}{{~ if !for.last ~}}, {{~ end ~}}{{~ end ~}})
-              VALUES
-                ({{~ for col in insert_columns ~}}@{{ col.name | to_pascal_case }}{{~ if !for.last ~}}, {{~ end ~}}{{~ end ~}})
+            @"INSERT INTO {{ table_name }} (
+{{~ for col in insert_columns ~}}
+                  {{ col.name | to_snake_case }}{{ if !for.last }},{{ end }}
+{{~ end ~}}
+              ) VALUES (
+{{~ for col in insert_columns ~}}
+                  @{{ col.name | to_pascal_case }}{{ if !for.last }},{{ end }}
+{{~ end ~}}
+              )
               RETURNING id",
             new
             {
 {{~ for col in insert_columns ~}}
-                entity.{{ col.name | to_pascal_case }}{{~ if !for.last ~}},{{~ end ~}}
+                entity.{{ col.name | to_pascal_case }}{{ if !for.last }},{{ end }}
 {{~ end ~}}
             },
             uow.Transaction);
