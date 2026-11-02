@@ -60,6 +60,9 @@
     domain_name = entity_name + "Entity"
   end
 ~}}
+{{~ if !has_tenant ~}}
+#error clean-arch: таблица {{ table_name }} без tenant_id не поддерживается (multi-tenant core, решение Q-18b) — реализуйте сущность вручную
+{{~ end ~}}
 using Template_v1.Domain.Exceptions;
 using Template_v1.Domain.Interfaces;
 
