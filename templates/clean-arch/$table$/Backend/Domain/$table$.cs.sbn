@@ -11,6 +11,8 @@
     end
   end
   has_audit = audit_count == 4 && audit_tz_ok
+  # при has_audit типы аудит-свойств задаёт IAuditableEntity (DateTimeOffset *_at, int? *_by),
+  # а не nullability колонки (эталон: TaskEntity — int? CreatedBy при created_by NOT NULL)
 
   # Detect is_active
   has_is_active = false
@@ -82,7 +84,11 @@ public class {{ domain_name }}
         # ISoftDeletable properties rendered separately below
         continue
       end ~}}
-{{~   if col.is_nullable && !col.is_primary_key && col.csharp_type != "string" ~}}
+{{~   if has_audit && (col.name == "created_at" || col.name == "updated_at") ~}}
+    public DateTimeOffset {{ col.name | to_pascal_case }} { get; private set; }
+{{~   else if has_audit && (col.name == "created_by" || col.name == "updated_by") ~}}
+    public int? {{ col.name | to_pascal_case }} { get; private set; }
+{{~   else if col.is_nullable && !col.is_primary_key && col.csharp_type != "string" ~}}
     public {{ col.csharp_type }}? {{ col.name | to_pascal_case }} { get; private set; }
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
     public string? {{ col.name | to_pascal_case }} { get; private set; }
@@ -143,6 +149,10 @@ public class {{ domain_name }}
 {{~ for col in columns ~}}
 {{~   if col.name == "deleted_at" ~}}
         DateTimeOffset? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
+{{~   else if has_audit && (col.name == "created_at" || col.name == "updated_at") ~}}
+        DateTimeOffset {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
+{{~   else if has_audit && (col.name == "created_by" || col.name == "updated_by") ~}}
+        int? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 {{~   else if col.is_nullable && !col.is_primary_key && col.csharp_type != "string" ~}}
         {{ col.csharp_type }}? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
