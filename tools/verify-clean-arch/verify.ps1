@@ -11,6 +11,8 @@ param(
     [string]$TemplatesRef = ''
 )
 $ErrorActionPreference = 'Stop'
+# Any uncaught terminating error (missing dotnet/node, New-Item/Copy-Item/Set-Content failures) is INFRA, not a stage failure
+trap { Write-Host "INFRA FAIL: $_"; exit 100 }
 
 # Make all paths absolute (relative paths would break after Push-Location)
 $Gen  = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Gen)
@@ -28,6 +30,7 @@ foreach ($protected in @($Ref, $Gen)) {
     }
 }
 if (-not (Test-Path $Sql)) { Stop-Infra "SQL file not found: $Sql" }
+if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\typescript\bin\tsc'))) { Stop-Infra "tsc not found in reference: $Ref" }
 if (-not (Test-Path (Join-Path $Ref 'new_backend_boilerplate'))) { Stop-Infra "Reference not found: $Ref" }
 
 $out   = Join-Path $Work 'out'
@@ -39,7 +42,7 @@ $fail  = 0
 foreach ($d in @($out, $be, $fe)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
 
 # --- 1. Generation (cwd = generator repo: the templates dir is resolved from cwd, Program.cs) ---
-$genArgs = @('run', '--project', (Join-Path $Gen 'SQLFileGenerator.csproj'), '--',
+$genArgs = @('run', '--no-launch-profile', '--project', (Join-Path $Gen 'SQLFileGenerator.csproj'), '--',
              '--sql', $sql, '--output', $out, '--preset', 'clean-arch')
 if ($TemplatesRef) { $genArgs += @('--templates-ref', $TemplatesRef) }
 Push-Location $Gen
@@ -47,10 +50,13 @@ $prevEap = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'   # PS 5.1: stderr of native exe under 2>&1 must not throw
 try { $genOut = (& dotnet @genArgs 2>&1 | ForEach-Object { "$_" }) -join "`n"; $genExit = $LASTEXITCODE }
 finally { $ErrorActionPreference = $prevEap; Pop-Location }
+# Anchored generator diagnostics (Program.cs, Generator.cs:293/381, Parser.cs:95); the engine prints them and continues
+$genErrRe = '(?m)^(An error occurred:|Inner exception:|SQL script file not found|Templates directory not found|Preset .* not found|No tables were parsed|Error in template:|Error rendering template|WARNING: )'
 $entities = @()
 if (Test-Path $out) { $entities = @(Get-ChildItem $out -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Backend') }) }
+# Known limitation: block comments and EntityName collisions are not accounted for in this count
 $tableCount = ([regex]::Matches((Get-Content -Raw $Sql), '(?im)^\s*CREATE\s+TABLE')).Count
-if ($genExit -ne 0 -or $genOut -cmatch 'An error occurred|not found|No tables' -or $entities.Count -ne $tableCount) {
+if ($genExit -ne 0 -or ($genOut | Out-String) -cmatch $genErrRe -or $entities.Count -ne $tableCount) {
     Write-Host $genOut
     Stop-Infra "generator failed or incomplete output (exit=$genExit, entities=$($entities.Count), CREATE TABLE=$tableCount)"
 }
