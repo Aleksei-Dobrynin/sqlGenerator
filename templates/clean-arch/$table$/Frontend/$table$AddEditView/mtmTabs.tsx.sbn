@@ -4,6 +4,51 @@
   # Дочерние таблицы (Q-9b): NOT NULL не-системный FK на текущую; у ref_*-родителей вкладок нет
   # Свой список, а не tc.is_system: движковый SystemColumns не содержит tenant_id и deleted_by
   system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]
+
+  # Резолвер цели FK/VFK — держать одинаковым с Repository (Q-40/Q-51): references_table без учёта регистра;
+  # иначе — по имени после последней «.», если у одной из сторон нет схемы и такая таблица ровно одна.
+  # Индексы — словари (LoopLimit); all_tables общие для всех шаблонов — только чтение.
+  fkr_exact = {}
+  fkr_any_n = {}
+  fkr_any_t = {}
+  fkr_bare_n = {}
+  fkr_bare_t = {}
+  for fkr_tbl in all_tables
+    fkr_lc = fkr_tbl.table_name | string.downcase
+    if fkr_exact[fkr_lc] == null; fkr_exact[fkr_lc] = fkr_tbl; end
+    fkr_sh = fkr_lc | string.split "." | array.last
+    if fkr_any_n[fkr_sh] == null; fkr_any_n[fkr_sh] = 0; end
+    fkr_any_n[fkr_sh] = fkr_any_n[fkr_sh] + 1
+    fkr_any_t[fkr_sh] = fkr_tbl
+    if !(fkr_lc | string.contains ".")
+      if fkr_bare_n[fkr_sh] == null; fkr_bare_n[fkr_sh] = 0; end
+      fkr_bare_n[fkr_sh] = fkr_bare_n[fkr_sh] + 1
+      fkr_bare_t[fkr_sh] = fkr_tbl
+    end
+  end
+  func fk_target(fkr_ref)
+    if fkr_ref == null || fkr_ref == ""
+      ret null
+    end
+    fkr_r = fkr_ref | string.downcase
+    if fkr_exact[fkr_r] != null
+      ret fkr_exact[fkr_r]
+    end
+    fkr_s = fkr_r | string.split "." | array.last
+    # ссылка со схемой — только таблицы без схемы (ext.member ≠ demo.member); без схемы — любые
+    if (fkr_r | string.contains ".")
+      fkr_n = fkr_bare_n[fkr_s]
+      fkr_c = fkr_bare_t[fkr_s]
+    else
+      fkr_n = fkr_any_n[fkr_s]
+      fkr_c = fkr_any_t[fkr_s]
+    end
+    if fkr_n == 1
+      ret fkr_c
+    end
+    ret null
+  end
+
   is_ref_parent = table_name | string.split "." | array.last | string.downcase | string.starts_with "ref_"
   child_tables = []
   virtual_child_tables = []
@@ -12,7 +57,8 @@
       if tbl.table_name != table_name
         is_child = false
         for fk in tbl.foreign_keys
-          if fk.references_table == table_name && !(system_fk_cols | array.contains (fk.column_name | string.downcase))
+          fk_tgt = fk_target(fk.references_table)
+          if fk_tgt != null && fk_tgt.table_name == table_name && !(system_fk_cols | array.contains (fk.column_name | string.downcase))
             for tc in tbl.columns
               # is_primary_key: парсер не ставит is_nullable=false колонкам table-level PRIMARY KEY (junction)
               if (tc.name | string.downcase) == (fk.column_name | string.downcase) && (!tc.is_nullable || tc.is_primary_key); is_child = true; end
@@ -30,7 +76,8 @@
         end
         is_child = false
         for fk in tbl.foreign_keys
-          if !already_added && fk.references_table == table_name && !(system_fk_cols | array.contains (fk.column_name | string.downcase))
+          fk_tgt = fk_target(fk.references_table)
+          if !already_added && fk_tgt != null && fk_tgt.table_name == table_name && !(system_fk_cols | array.contains (fk.column_name | string.downcase))
             for tc in tbl.columns
               # is_primary_key: парсер не ставит is_nullable=false колонкам table-level PRIMARY KEY (junction)
               if (tc.name | string.downcase) == (fk.column_name | string.downcase) && (!tc.is_nullable || tc.is_primary_key); is_child = true; end
@@ -86,7 +133,8 @@ const {{ entity_name }}MtmTabs = ({ {{ entity_camel }}Id, editMode = 'popup', or
 {{~ for child in child_tables ~}}
 {{~   parent_key = ""
       for fk in child.foreign_keys
-        if parent_key == "" && fk.references_table == table_name && !(system_fk_cols | array.contains (fk.column_name | string.downcase))
+        fk_tgt = fk_target(fk.references_table)
+        if parent_key == "" && fk_tgt != null && fk_tgt.table_name == table_name && !(system_fk_cols | array.contains (fk.column_name | string.downcase))
           for tc in child.columns
             # is_primary_key: парсер не ставит is_nullable=false колонкам table-level PRIMARY KEY (junction)
             if (tc.name | string.downcase) == (fk.column_name | string.downcase) && (!tc.is_nullable || tc.is_primary_key); parent_key = fk.column_name | to_camel_case; end
@@ -98,7 +146,8 @@ const {{ entity_name }}MtmTabs = ({ {{ entity_camel }}Id, editMode = 'popup', or
 {{~ for child in virtual_child_tables ~}}
 {{~   parent_key = ""
       for fk in child.foreign_keys
-        if parent_key == "" && fk.references_table == table_name && !(system_fk_cols | array.contains (fk.column_name | string.downcase))
+        fk_tgt = fk_target(fk.references_table)
+        if parent_key == "" && fk_tgt != null && fk_tgt.table_name == table_name && !(system_fk_cols | array.contains (fk.column_name | string.downcase))
           for tc in child.columns
             # is_primary_key: парсер не ставит is_nullable=false колонкам table-level PRIMARY KEY (junction)
             if (tc.name | string.downcase) == (fk.column_name | string.downcase) && (!tc.is_nullable || tc.is_primary_key); parent_key = fk.column_name | to_camel_case; end

@@ -31,21 +31,71 @@
     filters = filters | array.add { key: (vfk.column_name | to_camel_case), setter: "set" + (vfk.column_name | remove_id_suffix | to_pascal_case) + "Filter" }
   end
 
-  # Lookup-модули — как в store.ts (F-2, Q-24): мокаются только цели внутри генерации;
-  # для цели вне генерации store вызывает заглушку Promise.resolve([]) — мок не нужен
-  generated_tables = {}
-  for tbl in all_tables
-    generated_tables[tbl.table_name] = true
+  # Резолвер цели FK/VFK — держать одинаковым с Repository (Q-40/Q-51): references_table без учёта регистра;
+  # иначе — по имени после последней «.», если у одной из сторон нет схемы и такая таблица ровно одна.
+  # Индексы — словари (LoopLimit); all_tables общие для всех шаблонов — только чтение.
+  fkr_exact = {}
+  fkr_any_n = {}
+  fkr_any_t = {}
+  fkr_bare_n = {}
+  fkr_bare_t = {}
+  for fkr_tbl in all_tables
+    fkr_lc = fkr_tbl.table_name | string.downcase
+    if fkr_exact[fkr_lc] == null; fkr_exact[fkr_lc] = fkr_tbl; end
+    fkr_sh = fkr_lc | string.split "." | array.last
+    if fkr_any_n[fkr_sh] == null; fkr_any_n[fkr_sh] = 0; end
+    fkr_any_n[fkr_sh] = fkr_any_n[fkr_sh] + 1
+    fkr_any_t[fkr_sh] = fkr_tbl
+    if !(fkr_lc | string.contains ".")
+      if fkr_bare_n[fkr_sh] == null; fkr_bare_n[fkr_sh] = 0; end
+      fkr_bare_n[fkr_sh] = fkr_bare_n[fkr_sh] + 1
+      fkr_bare_t[fkr_sh] = fkr_tbl
+    end
   end
+  func fk_target(fkr_ref)
+    if fkr_ref == null || fkr_ref == ""
+      ret null
+    end
+    fkr_r = fkr_ref | string.downcase
+    if fkr_exact[fkr_r] != null
+      ret fkr_exact[fkr_r]
+    end
+    fkr_s = fkr_r | string.split "." | array.last
+    # ссылка со схемой — только таблицы без схемы (ext.member ≠ demo.member); без схемы — любые
+    if (fkr_r | string.contains ".")
+      fkr_n = fkr_bare_n[fkr_s]
+      fkr_c = fkr_bare_t[fkr_s]
+    else
+      fkr_n = fkr_any_n[fkr_s]
+      fkr_c = fkr_any_t[fkr_s]
+    end
+    if fkr_n == 1
+      ret fkr_c
+    end
+    ret null
+  end
+
+  # Lookup-модули — как в store.ts (F-2, Q-24, Q-51): мокаются только цели внутри генерации;
+  # для цели вне генерации store вызывает заглушку Promise.resolve([]) — мок не нужен
   lookup_entity = {}
   lookup_local = {}
   for fk in foreign_keys
-    lookup_entity[fk.column_name] = fk.references_table | string.split "." | array.last | to_pascal_case
-    lookup_local[fk.column_name] = generated_tables[fk.references_table] == true
+    lk_tbl = fk_target(fk.references_table)
+    lookup_local[fk.column_name] = lk_tbl != null
+    if lk_tbl != null
+      lookup_entity[fk.column_name] = lk_tbl.entity_name
+    else
+      lookup_entity[fk.column_name] = fk.references_table | string.split "." | array.last | to_pascal_case
+    end
   end
   for vfk in dto_vfks
-    lookup_entity[vfk.column_name] = vfk.references_table | string.split "." | array.last | to_pascal_case
-    lookup_local[vfk.column_name] = generated_tables[vfk.references_table] == true
+    lk_tbl = fk_target(vfk.references_table)
+    lookup_local[vfk.column_name] = lk_tbl != null
+    if lk_tbl != null
+      lookup_entity[vfk.column_name] = lk_tbl.entity_name
+    else
+      lookup_entity[vfk.column_name] = vfk.references_table | string.split "." | array.last | to_pascal_case
+    end
   end
   lookup_seen = {}
   lookup_imports = []
