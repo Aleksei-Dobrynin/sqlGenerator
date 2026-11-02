@@ -17,6 +17,19 @@
       end
     end
   end
+
+  dto_columns = []
+  for col in editable_columns
+    if col.name != "tenant_id" && col.name != "is_active" && col.name != "is_deleted" && col.name != "deleted_at" && col.name != "deleted_by"
+      dto_columns = dto_columns | array.add col
+    end
+  end
+  has_fk = false
+  for col in dto_columns
+    if col.is_foreign_key; has_fk = true; end
+  end
+  has_vfk = virtual_foreign_keys | array.size > 0
+  has_refs = has_fk || has_vfk
 ~}}
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react';
@@ -33,6 +46,9 @@ interface Props {
   id: number | null;
   onBtnCancelClick: () => void;
   onSaveClick: () => void;
+{{~ if has_refs ~}}
+  parentFilter?: { key: string; value: number };
+{{~ end ~}}
 }
 
 const {{ entity_name }}PopupForm = observer(function {{ entity_name }}PopupForm({
@@ -40,6 +56,9 @@ const {{ entity_name }}PopupForm = observer(function {{ entity_name }}PopupForm(
   id,
   onBtnCancelClick,
   onSaveClick,
+{{~ if has_refs ~}}
+  parentFilter,
+{{~ end ~}}
 }: Props) {
   const { t } = useTranslation();
   const [store] = useState(create{{ entity_name }}FormStore);
@@ -47,9 +66,12 @@ const {{ entity_name }}PopupForm = observer(function {{ entity_name }}PopupForm(
   useEffect(() => {
     if (openPanel) {
       store.clearStore();
+{{~ if has_refs ~}}
+      if (!id && parentFilter) store.handleSelectChange(parentFilter.key, parentFilter.value);
+{{~ end ~}}
       store.doLoad(id);
     }
-  }, [openPanel, id, store]);
+  }, [openPanel, id, store{{ if has_refs }}, parentFilter?.key, parentFilter?.value{{ end }}]);
 
   const handleCancel = () => {
     store.clearStore();
@@ -70,11 +92,11 @@ const {{ entity_name }}PopupForm = observer(function {{ entity_name }}PopupForm(
     >
 {{~ if has_children ~}}
       <FormSplitLayout
-        left={<{{ entity_name }}AddEditBase store={store} />}
+        left={<{{ entity_name }}AddEditBase store={store}{{ if has_refs }} hiddenFields={parentFilter ? [parentFilter.key] : undefined}{{ end }} />}
         right={store.id ? <{{ entity_name }}MtmTabs {{ entity_camel }}Id={store.id} editMode="popup" orientation="horizontal" /> : undefined}
       />
 {{~ else ~}}
-      <{{ entity_name }}AddEditBase store={store} />
+      <{{ entity_name }}AddEditBase store={store}{{ if has_refs }} hiddenFields={parentFilter ? [parentFilter.key] : undefined}{{ end }} />
 {{~ end ~}}
     </FormDialog>
   );

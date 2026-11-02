@@ -45,9 +45,12 @@ import type {{ entity_name }}FormStore from './store';
 
 interface Props {
   store: {{ entity_name }}FormStore;
+{{~ if has_fk || has_vfk ~}}
+  hiddenFields?: string[];
+{{~ end ~}}
 }
 
-const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditBase({ store }: Props) {
+const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditBase({ store{{ if has_fk || has_vfk }}, hiddenFields{{ end }} }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -59,6 +62,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
       end
       kind = ts_kind[col.name] ~}}
 {{~   if is_fk_col ~}}
+      {!hiddenFields?.includes('{{ col.name | to_camel_case }}') && (
       <Grid size={{ '{{' }} xs: 12, sm: 6 {{ '}}' }}>
         <SelectField
           name="{{ col.name | to_camel_case }}"
@@ -75,6 +79,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
         />
       </Grid>
+      )}
 {{~   else if kind == "bool" ~}}
       <Grid size={{ '{{' }} xs: 12, sm: 6 {{ '}}' }}>
         <SwitchField

@@ -166,6 +166,13 @@ class {{ entity_name }}ListStore {
     this.page = 0;
     this.loadData();
   };
+{{~ if has_fk || has_vfk ~}}
+
+  setParentFilter = (key: string, value: number) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (this as any)[`${key}Filter`] = value;
+  };
+{{~ end ~}}
 {{~ for col in dto_columns ~}}
 {{~   if col.is_foreign_key ~}}
 

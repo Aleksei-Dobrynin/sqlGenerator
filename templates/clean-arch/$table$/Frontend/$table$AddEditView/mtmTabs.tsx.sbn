@@ -79,10 +79,18 @@ const {{ entity_name }}MtmTabs = ({ {{ entity_camel }}Id, editMode = 'popup', or
       dataCy="{{ entity_camel }}-mtm-tabs"
     >
 {{~ for child in child_tables ~}}
-      {tab === {{ for.index }} && <{{ child.entity_name }}ListView idMain={ {{ entity_camel }}Id} editMode={editMode} />}
+{{~   parent_key = ""
+      for fk in child.foreign_keys
+        if parent_key == "" && fk.references_table == table_name; parent_key = fk.column_name | to_camel_case; end
+      end ~}}
+      {tab === {{ for.index }} && <{{ child.entity_name }}ListView parentFilter={{ '{{' }} key: '{{ parent_key }}', value: {{ entity_camel }}Id {{ '}}' }} editMode={editMode} />}
 {{~ end ~}}
 {{~ for child in virtual_child_tables ~}}
-      {tab === {{ for.index + (child_tables | array.size) }} && <{{ child.entity_name }}ListView idMain={ {{ entity_camel }}Id} editMode={editMode} />}
+{{~   parent_key = ""
+      for fk in child.foreign_keys
+        if parent_key == "" && fk.references_table == table_name; parent_key = fk.column_name | to_camel_case; end
+      end ~}}
+      {tab === {{ for.index + (child_tables | array.size) }} && <{{ child.entity_name }}ListView parentFilter={{ '{{' }} key: '{{ parent_key }}', value: {{ entity_camel }}Id {{ '}}' }} editMode={editMode} />}
 {{~ end ~}}
     </TabSection>
   );

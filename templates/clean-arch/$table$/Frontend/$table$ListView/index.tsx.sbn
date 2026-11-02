@@ -45,22 +45,24 @@ import {{ entity_name }}PopupForm from '../{{ entity_name }}AddEditView/popupFor
 
 interface Props {
   editMode?: ListEditMode;
-  idMain?: number;
+{{~ if has_fk || has_vfk ~}}
+  parentFilter?: { key: string; value: number };
+{{~ end ~}}
 }
 
-// idMain передаётся из mtmTabs родителя; фильтрация списка по родителю не реализована — открытый вопрос Q-9.
-const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ editMode = 'popup' }: Props) {
+const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ editMode = 'popup'{{ if has_fk || has_vfk }}, parentFilter{{ end }} }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [store] = useState(create{{ entity_name }}ListStore);
 
   useEffect(() => {
 {{~ if has_fk || has_vfk ~}}
+    if (parentFilter) store.setParentFilter(parentFilter.key, parentFilter.value);
     store.loadRefs();
 {{~ end ~}}
     store.loadData();
     return () => store.clearStore();
-  }, [store]);
+  }, [store{{ if has_fk || has_vfk }}, parentFilter?.key, parentFilter?.value{{ end }}]);
 
   const handleCreate = () => {
     if (editMode === 'page') navigate('/user/{{ route_name }}s/create');
@@ -116,6 +118,7 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
         is_fk_col = vfk_col_names | array.contains col.name
       end ~}}
 {{~   if is_fk_col ~}}
+        {parentFilter?.key !== '{{ col.name | to_camel_case }}' && (
         <SelectField
           name="{{ col.name | to_camel_case }}Filter"
           label={t('label:{{ entity_camel }}.{{ col.name | remove_id_suffix | to_camel_case }}')}
@@ -125,6 +128,7 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
           emptyLabel={t('common:all')}
           dataCy="{{ entity_camel }}-list-{{ col.name | to_camel_case }}-filter"
         />
+        )}
 {{~   end ~}}
 {{~ end ~}}
 {{~ if has_fk || has_vfk ~}}
@@ -158,6 +162,9 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
           id={store.currentId}
           onBtnCancelClick={store.closePanel}
           onSaveClick={store.onPanelSaved}
+{{~ if has_fk || has_vfk ~}}
+          parentFilter={parentFilter}
+{{~ end ~}}
         />
       )}
     </Box>
