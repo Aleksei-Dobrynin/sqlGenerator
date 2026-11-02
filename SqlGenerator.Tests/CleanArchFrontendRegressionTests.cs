@@ -114,6 +114,9 @@ CREATE TABLE demo.widget_untenanted (
         "Frontend/$table$AddEditView/store.ts.sbn",
         "Frontend/$table$AddEditView/valid.ts.sbn",
         "Frontend/$table$AddEditView/__tests__/store.test.ts.sbn" })]
+    [InlineData("child_supported", new[] {
+        "Frontend/$table$AddEditView/mtmTabs.tsx.sbn",
+        "Frontend/$table$AddEditView/popupForm.tsx.sbn" })]
     public void SnippetCopies_AreIdentical(string name, string[] expectedFiles)
     {
         var tableDir = Path.Combine(FindRepoRoot(), "templates", "clean-arch", "$table$");

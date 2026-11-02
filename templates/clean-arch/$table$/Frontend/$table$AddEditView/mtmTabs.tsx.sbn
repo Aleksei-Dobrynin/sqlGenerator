@@ -51,6 +51,7 @@
   end
   # END snippet fk_target
 
+  # BEGIN snippet child_supported
   # Q-53/Q-55: вкладка только для ребёнка с поддерживаемой сущностью — условия Q-18b и Q-39 (#error в Backend/Domain):
   # есть колонка tenant_id и ровно одна PK-колонка id типа int/long; junction с составным PK и таблица без tenant_id
   # вкладку не дают
@@ -108,6 +109,7 @@
       end
     end
   end
+  # END snippet child_supported
   has_children = child_tables | array.size > 0
   has_virtual_children = virtual_child_tables | array.size > 0
 ~}}

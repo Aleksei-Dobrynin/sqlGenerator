@@ -72,14 +72,14 @@ $fail  = 0
 # Called here (leftover of an older run) and in the finally of stages 6-7 (no junction is left in $Work after a run).
 function Remove-FeRunJunction {
     $nm = Join-Path $feRun 'node_modules'
-    if (Test-Path $nm) {
+    if (Test-Path -LiteralPath $nm) {
         cmd /c rmdir "$nm"
-        if (Test-Path $nm) { Stop-Infra "cannot remove junction $nm" }
+        if (Test-Path -LiteralPath $nm) { Stop-Infra "cannot remove junction $nm" }
     }
 }
-if (Test-Path $feRun) {
+if (Test-Path -LiteralPath $feRun) {
     Remove-FeRunJunction
-    Remove-Item -Recurse -Force $feRun
+    Remove-Item -LiteralPath $feRun -Recurse -Force
 }
 foreach ($d in @($out, $be, $fe)) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
 
