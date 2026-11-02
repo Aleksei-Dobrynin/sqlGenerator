@@ -283,7 +283,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {{~ for vfk in virtual_foreign_keys ~}}
               LEFT JOIN {{ vfk.references_table }} vfk_{{ vfk.column_name | to_snake_case }} ON vfk_{{ vfk.column_name | to_snake_case }}.id = t.{{ vfk.column_name | to_snake_case }}
 {{~ end ~}}
-              WHERE t.id = @Id AND t.tenant_id = @TenantId",
+              WHERE t.id = @Id AND t.tenant_id = @TenantId{{ if has_is_deleted }} AND NOT t.is_deleted{{ end }}",
             new { Id = id, TenantId = tenantId, Lang = lang },
             uow.Transaction);
     }

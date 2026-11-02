@@ -51,3 +51,5 @@ CREATE TABLE demo.widget_log (
 );
 
 CREATE TABLE demo.version (id SERIAL PRIMARY KEY, tenant_id INT NOT NULL REFERENCES sys.tenant(id), label VARCHAR(50) NOT NULL);
+
+CREATE TABLE demo.widget_tag (id SERIAL PRIMARY KEY, tenant_id INT NOT NULL REFERENCES sys.tenant(id), widget_id INT NOT NULL REFERENCES demo.widget(id), tag VARCHAR(50) NOT NULL, is_active BOOLEAN NOT NULL DEFAULT TRUE);
