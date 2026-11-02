@@ -224,6 +224,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
             .When(filter.{{ fk.column_name | to_pascal_case }}, "t.{{ fk.column_name | to_snake_case }} = @Filter{{ fk.column_name | to_pascal_case }}", "Filter{{ fk.column_name | to_pascal_case }}")
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
+{{~   if vfk.column_name == "tenant_id"; continue; end ~}}
             .When(filter.{{ vfk.column_name | to_pascal_case }}, "t.{{ vfk.column_name | to_snake_case }} = @Filter{{ vfk.column_name | to_pascal_case }}", "Filter{{ vfk.column_name | to_pascal_case }}")
 {{~ end ~}};
 
@@ -282,6 +283,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
     // ═══ Virtual Foreign Keys (inferred from naming conventions) ═══
 
 {{~ for vfk in virtual_foreign_keys ~}}
+{{~   if vfk.column_name == "tenant_id"; continue; end ~}}
     public async Task<List<{{ entity_name }}ListDto>> GetBy{{ vfk.column_name | remove_id_suffix | to_pascal_case }}({{ vfk.csharp_type }} {{ vfk.column_name | to_camel_case }}, int tenantId, IUnitOfWork uow)
     {
         return (await uow.Connection.QueryAsync<{{ entity_name }}ListDto>(

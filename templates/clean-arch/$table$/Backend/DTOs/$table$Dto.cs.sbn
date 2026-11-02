@@ -98,6 +98,7 @@ public class {{ entity_name }}ListFilter : PagedRequest
     public {{ fk.csharp_type }}? {{ fk.column_name | to_pascal_case }} { get; set; }
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
+{{~   if vfk.column_name == "tenant_id"; continue; end ~}}
     public {{ vfk.csharp_type }}? {{ vfk.column_name | to_pascal_case }} { get; set; }
 {{~ end ~}}
 }
