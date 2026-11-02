@@ -49,3 +49,5 @@ CREATE TABLE demo.widget_log (
     deleted_at  TIMESTAMPTZ,
     deleted_by  INT          REFERENCES org.employee(id)
 );
+
+CREATE TABLE demo.version (id SERIAL PRIMARY KEY, tenant_id INT NOT NULL REFERENCES sys.tenant(id), label VARCHAR(50) NOT NULL);

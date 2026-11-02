@@ -18,7 +18,7 @@
   end
 
   # Имя Domain-класса (Q-18a): суффикс Entity для имён, конфликтующих с типами .NET / namespace эталона
-  reserved_names = ["Task", "File", "Thread", "Action", "Type", "Object", "String", "Exception", "Attribute", "Delegate", "Enum", "Environment", "Path", "Directory", "Stream", "Timer", "Monitor", "Random", "Buffer", "Convert", "Math", "Tuple", "Index", "Range", "Version", "Guid", "Uri", "System"]
+  reserved_names = ["Task", "File", "Thread", "Action", "Type", "Object", "String", "Exception", "Attribute", "Delegate", "Enum", "Environment", "Path", "Directory", "Stream", "Timer", "Monitor", "Random", "Buffer", "Convert", "Math", "Tuple", "Index", "Range", "Version", "Guid", "Uri", "System", "Lookup", "Lock", "List", "Queue", "Stack", "Dictionary", "HashSet", "Parallel", "Mutex", "Semaphore", "Console", "Array", "Lazy", "Nullable", "Func", "Domain", "Application", "Entities", "Interfaces", "Exceptions"]
   domain_name = entity_name
   if reserved_names | array.contains entity_name
     domain_name = entity_name + "Entity"
