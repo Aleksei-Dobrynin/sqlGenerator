@@ -137,7 +137,8 @@ public class {{ domain_name }}
 {{~ if has_audit ~}}
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
-            CreatedBy = createdBy
+            CreatedBy = createdBy,
+            UpdatedBy = createdBy
 {{~ end ~}}
         };
 
