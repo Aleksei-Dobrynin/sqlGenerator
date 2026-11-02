@@ -6,7 +6,7 @@
     end
   end
 
-  # TS-вид колонки (F-3): number | bool | date | string (fallback)
+  # TS-вид колонки (F-3, Q-7b): number | bool | date | datetime | string (fallback)
   ts_kind = {}
   for col in dto_columns
     cs_type = col.csharp_type
@@ -15,7 +15,11 @@
     else if cs_type == "bool"
       ts_kind[col.name] = "bool"
     else if cs_type == "DateTime" || cs_type == "DateTimeOffset"
-      ts_kind[col.name] = "date"
+      if col.sql_type == "date" || (col.sql_type == "" && cs_type == "DateTime")
+        ts_kind[col.name] = "date"
+      else
+        ts_kind[col.name] = "datetime"
+      end
     else
       ts_kind[col.name] = "string"
     end
@@ -90,7 +94,7 @@ export interface I{{ entity_name }}SaveDto {
   {{ col.name | to_camel_case }}: boolean;
 {{~   else if kind == "number" ~}}
   {{ col.name | to_camel_case }}: number{{ if col.is_nullable }} | null{{ end }};
-{{~   else if kind == "date" ~}}
+{{~   else if kind == "date" || kind == "datetime" ~}}
   {{ col.name | to_camel_case }}: string | null;
 {{~   else ~}}
   {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};

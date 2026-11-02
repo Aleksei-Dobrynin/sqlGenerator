@@ -6,7 +6,7 @@
     end
   end
 
-  # TS-вид колонки (F-3): number | bool | date | string (fallback)
+  # TS-вид колонки (F-3, Q-7b): number | bool | date | datetime | string (fallback)
   ts_kind = {}
   for col in dto_columns
     cs_type = col.csharp_type
@@ -15,7 +15,11 @@
     else if cs_type == "bool"
       ts_kind[col.name] = "bool"
     else if cs_type == "DateTime" || cs_type == "DateTimeOffset"
-      ts_kind[col.name] = "date"
+      if col.sql_type == "date" || (col.sql_type == "" && cs_type == "DateTime")
+        ts_kind[col.name] = "date"
+      else
+        ts_kind[col.name] = "datetime"
+      end
     else
       ts_kind[col.name] = "string"
     end
@@ -29,6 +33,11 @@
     if col.is_foreign_key; has_fk = true; end
     if ts_kind[col.name] == "bool"; has_bool = true; end
   end
+  has_ts = false
+  for col in dto_columns
+    if ts_kind[col.name] == "datetime"; has_ts = true; end
+  end
+  if has_ts; has_datetime = true; end
   has_is_active = false
   for col in columns
     if col.name == "is_active"; has_is_active = true; end
@@ -44,7 +53,7 @@
   entity_camel = entity_name | to_camel_case
 ~}}
 import { observer } from 'mobx-react';
-import { Grid, TextField{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}{{~ if has_datetime ~}}, DateField{{~ end ~}}{{~ if has_bool ~}}, SwitchField{{~ end }} } from '@ui-kit';
+import { Grid, TextField{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}{{~ if has_datetime ~}}, DateField{{~ end ~}}{{~ if has_ts ~}}, TimeField{{~ end ~}}{{~ if has_bool ~}}, SwitchField{{~ end }} } from '@ui-kit';
 import { useTranslation } from 'react-i18next';
 import type {{ entity_name }}FormStore from './store';
 
@@ -93,6 +102,36 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           checked={store.{{ col.name | to_camel_case }}}
           onChange={store.handleChange}
           dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
+        />
+      </Grid>
+{{~   else if kind == "datetime" ~}}
+      <Grid size={{ '{{' }} xs: 12, sm: 3 {{ '}}' }}>
+        <DateField
+          id="{{ col.name | to_camel_case }}Date"
+          name="{{ col.name | to_camel_case }}"
+          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          value={store.{{ col.name | to_camel_case }}}
+          onChange={(name, value) => store.handleDateTimeChange(name, 'date', value)}
+{{~     if !col.is_nullable ~}}
+          error={!!store.errors.{{ col.name | to_camel_case }}}
+          helperText={store.errors.{{ col.name | to_camel_case }} ?? ''}
+{{~     else ~}}
+          error={false}
+          helperText=""
+{{~     end ~}}
+          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}-date"
+        />
+      </Grid>
+      <Grid size={{ '{{' }} xs: 12, sm: 3 {{ '}}' }}>
+        <TimeField
+          id="{{ col.name | to_camel_case }}Time"
+          name="{{ col.name | to_camel_case }}"
+          label={t('label:{{ entity_camel }}.{{ col.name | to_camel_case }}')}
+          value={store.{{ col.name | to_camel_case }}}
+          onChange={(name, value) => store.handleDateTimeChange(name, 'time', value)}
+          error={false}
+          helperText=""
+          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}-time"
         />
       </Grid>
 {{~   else if kind == "date" ~}}
