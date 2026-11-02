@@ -15,7 +15,8 @@
   end
   entity_camel = entity_name | to_camel_case
 
-  # Ключи label:<entityCamel>.* — те же, что используют шаблоны ListView/AddEditView (Q-13)
+  # Ключи label:<entityCamel>.* — те же, что используют шаблоны ListView/AddEditView (Q-13).
+  # Рендер циклом с for.last: перевод строки берётся из шаблона, а не из array.join (без смешения CRLF/LF)
   entries = []
   entries = entries | array.add ('"title": "' + entity_name + '"')
   entries = entries | array.add ('"new' + entity_name + '": "New ' + entity_name + '"')
@@ -36,7 +37,9 @@
 {
   "label": {
     "{{ entity_camel }}": {
-      {{ entries | array.join ",\n" }}
+{{~ for e in entries ~}}
+      {{ e }}{{ if !for.last }},{{ end }}
+{{~ end ~}}
     }
   },
   "common": {
