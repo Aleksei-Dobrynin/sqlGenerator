@@ -6,10 +6,24 @@
     end
   end
 
-  has_vfk = virtual_foreign_keys | array.size > 0
   vfk_col_names = []
   for vfk in virtual_foreign_keys
     vfk_col_names = vfk_col_names | array.add vfk.column_name
+  end
+
+  # TS-вид колонки (F-3): number | bool | date | string (fallback)
+  ts_kind = {}
+  for col in dto_columns
+    cs_type = col.csharp_type
+    if cs_type == "int" || cs_type == "long" || cs_type == "short" || cs_type == "decimal" || cs_type == "float" || cs_type == "double"
+      ts_kind[col.name] = "number"
+    else if cs_type == "bool"
+      ts_kind[col.name] = "bool"
+    else if cs_type == "DateTime" || cs_type == "DateTimeOffset"
+      ts_kind[col.name] = "date"
+    else
+      ts_kind[col.name] = "string"
+    end
   end
 
   needs_check_required = false
@@ -19,20 +33,25 @@
     if !is_fk
       is_fk = vfk_col_names | array.contains col.name
     end
-    if !col.is_nullable && col.csharp_type != "bool" && !is_fk
+    if !col.is_nullable && ts_kind[col.name] != "bool" && !is_fk
       needs_check_required = true
     end
     if is_fk && !col.is_nullable
       needs_check_id = true
     end
   end
-
-  entity_camel = entity_name | to_camel_case
+  has_checks = needs_check_required || needs_check_id
 ~}}
+{{~ if has_checks ~}}
 import { {{ if needs_check_required }}checkRequired{{ if needs_check_id }}, {{ end }}{{ end }}{{ if needs_check_id }}checkId{{ end }} } from '@/helpers/ValidationHelper';
 import i18n from 'i18next';
+{{~ end ~}}
 import type {{ entity_name }}FormStore from './store';
 
+{{~ if !has_checks ~}}
+// Обязательных полей нет — валидация всегда успешна.
+export const validate = (_fieldName: string, _store: {{ entity_name }}FormStore): boolean => true;
+{{~ else ~}}
 export const validate = (fieldName: string, store: {{ entity_name }}FormStore): boolean => {
   const isAll = fieldName === '_all';
   let isValid = true;
@@ -40,9 +59,10 @@ export const validate = (fieldName: string, store: {{ entity_name }}FormStore): 
 {{~   is_fk_col = col.is_foreign_key
       if !is_fk_col
         is_fk_col = vfk_col_names | array.contains col.name
-      end ~}}
-{{~   if col.csharp_type == "bool" ~}}
-{{~   else if is_fk_col && !col.is_nullable ~}}
+      end
+      kind = ts_kind[col.name] ~}}
+{{~   if kind == "bool" || col.is_nullable ~}}
+{{~   else if is_fk_col ~}}
 
   if (isAll || fieldName === '{{ col.name | to_camel_case }}') {
     if (!checkId(store.{{ col.name | to_camel_case }})) {
@@ -52,7 +72,7 @@ export const validate = (fieldName: string, store: {{ entity_name }}FormStore): 
       delete store.errors['{{ col.name | to_camel_case }}'];
     }
   }
-{{~   else if col.csharp_type == "DateTime" && !col.is_nullable ~}}
+{{~   else if kind == "date" ~}}
 
   if (isAll || fieldName === '{{ col.name | to_camel_case }}') {
     if (!checkRequired(store.{{ col.name | to_camel_case }}?.format('YYYY-MM-DD'))) {
@@ -62,17 +82,7 @@ export const validate = (fieldName: string, store: {{ entity_name }}FormStore): 
       delete store.errors['{{ col.name | to_camel_case }}'];
     }
   }
-{{~   else if !col.is_nullable && col.csharp_type == "string" ~}}
-
-  if (isAll || fieldName === '{{ col.name | to_camel_case }}') {
-    if (!checkRequired(store.{{ col.name | to_camel_case }})) {
-      store.errors['{{ col.name | to_camel_case }}'] = i18n.t('message:error.fieldRequired');
-      isValid = false;
-    } else {
-      delete store.errors['{{ col.name | to_camel_case }}'];
-    }
-  }
-{{~   else if !col.is_nullable && (col.csharp_type == "int" || col.csharp_type == "long" || col.csharp_type == "decimal") ~}}
+{{~   else ~}}
 
   if (isAll || fieldName === '{{ col.name | to_camel_case }}') {
     if (!checkRequired(store.{{ col.name | to_camel_case }})) {
@@ -87,3 +97,4 @@ export const validate = (fieldName: string, store: {{ entity_name }}FormStore): 
 
   return isValid;
 };
+{{~ end ~}}
