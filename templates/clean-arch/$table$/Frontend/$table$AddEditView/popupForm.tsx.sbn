@@ -1,13 +1,32 @@
 {{~
   entity_camel = entity_name | to_camel_case
+
+  # Есть ли дочерние таблицы — та же логика, что в mtmTabs.tsx.sbn
+  has_children = false
+  for tbl in all_tables
+    if tbl.table_name != table_name
+      for fk in tbl.foreign_keys
+        if fk.references_table == table_name; has_children = true; end
+      end
+    end
+  end
+  for tbl in virtual_all_tables
+    if tbl.table_name != table_name
+      for fk in tbl.foreign_keys
+        if fk.references_table == table_name; has_children = true; end
+      end
+    end
+  end
 ~}}
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react';
-import { Box, FormDialog } from '@ui-kit';
+import { FormDialog{{ if has_children }}, FormSplitLayout{{ end }} } from '@ui-kit';
 import { useTranslation } from 'react-i18next';
 import { create{{ entity_name }}FormStore } from './store';
 import {{ entity_name }}AddEditBase from './base';
+{{~ if has_children ~}}
 import {{ entity_name }}MtmTabs from './mtmTabs';
+{{~ end ~}}
 
 interface Props {
   openPanel: boolean;
@@ -46,19 +65,17 @@ const {{ entity_name }}PopupForm = observer(function {{ entity_name }}PopupForm(
       isSaving={store.isSaving}
       saveLabel={t('common:save')}
       cancelLabel={t('common:cancel')}
-      maxWidth="xl"
+      maxWidth="{{ if has_children }}xl{{ else }}sm{{ end }}"
       dataCy="{{ entity_camel }}-popup"
     >
-      <Box sx={{ '{{' }} display: 'flex', gap: 2 {{ '}}' }}>
-        <Box sx={{ '{{' }} flex: 1, minWidth: 0 {{ '}}' }}>
-          <{{ entity_name }}AddEditBase store={store} />
-        </Box>
-        {store.id && (
-          <Box sx={{ '{{' }} flex: 1, minWidth: 0, borderLeft: 1, borderColor: 'divider', pl: 2 {{ '}}' }}>
-            <{{ entity_name }}MtmTabs {{ entity_camel }}Id={store.id} editMode="popup" orientation="horizontal" />
-          </Box>
-        )}
-      </Box>
+{{~ if has_children ~}}
+      <FormSplitLayout
+        left={<{{ entity_name }}AddEditBase store={store} />}
+        right={store.id ? <{{ entity_name }}MtmTabs {{ entity_camel }}Id={store.id} editMode="popup" orientation="horizontal" /> : undefined}
+      />
+{{~ else ~}}
+      <{{ entity_name }}AddEditBase store={store} />
+{{~ end ~}}
     </FormDialog>
   );
 });

@@ -41,16 +41,13 @@
 ~}}
 {{~ if has_children || has_virtual_children ~}}
 import { useState } from 'react';
-import { Box, Tab, Tabs } from '@ui-kit';
+import { Tab, TabSection } from '@ui-kit';
 import { useTranslation } from 'react-i18next';
 {{~ for child in child_tables ~}}
 import {{ child.entity_name }}ListView from '@features/{{ child.entity_name }}/{{ child.entity_name }}ListView';
 {{~ end ~}}
-{{~ if has_virtual_children ~}}
-/* ═══ Virtual Foreign Keys: child table imports (inferred from naming conventions) ═══ */
 {{~ for child in virtual_child_tables ~}}
 import {{ child.entity_name }}ListView from '@features/{{ child.entity_name }}/{{ child.entity_name }}ListView';
-{{~ end ~}}
 {{~ end ~}}
 import type { ListEditMode, TabOrientation } from '@constants/listView';
 
@@ -64,74 +61,30 @@ const {{ entity_name }}MtmTabs = ({ {{ entity_camel }}Id, editMode = 'popup', or
   const { t } = useTranslation();
   const [tab, setTab] = useState(0);
 
-  if (orientation === 'vertical') {
-    return (
-      <Box sx={{ '{{' }} display: 'flex', height: '100%' {{ '}}' }}>
-        <Box sx={{ '{{' }} width: 200, borderRight: 1, borderColor: 'divider' {{ '}}' }}>
-          <Tabs
-            value={tab}
-            onChange={(_e, v) => setTab(v)}
-            orientation="vertical"
-            variant="scrollable"
-            sx={{ '{{' }} borderRight: 1, borderColor: 'divider' {{ '}}' }}
-            data-cy="{{ entity_camel }}-mtm-tabs"
-          >
-{{~ for child in child_tables ~}}
-            <Tab label={t('label:{{ child.entity_name | to_camel_case }}.title')} data-cy="{{ entity_camel }}-mtm-tab-{{ child.entity_name | to_camel_case }}" />
-{{~ end ~}}
-{{~ if has_virtual_children ~}}
-            {/* ═══ Virtual Foreign Keys: tabs (inferred from naming conventions) ═══ */}
-{{~ for child in virtual_child_tables ~}}
-            <Tab label={t('label:{{ child.entity_name | to_camel_case }}.title')} data-cy="{{ entity_camel }}-mtm-tab-{{ child.entity_name | to_camel_case }}" />
-{{~ end ~}}
-{{~ end ~}}
-          </Tabs>
-        </Box>
-        <Box sx={{ '{{' }} flex: 1, p: 2, overflow: 'auto' {{ '}}' }}>
-{{~ for child in child_tables ~}}
-          {tab === {{ for.index }} && <{{ child.entity_name }}ListView idMain={ {{ entity_camel }}Id} editMode={editMode} />}
-{{~ end ~}}
-{{~ if has_virtual_children ~}}
-          {/* ═══ Virtual Foreign Keys: panels (inferred from naming conventions) ═══ */}
-{{~ for child in virtual_child_tables ~}}
-          {tab === {{ for.index + (child_tables | array.size) }} && <{{ child.entity_name }}ListView idMain={ {{ entity_camel }}Id} editMode={editMode} />}
-{{~ end ~}}
-{{~ end ~}}
-        </Box>
-      </Box>
-    );
-  }
-
   return (
-    <Box sx={{ '{{' }} mt: 3 {{ '}}' }}>
-      <Box sx={{ '{{' }} borderBottom: 1, borderColor: 'divider', mb: 2 {{ '}}' }}>
-        <Tabs
-          value={tab}
-          onChange={(_e, v) => setTab(v)}
-          data-cy="{{ entity_camel }}-mtm-tabs"
-        >
+    <TabSection
+      value={tab}
+      onChange={(_e, v) => setTab(v)}
+      orientation={orientation}
+      tabs={
+        <>
 {{~ for child in child_tables ~}}
           <Tab label={t('label:{{ child.entity_name | to_camel_case }}.title')} data-cy="{{ entity_camel }}-mtm-tab-{{ child.entity_name | to_camel_case }}" />
 {{~ end ~}}
-{{~ if has_virtual_children ~}}
-          {/* ═══ Virtual Foreign Keys: tabs (inferred from naming conventions) ═══ */}
 {{~ for child in virtual_child_tables ~}}
           <Tab label={t('label:{{ child.entity_name | to_camel_case }}.title')} data-cy="{{ entity_camel }}-mtm-tab-{{ child.entity_name | to_camel_case }}" />
 {{~ end ~}}
-{{~ end ~}}
-        </Tabs>
-      </Box>
-
+        </>
+      }
+      dataCy="{{ entity_camel }}-mtm-tabs"
+    >
 {{~ for child in child_tables ~}}
       {tab === {{ for.index }} && <{{ child.entity_name }}ListView idMain={ {{ entity_camel }}Id} editMode={editMode} />}
 {{~ end ~}}
-{{~ if has_virtual_children ~}}
-      {/* ═══ Virtual Foreign Keys: panels (inferred from naming conventions) ═══ */}
 {{~ for child in virtual_child_tables ~}}
       {tab === {{ for.index + (child_tables | array.size) }} && <{{ child.entity_name }}ListView idMain={ {{ entity_camel }}Id} editMode={editMode} />}
 {{~ end ~}}
-{{~ end ~}}
-    </Box>
+    </TabSection>
   );
 };
 
