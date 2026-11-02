@@ -21,6 +21,26 @@
 
   route_name = entity_name | to_snake_case
   entity_camel = entity_name | to_camel_case
+
+  # Сущность-цель lookup по FK/VFK (F-2): EntityName целевой таблицы, а не имя колонки
+  lookup_entity = {}
+  for fk in foreign_keys
+    lookup_entity[fk.column_name] = fk.references_table | string.split "." | array.last | to_pascal_case
+  end
+  for vfk in virtual_foreign_keys
+    lookup_entity[vfk.column_name] = vfk.references_table | string.split "." | array.last | to_pascal_case
+  end
+  lookup_imports = []
+  for col in dto_columns
+    if col.is_foreign_key && !(lookup_imports | array.contains lookup_entity[col.name])
+      lookup_imports = lookup_imports | array.add lookup_entity[col.name]
+    end
+  end
+  for vfk in virtual_foreign_keys
+    if !(lookup_imports | array.contains lookup_entity[vfk.column_name])
+      lookup_imports = lookup_imports | array.add lookup_entity[vfk.column_name]
+    end
+  end
 ~}}
 import { makeAutoObservable, runInAction } from 'mobx';
 {{~ if has_datetime ~}}
@@ -33,15 +53,10 @@ import { get{{ entity_name }} } from '@api/{{ entity_name }}/useGet{{ entity_nam
 import { create{{ entity_name }}, update{{ entity_name }} } from '@api/{{ entity_name }}/useSave{{ entity_name }}';
 import type { I{{ entity_name }}SaveDto } from '@constants/DataModels/{{ entity_name }}/{{ entity_name }}Types';
 {{~ if has_fk || has_vfk ~}}
-import type { IRefOption } from '@constants/types';
+import type { IRefOption } from '@constants/DataModels/Organization/CompanyTypes';
 {{~ end ~}}
-{{~ for col in dto_columns ~}}
-{{~   if col.is_foreign_key ~}}
-import { get{{ col.name | remove_id_suffix | to_pascal_case }}Lookup } from '@api/{{ col.name | remove_id_suffix | to_pascal_case }}/useGet{{ col.name | remove_id_suffix | to_pascal_case }}Lookup';
-{{~   end ~}}
-{{~ end ~}}
-{{~ for vfk in virtual_foreign_keys ~}}
-import { get{{ vfk.references_table | to_pascal_case }}Lookup } from '@api/{{ vfk.references_table | to_pascal_case }}/useGet{{ vfk.references_table | to_pascal_case }}Lookup';
+{{~ for target in lookup_imports ~}}
+import { get{{ target }}Lookup } from '@api/{{ target }}/useGet{{ target }}Lookup';
 {{~ end ~}}
 import { validate } from './valid';
 
@@ -106,11 +121,11 @@ class {{ entity_name }}FormStore {
       const [{{ for col in dto_columns }}{{ if col.is_foreign_key }}{{ col.name | remove_id_suffix | to_camel_case }}Result, {{ end }}{{ end }}{{ for vfk in virtual_foreign_keys }}{{ vfk.column_name | remove_id_suffix | to_camel_case }}Result, {{ end }}] = await Promise.all([
 {{~   for col in dto_columns ~}}
 {{~     if col.is_foreign_key ~}}
-        get{{ col.name | remove_id_suffix | to_pascal_case }}Lookup(),
+        get{{ lookup_entity[col.name] }}Lookup(),
 {{~     end ~}}
 {{~   end ~}}
 {{~   for vfk in virtual_foreign_keys ~}}
-        get{{ vfk.references_table | to_pascal_case }}Lookup(),
+        get{{ lookup_entity[vfk.column_name] }}Lookup(),
 {{~   end ~}}
       ]);
       runInAction(() => {
