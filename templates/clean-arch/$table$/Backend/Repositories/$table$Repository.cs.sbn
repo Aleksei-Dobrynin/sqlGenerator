@@ -296,6 +296,8 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {{~ end ~}}
 {{~ if display_col ~}}
             .When(filter.Search, "t.{{ display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search")
+{{~ else ~}}
+            // Search: нет строковой колонки для поиска
 {{~ end ~}}
 {{~ if has_is_active ~}}
             .When(filter.IsActive, "t.is_active = @FilterIsActive", "FilterIsActive")
@@ -415,7 +417,9 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         return await uow.Connection.QueryAsync<{{ entity_name }}LookupDto>(
             $@"SELECT
                 t.id AS Id,
-{{~ if display_col ~}}
+{{~ if display_col && display_col.is_nullable ~}}
+                COALESCE(t.{{ display_col.name | to_snake_case }}, t.id::text) AS DisplayName
+{{~ else if display_col ~}}
                 t.{{ display_col.name | to_snake_case }} AS DisplayName
 {{~ else ~}}
                 t.id::text AS DisplayName -- TODO: Замените на нужное поле
