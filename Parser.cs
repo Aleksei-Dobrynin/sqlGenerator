@@ -422,10 +422,11 @@ namespace SQLFileGenerator
         }
 
         /// <summary>
-        /// Преобразует строку из snake_case в PascalCase.
-        /// Например: "user_profile" -> "UserProfile"
+        /// Имя сущности из имени таблицы: отрезает schema-префикс и делегирует в
+        /// StringExtensions.ToPascalCase — та же реализация, что у фильтра to_pascal_case (Q-33).
+        /// Например: "user_profile" -> "UserProfile", "org.ref_legal_form" -> "RefLegalForm", "DocTemplate" -> "DocTemplate"
         /// </summary>
-        /// <param name="input">Строка в формате snake_case</param>
+        /// <param name="input">Имя таблицы (возможно schema-qualified)</param>
         /// <returns>Строка в формате PascalCase</returns>
         private static string ToPascalCase(string input)
         {
@@ -436,9 +437,7 @@ namespace SQLFileGenerator
             if (dotIndex >= 0 && dotIndex < input.Length - 1)
                 input = input.Substring(dotIndex + 1);
 
-            var words = input.Split(new[] { '_' }, StringSplitOptions.RemoveEmptyEntries)
-                            .Select(word => char.ToUpper(word[0]) + word.Substring(1).ToLower());
-            return string.Concat(words);
+            return StringExtensions.ToPascalCase(input);
         }
     }
 }
