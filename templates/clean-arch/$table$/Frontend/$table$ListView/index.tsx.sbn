@@ -26,14 +26,15 @@
   entity_camel = entity_name | to_camel_case
 
   # Ключ локали колонки (Q-35): label:<entityCamel>.<ключ>; FK/VFK — после remove_id_suffix.
-  # Совпадение со служебным ключом сущности (title, new<Entity>, edit<Entity>, deleteConfirm) → суффикс Field.
+  # Совпадение со служебным ключом сущности (title, new<Entity>, edit<Entity>, deleteConfirm, isActive) → суффикс Field.
   # Сниппет продублирован в Integration/_locales.json, ListView/index.tsx, AddEditView/base.tsx — держать одинаковым.
-  # Словари вместо array.contains: LoopLimit Scriban (1000) считает и внутренние итерации функций суммарно.
+  # Словари вместо array.contains: LoopLimit Scriban суммирует и внутренние итерации функций (Q-41).
   reserved_keys = {}
   reserved_keys["title"] = true
   reserved_keys["new" + entity_name] = true
   reserved_keys["edit" + entity_name] = true
   reserved_keys["deleteConfirm"] = true
+  reserved_keys["isActive"] = true
   label_key = {}
   for col in dto_columns
     if col.is_foreign_key || (vfk_col_names | array.contains col.name)
