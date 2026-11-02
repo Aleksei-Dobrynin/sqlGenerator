@@ -1,5 +1,5 @@
 # Clean-arch verification harness: generate -> SQL check -> dotnet build -> tsc -> route/permission consistency
-# -> vitest (generated store tests).
+# -> vitest (generated store tests) -> eslint (reference config, warnings fail).
 # Exit code: 0 = all green, 1..N = number of failed stages, 100 = infrastructure failure
 # (generator crashed / incomplete output / bad paths).
 # NOTE: parallel runs need unique -Gen (separate git worktree: dotnet run builds into its bin/obj)
@@ -365,6 +365,22 @@ if ($testFiles.Count -ne $expectedTests) {
     try { node (Join-Path $feRun 'node_modules\vitest\vitest.mjs') run --no-cache --configLoader runner @filters } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Write-Host "FRONTEND TESTS OK ($($testFiles.Count) files)" }
 }
+
+# --- 7. eslint with the reference config (new_frontend_boilerplate/eslint.config.js) over the generated code ---
+# Warnings fail the stage (--max-warnings 0). The reference rules are not relaxed here.
+$lintTargets = @()
+foreach ($e in $entities) {
+    $n = $e.Name
+    foreach ($rel in @("src\features\$n", "src\api\$n", "src\constants\DataModels\$n")) {
+        if (Test-Path (Join-Path $feRun $rel)) { $lintTargets += $rel }
+    }
+}
+if ($lintTargets.Count -eq 0) { Stop-Infra 'no generated frontend folders to lint' }
+$eslintJs = Join-Path $feRun 'node_modules\eslint\bin\eslint.js'
+if (-not (Test-Path $eslintJs)) { Stop-Infra "eslint not found in reference: $Ref" }
+Push-Location $feRun
+try { node $eslintJs --max-warnings 0 @lintTargets } finally { Pop-Location }
+if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Write-Host "FRONTEND LINT OK ($($lintTargets.Count) folders)" }
 
 Write-Host "TOTAL FAILURES: $fail"
 exit $fail
