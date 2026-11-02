@@ -24,4 +24,20 @@ public class StringExtensionsTests
     [InlineData("branch", "branches")]
     public void Pluralize_EnglishRules(string input, string expected)
         => Assert.Equal(expected, input.Pluralize());
+
+    [Theory]
+    [InlineData("doc_template", "DocTemplate")]
+    [InlineData("DocTemplate", "DocTemplate")]
+    [InlineData("USER_PROFILE", "UserProfile")]
+    [InlineData("user profile data", "UserProfileData")]
+    [InlineData("fin.ref_currency", "FinRefCurrency")]
+    public void ToPascalCase_PreservesMixedCase(string input, string expected)
+        => Assert.Equal(expected, input.ToPascalCase());
+
+    [Theory]
+    [InlineData("DocTemplateType", "docTemplateType")]
+    [InlineData("bank_account_id", "bankAccountId")]
+    [InlineData("Company", "company")]
+    public void ToCamelCase_PreservesMixedCase(string input, string expected)
+        => Assert.Equal(expected, input.ToCamelCase());
 }

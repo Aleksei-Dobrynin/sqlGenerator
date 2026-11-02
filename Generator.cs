@@ -28,11 +28,13 @@ namespace SQLFileGenerator
             {
                 if (word.Length > 0)
                 {
-                    // Первую букву делаем заглавной, остальное – в нижнем регистре
+                    // Первую букву делаем заглавной. Хвост — в нижний регистр только у слов
+                    // целиком в верхнем регистре (USER -> User); mixed-case (DocTemplate) сохраняем (Q-3)
                     sb.Append(char.ToUpper(word[0]));
                     if (word.Length > 1)
                     {
-                        sb.Append(word.Substring(1).ToLower());
+                        var tail = word.Substring(1);
+                        sb.Append(word.Any(char.IsLower) ? tail : tail.ToLower());
                     }
                 }
             }
