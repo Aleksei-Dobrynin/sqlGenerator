@@ -20,13 +20,7 @@ public class Create{{ entity_name }}Validator : AbstractValidator<Create{{ entit
 {{~ for col in dto_columns ~}}
 {{~   if col.csharp_type == "string" && !col.is_nullable ~}}
         RuleFor(x => x.{{ col.name | to_pascal_case }})
-            .NotEmpty().WithMessage("Поле {{ col.name | to_pascal_case }} обязательно")
-            .MaximumLength(255).WithMessage("{{ col.name | to_pascal_case }} не должно превышать 255 символов");
-
-{{~   else if col.csharp_type == "string" && col.is_nullable ~}}
-        RuleFor(x => x.{{ col.name | to_pascal_case }})
-            .MaximumLength(255).WithMessage("{{ col.name | to_pascal_case }} не должно превышать 255 символов")
-            .When(x => !string.IsNullOrWhiteSpace(x.{{ col.name | to_pascal_case }}));
+            .NotEmpty().WithMessage("Поле {{ col.name | to_pascal_case }} обязательно");
 
 {{~   else if col.is_foreign_key && !col.is_nullable ~}}
         RuleFor(x => x.{{ col.name | to_pascal_case }})
@@ -56,13 +50,7 @@ public class Update{{ entity_name }}Validator : AbstractValidator<Update{{ entit
 {{~ for col in dto_columns ~}}
 {{~   if col.csharp_type == "string" && !col.is_nullable ~}}
         RuleFor(x => x.{{ col.name | to_pascal_case }})
-            .NotEmpty().WithMessage("Поле {{ col.name | to_pascal_case }} обязательно")
-            .MaximumLength(255).WithMessage("{{ col.name | to_pascal_case }} не должно превышать 255 символов");
-
-{{~   else if col.csharp_type == "string" && col.is_nullable ~}}
-        RuleFor(x => x.{{ col.name | to_pascal_case }})
-            .MaximumLength(255).WithMessage("{{ col.name | to_pascal_case }} не должно превышать 255 символов")
-            .When(x => !string.IsNullOrWhiteSpace(x.{{ col.name | to_pascal_case }}));
+            .NotEmpty().WithMessage("Поле {{ col.name | to_pascal_case }} обязательно");
 
 {{~   else if col.is_foreign_key && !col.is_nullable ~}}
         RuleFor(x => x.{{ col.name | to_pascal_case }})
