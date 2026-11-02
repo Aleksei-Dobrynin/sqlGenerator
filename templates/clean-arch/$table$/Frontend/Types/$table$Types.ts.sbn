@@ -6,28 +6,40 @@
     end
   end
 
+  # TS-вид колонки (F-3): number | bool | date | string (fallback)
+  ts_kind = {}
+  for col in dto_columns
+    cs_type = col.csharp_type
+    if cs_type == "int" || cs_type == "long" || cs_type == "short" || cs_type == "decimal" || cs_type == "float" || cs_type == "double"
+      ts_kind[col.name] = "number"
+    else if cs_type == "bool"
+      ts_kind[col.name] = "bool"
+    else if cs_type == "DateTime" || cs_type == "DateTimeOffset"
+      ts_kind[col.name] = "date"
+    else
+      ts_kind[col.name] = "string"
+    end
+  end
+
   has_is_active = false
   has_audit = false
   for col in columns
     if col.name == "is_active"; has_is_active = true; end
     if col.name == "created_at"; has_audit = true; end
   end
-
-  entity_camel = entity_name | to_camel_case
 ~}}
 export interface I{{ entity_name }}ListDto {
   id: number;
 {{~ for col in dto_columns ~}}
+{{~   kind = ts_kind[col.name] ~}}
 {{~   if col.is_foreign_key ~}}
   {{ col.name | to_camel_case }}: number{{ if col.is_nullable }} | null{{ end }};
   {{ col.name | remove_id_suffix | to_camel_case }}DisplayName: string | null;
-{{~   else if col.csharp_type == "string" ~}}
-  {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};
-{{~   else if col.csharp_type == "int" || col.csharp_type == "long" || col.csharp_type == "decimal" ~}}
-  {{ col.name | to_camel_case }}: number{{ if col.is_nullable }} | null{{ end }};
-{{~   else if col.csharp_type == "bool" ~}}
+{{~   else if kind == "bool" ~}}
   {{ col.name | to_camel_case }}: boolean;
-{{~   else if col.csharp_type == "DateTime" ~}}
+{{~   else if kind == "number" ~}}
+  {{ col.name | to_camel_case }}: number{{ if col.is_nullable }} | null{{ end }};
+{{~   else ~}}
   {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};
 {{~   end ~}}
 {{~ end ~}}
@@ -42,13 +54,12 @@ export interface I{{ entity_name }}ListDto {
 export interface I{{ entity_name }}DetailDto {
   id: number;
 {{~ for col in dto_columns ~}}
-{{~   if col.csharp_type == "string" ~}}
-  {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};
-{{~   else if col.csharp_type == "int" || col.csharp_type == "long" || col.csharp_type == "decimal" ~}}
-  {{ col.name | to_camel_case }}: number{{ if col.is_nullable }} | null{{ end }};
-{{~   else if col.csharp_type == "bool" ~}}
+{{~   kind = ts_kind[col.name] ~}}
+{{~   if kind == "bool" ~}}
   {{ col.name | to_camel_case }}: boolean;
-{{~   else if col.csharp_type == "DateTime" ~}}
+{{~   else if kind == "number" ~}}
+  {{ col.name | to_camel_case }}: number{{ if col.is_nullable }} | null{{ end }};
+{{~   else ~}}
   {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};
 {{~   end ~}}
 {{~ end ~}}
@@ -60,14 +71,15 @@ export interface I{{ entity_name }}DetailDto {
 
 export interface I{{ entity_name }}SaveDto {
 {{~ for col in dto_columns ~}}
-{{~   if col.csharp_type == "string" ~}}
-  {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};
-{{~   else if col.csharp_type == "int" || col.csharp_type == "long" || col.csharp_type == "decimal" ~}}
-  {{ col.name | to_camel_case }}: number{{ if col.is_nullable }} | null{{ end }};
-{{~   else if col.csharp_type == "bool" ~}}
+{{~   kind = ts_kind[col.name] ~}}
+{{~   if kind == "bool" ~}}
   {{ col.name | to_camel_case }}: boolean;
-{{~   else if col.csharp_type == "DateTime" ~}}
+{{~   else if kind == "number" ~}}
+  {{ col.name | to_camel_case }}: number{{ if col.is_nullable }} | null{{ end }};
+{{~   else if kind == "date" ~}}
   {{ col.name | to_camel_case }}: string | null;
+{{~   else ~}}
+  {{ col.name | to_camel_case }}: string{{ if col.is_nullable }} | null{{ end }};
 {{~   end ~}}
 {{~ end ~}}
 }

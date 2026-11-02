@@ -6,10 +6,25 @@
     end
   end
 
+  # TS-вид колонки (F-3): number | bool | date | string (fallback)
+  ts_kind = {}
+  for col in dto_columns
+    cs_type = col.csharp_type
+    if cs_type == "int" || cs_type == "long" || cs_type == "short" || cs_type == "decimal" || cs_type == "float" || cs_type == "double"
+      ts_kind[col.name] = "number"
+    else if cs_type == "bool"
+      ts_kind[col.name] = "bool"
+    else if cs_type == "DateTime" || cs_type == "DateTimeOffset"
+      ts_kind[col.name] = "date"
+    else
+      ts_kind[col.name] = "string"
+    end
+  end
+
   has_datetime = false
   has_fk = false
   for col in dto_columns
-    if col.csharp_type == "DateTime"; has_datetime = true; end
+    if ts_kind[col.name] == "date"; has_datetime = true; end
     if col.is_foreign_key; has_fk = true; end
   end
 
@@ -66,21 +81,20 @@ class {{ entity_name }}FormStore {
 {{~   is_fk_col = col.is_foreign_key
       if !is_fk_col
         is_fk_col = vfk_col_names | array.contains col.name
-      end ~}}
-{{~   if col.csharp_type == "string" && !col.is_nullable ~}}
-  {{ col.name | to_camel_case }} = '';
-{{~   else if col.csharp_type == "string" && col.is_nullable ~}}
-  {{ col.name | to_camel_case }}: string | null = null;
-{{~   else if (col.csharp_type == "int" || col.csharp_type == "long") && is_fk_col ~}}
+      end
+      kind = ts_kind[col.name] ~}}
+{{~   if kind == "number" && (is_fk_col || col.is_nullable) ~}}
   {{ col.name | to_camel_case }}: number | null = null;
-{{~   else if (col.csharp_type == "int" || col.csharp_type == "long" || col.csharp_type == "decimal") && col.is_nullable ~}}
-  {{ col.name | to_camel_case }}: number | null = null;
-{{~   else if col.csharp_type == "int" || col.csharp_type == "long" || col.csharp_type == "decimal" ~}}
+{{~   else if kind == "number" ~}}
   {{ col.name | to_camel_case }} = 0;
-{{~   else if col.csharp_type == "bool" ~}}
+{{~   else if kind == "bool" ~}}
   {{ col.name | to_camel_case }} = false;
-{{~   else if col.csharp_type == "DateTime" ~}}
+{{~   else if kind == "date" ~}}
   {{ col.name | to_camel_case }}: Dayjs | null = null;
+{{~   else if col.is_nullable ~}}
+  {{ col.name | to_camel_case }}: string | null = null;
+{{~   else ~}}
+  {{ col.name | to_camel_case }} = '';
 {{~   end ~}}
 {{~ end ~}}
 
@@ -151,7 +165,7 @@ class {{ entity_name }}FormStore {
       runInAction(() => {
         this.id = data.id;
 {{~ for col in dto_columns ~}}
-{{~   if col.csharp_type == "DateTime" ~}}
+{{~   if ts_kind[col.name] == "date" ~}}
         this.{{ col.name | to_camel_case }} = data.{{ col.name | to_camel_case }} ? dayjs(data.{{ col.name | to_camel_case }}) : null;
 {{~   else ~}}
         this.{{ col.name | to_camel_case }} = data.{{ col.name | to_camel_case }};
@@ -177,8 +191,15 @@ class {{ entity_name }}FormStore {
   buildDto(): I{{ entity_name }}SaveDto {
     return {
 {{~ for col in dto_columns ~}}
-{{~   if col.csharp_type == "DateTime" ~}}
+{{~   is_fk_col = col.is_foreign_key
+      if !is_fk_col
+        is_fk_col = vfk_col_names | array.contains col.name
+      end
+      kind = ts_kind[col.name] ~}}
+{{~   if kind == "date" ~}}
       {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }}?.format('YYYY-MM-DD') ?? null,
+{{~   else if kind == "number" && is_fk_col && !col.is_nullable ~}}
+      {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }} ?? 0,
 {{~   else ~}}
       {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }},
 {{~   end ~}}
@@ -219,21 +240,18 @@ class {{ entity_name }}FormStore {
 {{~   is_fk_col = col.is_foreign_key
       if !is_fk_col
         is_fk_col = vfk_col_names | array.contains col.name
-      end ~}}
-{{~   if col.csharp_type == "string" && !col.is_nullable ~}}
-    this.{{ col.name | to_camel_case }} = '';
-{{~   else if col.csharp_type == "string" && col.is_nullable ~}}
+      end
+      kind = ts_kind[col.name] ~}}
+{{~   if kind == "number" && (is_fk_col || col.is_nullable) ~}}
     this.{{ col.name | to_camel_case }} = null;
-{{~   else if (col.csharp_type == "int" || col.csharp_type == "long") && is_fk_col ~}}
-    this.{{ col.name | to_camel_case }} = null;
-{{~   else if (col.csharp_type == "int" || col.csharp_type == "long" || col.csharp_type == "decimal") && col.is_nullable ~}}
-    this.{{ col.name | to_camel_case }} = null;
-{{~   else if col.csharp_type == "int" || col.csharp_type == "long" || col.csharp_type == "decimal" ~}}
+{{~   else if kind == "number" ~}}
     this.{{ col.name | to_camel_case }} = 0;
-{{~   else if col.csharp_type == "bool" ~}}
+{{~   else if kind == "bool" ~}}
     this.{{ col.name | to_camel_case }} = false;
-{{~   else if col.csharp_type == "DateTime" ~}}
+{{~   else if kind == "date" || col.is_nullable ~}}
     this.{{ col.name | to_camel_case }} = null;
+{{~   else ~}}
+    this.{{ col.name | to_camel_case }} = '';
 {{~   end ~}}
 {{~ end ~}}
     this.errors = {};
