@@ -70,6 +70,54 @@ namespace SQLFileGenerator
         }
 
         /// <summary>
+        /// Преобразует строку в kebab-case с разбиением PascalCase/camelCase.
+        /// Например: "BankAccount" -> "bank-account", "doc_template" -> "doc-template"
+        /// </summary>
+        public static string ToKebabCase(this string input)
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                return input;
+
+            var sb = new StringBuilder();
+            for (int i = 0; i < input.Length; i++)
+            {
+                var c = input[i];
+                if (c == ' ' || c == '_' || c == '.' || c == '-')
+                {
+                    if (sb.Length > 0 && sb[sb.Length - 1] != '-')
+                        sb.Append('-');
+                    continue;
+                }
+
+                // Граница слова: aB, 1B, или конец аббревиатуры ABc (HTTPServer -> http-server)
+                if (char.IsUpper(c) && sb.Length > 0 && sb[sb.Length - 1] != '-'
+                    && (char.IsLower(input[i - 1]) || char.IsDigit(input[i - 1])
+                        || (char.IsUpper(input[i - 1]) && i + 1 < input.Length && char.IsLower(input[i + 1]))))
+                {
+                    sb.Append('-');
+                }
+                sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString().Trim('-');
+        }
+
+        /// <summary>
+        /// Множественное число (английские правила для последнего слова): y→ies, s/x/z/ch/sh→es, иначе +s.
+        /// Например: "bank-account" -> "bank-accounts", "company" -> "companies"
+        /// </summary>
+        public static string Pluralize(this string input)
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                return input;
+
+            if (input.Length > 1 && input.EndsWith("y") && !"aeiou".Contains(input[input.Length - 2]))
+                return input.Substring(0, input.Length - 1) + "ies";
+            if (input.EndsWith("s") || input.EndsWith("x") || input.EndsWith("z") || input.EndsWith("ch") || input.EndsWith("sh"))
+                return input + "es";
+            return input + "s";
+        }
+
+        /// <summary>
         /// Удаляет суффикс "_id" из строки
         /// Например: "user_id" -> "user", "type_id" -> "type"
         /// </summary>
@@ -381,6 +429,8 @@ namespace SQLFileGenerator
                 scriptObject.Import("to_snake_case", new Func<string, string>(StringExtensions.ToSnakeCase));
                 scriptObject.Import("remove_id_suffix", new Func<string, string>(StringExtensions.RemoveIdSuffix));
                 scriptObject.Import("quote_ident", new Func<string, string>(StringExtensions.QuoteIdent));
+                scriptObject.Import("to_kebab_case", new Func<string, string>(StringExtensions.ToKebabCase));
+                scriptObject.Import("pluralize", new Func<string, string>(StringExtensions.Pluralize));
 
                 var context = CreateTemplateContext();
                 context.PushGlobal(scriptObject);
