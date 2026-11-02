@@ -218,6 +218,7 @@ namespace SQLFileGenerator
                 // PascalCase версии для обратной совместимости с существующими шаблонами
                 ["Name"] = column.Name,
                 ["CSharpType"] = column.CSharpType,
+                ["SqlType"] = column.SqlType ?? "",
                 ["IsPrimaryKey"] = column.IsPrimaryKey,
                 ["IsForeignKey"] = column.IsForeignKey,
                 ["IsNullable"] = column.IsNullable,
@@ -226,6 +227,7 @@ namespace SQLFileGenerator
                 // snake_case версии для новых шаблонов
                 ["name"] = column.Name,
                 ["csharp_type"] = column.CSharpType,
+                ["sql_type"] = column.SqlType ?? "",
                 ["is_primary_key"] = column.IsPrimaryKey,
                 ["is_foreign_key"] = column.IsForeignKey,
                 ["is_nullable"] = column.IsNullable,

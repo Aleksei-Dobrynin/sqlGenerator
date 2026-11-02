@@ -57,6 +57,12 @@ namespace SQLFileGenerator
         public string CSharpType { get; set; }
 
         /// <summary>
+        /// Исходный тип PostgreSQL (base-тип в нижнем регистре, без параметров: varchar(255) → varchar).
+        /// Может быть null для схем, пришедших не из regex-парсера (LLM/MCP).
+        /// </summary>
+        public string? SqlType { get; set; }
+
+        /// <summary>
         /// Флаг, указывающий является ли столбец первичным ключом
         /// </summary>
         public bool IsPrimaryKey { get; set; }

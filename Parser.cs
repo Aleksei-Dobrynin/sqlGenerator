@@ -293,10 +293,12 @@ namespace SQLFileGenerator
 
             var csharpType = MapPostgresToCSharpType(dataType);
 
+            var sqlType = (dataType.Contains('(') ? dataType[..dataType.IndexOf('(')] : dataType).Trim().ToLowerInvariant();
             var column = new ColumnSchema
             {
                 Name = columnName,
                 CSharpType = csharpType,
+                SqlType = sqlType,
                 IsPrimaryKey = isPrimaryKey,
                 IsForeignKey = isForeignKey,
                 IsNullable = isNullable
