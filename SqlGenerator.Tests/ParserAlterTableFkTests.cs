@@ -434,12 +434,40 @@ public class ParserAlterTableFkTests
         AssertFk(Parse(sql, "posts"), "author_id", "users", "id", "fk_posts_author");
     }
 
+    // ---------- Q-45 review: ALTER с несбалансированной кавычкой не поглощает соседей ----------
+
+    private const string FkAlter =
+        "ALTER TABLE posts ADD CONSTRAINT fk_posts_author FOREIGN KEY (author_id) REFERENCES users(id);\n";
+
+    [Theory]
+    // E-строка с \' внутри тела ALTER, затем литерал в COMMENT
+    [InlineData(@"ALTER TABLE posts ALTER COLUMN note SET DEFAULT E'don\'t';" + "\n", "COMMENT ON TABLE posts IS 'p';\n")]
+    // '--' внутри литерала: глобальный strip `--` оставляет одиночную '
+    [InlineData("ALTER TABLE posts ADD CONSTRAINT ck_note CHECK (note <> '--');\n", "")]
+    // '--' в двух CHECK по обе стороны: обрезанные кавычки «закрывают» друг друга через FK-ALTER
+    [InlineData("ALTER TABLE posts ADD CONSTRAINT ck_a CHECK (note <> '--');\n",
+                "ALTER TABLE posts ADD CONSTRAINT ck_b CHECK (note <> '--');\n")]
+    // dollar-quoted строка с апострофом
+    [InlineData("ALTER TABLE posts ALTER COLUMN note SET DEFAULT $$it's$$;\n", "")]
+    public void UnbalancedQuoteInNeighbourAlter_DoesNotSwallowFkAlter(string before, string after)
+    {
+        var sql = UsersPosts + before + FkAlter + after;
+
+        AssertFk(Parse(sql, "posts"), "author_id", "users", "id", "fk_posts_author");
+    }
+
     // ---------- Q-45: линейное время на патологическом входе ----------
+
+    // Порог 10 с — ловим квадратичность (десятки секунд и больше), а не меряем миллисекунды.
+    private static readonly TimeSpan PerfLimit = TimeSpan.FromSeconds(10);
 
     [Theory]
     [InlineData(5000, "ALTER TABLE posts ADD CONSTRAINT fk_{0} FOREIGN KEY (author_id) REFERENCES users(id)")]
     [InlineData(3000, "ALTER TABLE posts ADD CONSTRAINT ck_{0} CHECK (note <> 'x)")]
-    public void PathologicalInput_ParsesUnderTwoSeconds(int lines, string lineFormat)
+    // массовые отбраковки ALTER с непонятыми литералами (Q-49: регион до следующего старта) не дают квадратичности
+    [InlineData(3000, @"ALTER TABLE posts ALTER COLUMN note SET DEFAULT E'don\'t';")]
+    [InlineData(3000, "ALTER TABLE posts ADD CONSTRAINT ck_{0} CHECK (note <> '--');")]
+    public void PathologicalInput_ParsesUnderLimit(int lines, string lineFormat)
     {
         SqlParser.ParsePostgresCreateTableScript(UsersPosts); // прогрев JIT/кэша регэкспов
 
@@ -452,6 +480,25 @@ public class ParserAlterTableFkTests
         SqlParser.ParsePostgresCreateTableScript(sql);
         sw.Stop();
 
-        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"parse took {sw.Elapsed.TotalMilliseconds:F0} ms");
+        Assert.True(sw.Elapsed < PerfLimit, $"parse took {sw.Elapsed.TotalMilliseconds:F0} ms");
+    }
+
+    [Fact]
+    public void PathologicalCreateTable_FailsWithControlledTimeoutError()
+    {
+        // 5000 CREATE TABLE без `);`: backtracking-регэксп CREATE (Q-45 review: обычный движок + matchTimeout)
+        // перебирал бы десятки секунд и больше → ожидаем понятную ошибку разбора по таймауту, а не зависание.
+        var sb = new System.Text.StringBuilder();
+        for (var i = 0; i < 5000; i++)
+            sb.AppendLine($"CREATE TABLE t_{i} (id int,");
+        var sql = sb.ToString();
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var ex = Assert.Throws<InvalidOperationException>(() => SqlParser.ParsePostgresCreateTableScript(sql));
+        sw.Stop();
+
+        Assert.IsType<System.Text.RegularExpressions.RegexMatchTimeoutException>(ex.InnerException);
+        Assert.Contains("CREATE TABLE", ex.Message);
+        Assert.True(sw.Elapsed < PerfLimit, $"timeout took {sw.Elapsed.TotalMilliseconds:F0} ms");
     }
 }

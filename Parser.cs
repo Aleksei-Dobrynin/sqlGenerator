@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -13,6 +13,59 @@ namespace SQLFileGenerator
     /// </summary>
     public class SqlParser
     {
+        /// <summary>Лимит времени одного матча <see cref="TableRegex"/> (защита от DoS на патологическом входе).</summary>
+        private static readonly TimeSpan CreateTableMatchTimeout = TimeSpan.FromSeconds(5);
+
+        /// <summary>
+        /// CREATE TABLE блоки. Имя таблицы допускает quoted-идентификаторы и schema-qualified формы:
+        /// `users`, `public.users`, `"User"`, `public."User"`, `"schema"."table"`.
+        /// Q-45 review: обычный backtracking-движок (NonBacktracking заметно дороже на реальных схемах),
+        /// но с matchTimeout — вход без `);` (ленивое `.+?` до конца текста на каждый CREATE) иначе даёт
+        /// квадратичный перебор; таймаут превращается в понятную ошибку разбора.
+        /// </summary>
+        private static readonly Regex TableRegex = new(@"CREATE\s+TABLE\s+([\w.""]+)\s*\((.+?)\);",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline, CreateTableMatchTimeout);
+
+        /// <summary>
+        /// Начало оператора ALTER TABLE (Q-45/Q-49): `ALTER TABLE` после `;` или в начале строки.
+        /// Позиции стартов собираются одним проходом; тело каждого ALTER ограничено следующим стартом
+        /// (см. ProcessAlterTableForeignKeys).
+        /// </summary>
+        private static readonly Regex AlterStatementStartRegex = new(@"[;\n]\s*ALTER\s+TABLE\s",
+            RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
+
+        /// <summary>
+        /// Оператор ALTER TABLE целиком (Q-43/Q-45/Q-49). Применяется к региону [старт, следующий старт).
+        /// - Начало оператора — `ALTER TABLE` после `;` или в начале строки (а не где угодно: иначе матч мог
+        ///   начаться внутри строкового литерала, напр. `EXECUTE 'ALTER TABLE …'`, и с инвертированной чётностью
+        ///   кавычек проглотить следующий FK-ALTER). Начало текста покрывается sentinel-`;`, который
+        ///   ProcessAlterTableForeignKeys ставит перед скриптом: вариант с `\A` под NonBacktracking теряет
+        ///   захваты, когда матч доходит до конца текста с завершающим переводом строки (проверено на .NET 9/10).
+        /// - `ALTER TABLE [IF EXISTS] [ONLY] &lt;таблица&gt;` (имя допускает кавычки и схему).
+        /// - Тело — всё до первой `;`, не входящей в строковый литерал '…' (с экранированием '') или в
+        ///   quoted-идентификатор "…", но не дальше следующего старта; без `;` перед следующим стартом/концом
+        ///   текста оператор считается завершённым там.
+        /// - Литералы, которых тело не понимает, сбивают чётность кавычек: E-строки с `\'` (`E'don\'t'`),
+        ///   dollar-quoting с апострофом (`$$it's$$`), `'--'` (глобальный strip `--` обрезает его до одиночной `'`
+        ///   вместе с остатком строки). Тело тогда обрывается перед незакрытой кавычкой — оператор отбраковывается
+        ///   целиком; соседние ALTER не теряются, т.к. регион ограничен следующим стартом.
+        /// Принятые ограничения (Q-49):
+        /// - ALTER TABLE в начале строки внутри `DO $$ … $$` (или многострочного литерала) распознаётся как
+        ///   оператор — как до Q-45 (109bf45);
+        /// - FK-клаузы самого ALTER, содержащего `'--'` (или иной непонятый литерал), теряются — strip
+        ///   комментариев без учёта кавычек вынесен в OT-2.
+        /// FK-клаузы из тела разбирает ProcessAlterTableForeignKeys — их может быть несколько через запятую.
+        /// NonBacktracking: линейное время; поэтому без lookaround.
+        /// </summary>
+        private static readonly Regex AlterTableStatementRegex = new(
+            @"[;\n]\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?([\w.""]+)\s+((?:'(?:[^']|'')*'|""[^""]*""|[^;'""])*)",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.NonBacktracking);
+
+        /// <summary>ALTER TABLE ADD [CONSTRAINT ...] PRIMARY KEY (cols).</summary>
+        private static readonly Regex AlterTablePkRegex = new(
+            @"ALTER\s+TABLE\s+([\w.""]+)\s+ADD\s+(?:CONSTRAINT\s+[\w.""]+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\);",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.NonBacktracking);
+
         /// <summary>
         /// Анализирует SQL-скрипт создания таблиц PostgreSQL и преобразует его в список объектов TableSchema.
         /// Извлекает имена таблиц, информацию о столбцах, типах данных, первичных и внешних ключах.
@@ -37,39 +90,44 @@ namespace SQLFileGenerator
             sqlScript = Regex.Replace(sqlScript, @"/\*.*?\*/", "", RegexOptions.Singleline);
             sqlScript = Regex.Replace(sqlScript, @"--[^\r\n]*", "");
 
-            // Регулярное выражение для поиска CREATE TABLE блоков.
-            // Имя таблицы допускает quoted-идентификаторы и schema-qualified формы:
-            // `users`, `public.users`, `"User"`, `public."User"`, `"schema"."table"`.
-            // Q-45: NonBacktracking — линейное время (патологический вход без `);` не даёт квадратичного перебора).
-            var tableRegex = new Regex(@"CREATE\s+TABLE\s+([\w.""]+)\s*\((.+?)\);",
-                                       RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.NonBacktracking);
-
-            // Регулярное выражение для оператора ALTER TABLE целиком (Q-43/Q-45):
-            // - матч только в начале оператора — после `;` (Q-45: иначе матч мог начаться внутри строкового
-            //   литерала, напр. `EXECUTE 'ALTER TABLE …'`, и с инвертированной чётностью кавычек проглотить
-            //   следующий FK-ALTER). Начало текста покрывается sentinel-`;`, который ProcessAlterTableForeignKeys
-            //   ставит перед скриптом: вариант `(?:\A|;)` под NonBacktracking теряет захваты, когда матч
-            //   доходит до конца текста с завершающим переводом строки (проверено на .NET 9/10);
-            // - `ALTER TABLE [IF EXISTS] [ONLY] <таблица>` (имя допускает кавычки и схему);
-            // - тело — всё до первой `;`, не входящей в строковый литерал '…' (с экранированием '') или в
-            //   quoted-идентификатор "…". E-строки с `\'` (`E'don\'t'`) внутри тела ALTER не поддерживаются
-            //   (чётность кавычек собьётся); вне ALTER они безвредны благодаря якорю начала оператора.
-            // Завершающая `;` НЕ поглощается — она служит якорем начала следующего ALTER; что тело закончилось
-            // на `;` или в конце текста (а не перед незакрытой кавычкой), проверяет ProcessAlterTableForeignKeys.
-            // FK-клаузы из тела разбирает ProcessAlterTableForeignKeys — их может быть несколько через запятую.
-            // NonBacktracking (Q-45): линейное время; поэтому без lookaround.
-            var alterTableStatementRegex = new Regex(@";\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?([\w.""]+)\s+((?:'(?:[^']|'')*'|""[^""]*""|[^;'""])*)",
-                                           RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.NonBacktracking);
-
-            // Регулярное выражение для ALTER TABLE ADD [CONSTRAINT ...] PRIMARY KEY (cols)
-            var alterTablePkRegex = new Regex(@"ALTER\s+TABLE\s+([\w.""]+)\s+ADD\s+(?:CONSTRAINT\s+[\w.""]+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\);",
-                                           RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.NonBacktracking);
-
             var tableDict = new Dictionary<string, TableSchema>(StringComparer.OrdinalIgnoreCase);
 
-            var matches = tableRegex.Matches(sqlScript);
+            try
+            {
+                ParseCreateTables(sqlScript, tables, tableDict);
+            }
+            catch (RegexMatchTimeoutException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Разбор CREATE TABLE прерван: превышен лимит времени {CreateTableMatchTimeout.TotalSeconds:F0} с " +
+                    "(вероятно, CREATE TABLE без закрывающей `);`). Проверьте синтаксис схемы.", ex);
+            }
 
-            foreach (Match match in matches)
+            // Обрабатываем ALTER TABLE для FK
+            ProcessAlterTableForeignKeys(sqlScript, tableDict);
+
+            // Обрабатываем ALTER TABLE для PRIMARY KEY
+            ProcessAlterTablePrimaryKeys(sqlScript, tableDict);
+
+            // D-5: сверяем число операторов CREATE TABLE с числом распарсенных таблиц. Если меньше —
+            // часть таблиц молча пропущена (вероятно нестандартное тело/синтаксис) → предупреждаем,
+            // чтобы success:true не создавал ложного впечатления полного разбора.
+            var createTableStatements = Regex.Matches(sqlScript, @"CREATE\s+TABLE", RegexOptions.IgnoreCase).Count;
+            if (createTableStatements > tables.Count)
+            {
+                var warning = $"Распознано {tables.Count} из {createTableStatements} операторов CREATE TABLE; " +
+                              $"{createTableStatements - tables.Count} пропущено (возможен неподдерживаемый синтаксис тела таблицы). " +
+                              "Проверьте схему — часть таблиц могла быть потеряна.";
+                warnings.Add(warning);
+                Console.WriteLine($"WARNING: {warning}");
+            }
+
+            return tables;
+        }
+
+        private static void ParseCreateTables(string sqlScript, List<TableSchema> tables, Dictionary<string, TableSchema> tableDict)
+        {
+            foreach (Match match in TableRegex.Matches(sqlScript))
             {
                 var tableName = StripQuotes(match.Groups[1].Value);
                 var columnsDefinition = match.Groups[2].Value;
@@ -90,27 +148,6 @@ namespace SQLFileGenerator
 
                 Console.WriteLine($"Parsed {tableSchema.Columns.Count} columns for {tableName}"); // Debug
             }
-
-            // Обрабатываем ALTER TABLE для FK
-            ProcessAlterTableForeignKeys(sqlScript, tableDict, alterTableStatementRegex);
-
-            // Обрабатываем ALTER TABLE для PRIMARY KEY
-            ProcessAlterTablePrimaryKeys(sqlScript, tableDict, alterTablePkRegex);
-
-            // D-5: сверяем число операторов CREATE TABLE с числом распарсенных таблиц. Если меньше —
-            // часть таблиц молча пропущена (вероятно нестандартное тело/синтаксис) → предупреждаем,
-            // чтобы success:true не создавал ложного впечатления полного разбора.
-            var createTableStatements = Regex.Matches(sqlScript, @"CREATE\s+TABLE", RegexOptions.IgnoreCase).Count;
-            if (createTableStatements > tables.Count)
-            {
-                var warning = $"Распознано {tables.Count} из {createTableStatements} операторов CREATE TABLE; " +
-                              $"{createTableStatements - tables.Count} пропущено (возможен неподдерживаемый синтаксис тела таблицы). " +
-                              "Проверьте схему — часть таблиц могла быть потеряна.";
-                warnings.Add(warning);
-                Console.WriteLine($"WARNING: {warning}");
-            }
-
-            return tables;
         }
 
         private static void ParseColumns(string columnsDefinition, TableSchema tableSchema)
@@ -351,16 +388,26 @@ namespace SQLFileGenerator
         /// делится по запятым верхнего уровня, каждая FK-клауза даёт свой FK; не-FK клаузы
         /// (`UNIQUE`/`CHECK`/…) пропускаются.
         /// </summary>
-        private static void ProcessAlterTableForeignKeys(string sqlScript, Dictionary<string, TableSchema> tableDict, Regex alterTableStatementRegex)
+        private static void ProcessAlterTableForeignKeys(string sqlScript, Dictionary<string, TableSchema> tableDict)
         {
-            // Sentinel-`;` — якорь начала оператора для ALTER в самом начале текста (см. alterTableStatementRegex).
+            // Sentinel-`;` — якорь начала оператора для ALTER в самом начале текста (см. AlterTableStatementRegex).
             var text = ";" + sqlScript;
-            foreach (Match alterMatch in alterTableStatementRegex.Matches(text))
+            // Q-49: старты собираются одним проходом; тело каждого ALTER ограничено следующим стартом, поэтому
+            // сбитая чётность кавычек не «перешагивает» в соседние операторы, а суммарная работа линейна.
+            var starts = AlterStatementStartRegex.Matches(text).Select(m => m.Index).ToList();
+            for (var i = 0; i < starts.Count; i++)
             {
-                // Тело должно закончиться на `;` или в конце текста (эквивалент хвоста `(?:;|\z)` без
-                // поглощения `;`); иначе оно оборвалось перед незакрытой кавычкой — оператор пропускаем.
+                var start = starts[i];
+                var limit = i + 1 < starts.Count ? starts[i + 1] : text.Length;
+                var alterMatch = AlterTableStatementRegex.Match(text, start, limit - start);
+                if (!alterMatch.Success || alterMatch.Index != start)
+                    continue;
+
+                // Тело должно закончиться на `;` или на границе региона (следующий старт / конец текста) —
+                // эквивалент хвоста `(?:;|\z)` без поглощения `;`. Иначе оно оборвалось перед незакрытой
+                // кавычкой (сбитая чётность) — оператор отбраковываем.
                 var end = alterMatch.Index + alterMatch.Length;
-                if (end < text.Length && text[end] != ';')
+                if (end < limit && text[end] != ';')
                     continue;
 
                 var tableName = StripQuotes(alterMatch.Groups[1].Value);
@@ -410,9 +457,9 @@ namespace SQLFileGenerator
         /// Обрабатывает `ALTER TABLE ... ADD [CONSTRAINT ...] PRIMARY KEY (cols)` —
         /// проставляет IsPrimaryKey колонкам целевой таблицы (поддержка compound PK).
         /// </summary>
-        private static void ProcessAlterTablePrimaryKeys(string sqlScript, Dictionary<string, TableSchema> tableDict, Regex alterTablePkRegex)
+        private static void ProcessAlterTablePrimaryKeys(string sqlScript, Dictionary<string, TableSchema> tableDict)
         {
-            foreach (Match alterMatch in alterTablePkRegex.Matches(sqlScript))
+            foreach (Match alterMatch in AlterTablePkRegex.Matches(sqlScript))
             {
                 var tableName = StripQuotes(alterMatch.Groups[1].Value);
                 var pkColumns = ParseColumnNameList(alterMatch.Groups[2].Value);
