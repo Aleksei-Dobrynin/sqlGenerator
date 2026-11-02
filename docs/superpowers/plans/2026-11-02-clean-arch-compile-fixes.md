@@ -12,6 +12,68 @@
 
 ---
 
+## Статус исполнения (2026-11-03)
+
+Ветка `fix/clean-arch-compile`. SHA — первый … последний коммит задачи в `git log master..HEAD`. Коммиты `docs(plan)` не учитываются. Чекбоксы шагов выполненных задач отмечены `[x]`. Открытыми остались шаги Task 12 (кроме Step 2), 13, 14 и процедуры E0. Статусы находок CA-* — в `docs/defects/2026-11-02-clean-arch-preset-audit.md` (§ «Итог исполнения»).
+
+| Task | Суть | Статус | Коммиты |
+|---|---|---|---|
+| 0 | ветка | ✅ | без коммита |
+| 1 | харнесс `tools/verify-clean-arch/` | ✅ | `dec270c` … `b97d542` |
+| 1b | Scriban 7.5.3; лимиты → Throw (Q-22, Q-22b) | ✅ | `cf8743e` … `66c5951` |
+| 2 | `deleted_*` вне `dto_columns` (B-4, B-13) | ✅ | `06c01d3` |
+| 3 | PK не nullable в `Reconstitute` (B-1) | ✅ | `c4a9742` |
+| 4 | без `GetByTenant` (B-2) | ✅ | `bebe2ba` … `fb7d451` |
+| 5 | 3-арг. `WhereBuilder.Must` (B-3) | ✅ | `4b12ccd` |
+| 6 | SQL-списки без висячих запятых (B-6) | ✅ | `91ec75e` … `5a96e84` |
+| 7 | контрольная точка backend | ✅ | без коммита |
+| 8 | импорты `IRefOption`/lookup (F-1, F-2) | ✅ | `3fa3cd2` |
+| 9 | покрытие типов, NOT NULL FK (F-3, F-4) | ✅ | `5fb1cc8` … `9292df9` |
+| 10 | ListView `idMain`, имя при удалении (F-5, F-6) | ✅ | `dd991bd` |
+| 11 | `valid.ts` (F-7) | ✅ | `2d40673` … `9c20331` |
+| 11a | единый детектор аудита (B-18) | ✅ | `df9baaa` … `2d7d930` |
+| 11b | без `IDateTimeProvider` (B-21) | ✅ | `58d22dc` |
+| 11c | колонка отображения/поиска (B-17, B-25) | ✅ | `7629b8e` … `fca4bf9` |
+| 11d | JOIN только для FK с display (B-19) | ✅ | `59c3bc3` |
+| 11e | `SortFields` (B-24) | ✅ | `d60ee20` |
+| 11f | `TabSection`, `FormSplitLayout` (F-11, F-12) | ✅ | `e3c3949` |
+| 11g | Cancel, обёртка SearchBar (F-14, F-20) | ✅ | `c825fac` |
+| 12 | полная проверка (GREEN) | 🔄 в работе: Step 2 ✅ (`8c6e2aa`, `fixture_real.sql`; регрессия → Q-43, Q-44: `9521338`); финальный прогон — вместе с Task 13 Step 2 | `8c6e2aa` |
+| 13 | версия `clean-arch-v2.0` | 🔄 в работе (последней) | — |
+| 14 | документация | 🔄 в работе: гайд sqlGenerator, статусы аудита, статус плана; гайд эталона 📋 (Q-50); `AGENTS.md`/`SQL_GENERATOR_TEMPLATE_DEFECTS.md` — в рабочей копии, без коммита (чужие правки) | `cc26c2e`, `5b3888c` |
+| 15 | маршруты kebab-plural (Q-2) | ✅ | `b282d29` … `9cae65b` |
+| 16 | коды прав = маршрут (Q-4, Q-4b) | ✅ | `874e230` … `eb41a17` |
+| 17 | `ToPascalCase` mixed-case (Q-3, Q-33, Q-34); `default` 4.0 (Q-25) | ✅ | `eb9f4f2` … `6e40d95` |
+| 18 | механизм удаления (Q-6a) | ✅ | `512b65c` |
+| 19 | видимость записей (Q-6b) | ✅ | `c44d2b2` … `27c97e6` |
+| 20 | `isActive` (Q-6c) | ✅ | `724023c` … `72d43ab` |
+| 21 | `sql_type`, `DateOnly` (Q-7) | ✅ | `9a8d84a` … `df94a0f` |
+| 22 | дата+время (Q-7b, Q-42) | ✅ | `5fe24d7` … `019cf26` |
+| 23 | display-имя FK по колонкам цели (Q-8, Q-30, Q-37, Q-40) | ✅ | `0eee522` … `14a4a9f` |
+| 24 | фильтр дочернего списка (Q-9a) | ✅ | `0d8f0a0` … `1beb629` |
+| 25 | вкладки только для композиций (Q-9b, Q-36) | ✅ | `dc16ea6` … `ea29cdb` |
+| 26 | фрагменты `Integration/` (Q-11) | ✅ | `696c02c` … `483f17e` |
+| 27 | фрагмент локалей, `localeSkeleton` (Q-13, Q-31) | ✅ | `66c35df` … `06b598a` |
+| 27b | коллизии ключей локалей, предупреждение о битом `preset.json` (Q-35) | ✅ | `53d4d62` … `3335fbd` |
+| 28 | без `MaximumLength(255)` (Q-17) | ✅ | `141312e` |
+| 29 | TODO на человекочитаемые имена (Q-16) | ✅ | `8aad5a8` |
+| 30 | `<Entity>Entity` (Q-18a) | ✅ | `a9baf52` … `44268db` |
+| 31 | `#error` без `tenant_id` (Q-18b) | ✅ | `3a63d5f` |
+| 32 | тесты FormStore/ListStore, этап vitest (Q-20a, Q-48) | ✅ | `1d1dbcb` … `1c57549` |
+| 33 | пропуск системных FK (Q-23) | ✅ | `756c437` |
+| 34 | этап eslint (Q-28, Q-47) | ✅ | `dfde0aa` … `e43e7fa` |
+| 35 | lookup вне генерации — заглушка (Q-24) | ✅ | `e92f839` |
+| 36 | entity-операции по строке (Q-27) | ✅ | `6eb5abf` |
+| 37 | `#error` без PK `id` (Q-39) | ✅ | `85ac097` |
+| 38 | стадия CONSISTENCY харнесса, краевые имена фикстуры (Q-38) | ✅ | `0bc20c6` … `2d65bb3` |
+| 43 | парсер ALTER-FK: несколько клауз, старт оператора, таймаут (Q-43, Q-45, Q-46, Q-49) | ✅ | `cccb964` … `5f3f98a` |
+| E0 | diff-аудит пресетов при движковых правках | процедура: выполнялась внутри движковых задач, своих коммитов нет; итоговый E0 — Task 12 Step 3 | — |
+| — | Q-41 LoopLimit (регрессия ветки) | ✅ | `282c2f4` |
+
+Открытые темы вне скоупа — OT-1 и OT-2 (§ «Скоуп», «Известные ограничения»). Отложено: синхронизация гайда эталона (Q-50).
+
+---
+
 ## Скоуп
 
 **В плане (🔴, исправление однозначно — цель «компилируется/не падает»):**
@@ -99,7 +161,7 @@ Task E0 — процедура, вызываемая из задач с прав
 
 ### Task 0: Ветка
 
-- [ ] **Step 1:** Создать ветку от `master`
+- [x] **Step 1:** Создать ветку от `master`
 
 ```bash
 cd /d/Practice/sqlGenerator
@@ -116,7 +178,7 @@ Expected: `Switched to a new branch 'fix/clean-arch-compile'` (незакомм�
 - Create: `tools/verify-clean-arch/fixture.sql`
 - Create: `tools/verify-clean-arch/verify.ps1`
 
-- [ ] **Step 1: DDL-фикстура.** Покрывает: schema-qualified имена, `tenant_id` FK (B-2), SERIAL PK (B-1), `is_active`+`is_deleted`+`deleted_*` (B-3/B-4), таблицу без аудита и `is_active` (B-6), FK с именем колонки ≠ целевой сущности `kind_id → RefWidgetKind` (F-2), NOT NULL FK (F-4), `smallint/uuid/double/date` (F-3), nullable первую строку (F-6), таблицу без обязательных полей + VFK `widget_id` (F-7, F-2 VFK), дочернюю таблицу (F-5). Имён `Widget*` в эталоне нет (проверено grep по `src`).
+- [x] **Step 1: DDL-фикстура.** Покрывает: schema-qualified имена, `tenant_id` FK (B-2), SERIAL PK (B-1), `is_active`+`is_deleted`+`deleted_*` (B-3/B-4), таблицу без аудита и `is_active` (B-6), FK с именем колонки ≠ целевой сущности `kind_id → RefWidgetKind` (F-2), NOT NULL FK (F-4), `smallint/uuid/double/date` (F-3), nullable первую строку (F-6), таблицу без обязательных полей + VFK `widget_id` (F-7, F-2 VFK), дочернюю таблицу (F-5). Имён `Widget*` в эталоне нет (проверено grep по `src`).
 
 Записать в `tools/verify-clean-arch/fixture.sql`:
 
@@ -165,7 +227,7 @@ CREATE TABLE demo.widget_opt (
 );
 ```
 
-- [ ] **Step 2: Скрипт.** Записать в `tools/verify-clean-arch/verify.ps1` (Windows PowerShell 5.1):
+- [x] **Step 2: Скрипт.** Записать в `tools/verify-clean-arch/verify.ps1` (Windows PowerShell 5.1):
 
 ```powershell
 param(
@@ -286,7 +348,7 @@ exit $fail
 
 > Флаги `compilerOptions` скопированы из `new_frontend_boilerplate/tsconfig.app.json` эталона (в т.ч. `noUnusedLocals`/`noUnusedParameters` — сборка эталона `tsc -b && vite build` падает на любой ошибке). Если в эталоне `tsconfig.app.json` изменится — синхронизировать.
 
-- [ ] **Step 3: Прогнать на текущем состоянии (RED)**
+- [x] **Step 3: Прогнать на текущем состоянии (RED)**
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\Practice\sqlGenerator\tools\verify-clean-arch\verify.ps1"
@@ -294,7 +356,7 @@ powershell -ExecutionPolicy Bypass -File "D:\Practice\sqlGenerator\tools\verify-
 
 Expected (baseline, до исправлений): `SQL FAIL` минимум для `RefWidgetKindRepository.cs`; `BACKEND FAIL` с ошибками CS0266 (Reconstitute), CS0100 (`GetByTenant`), CS7036 (`Must`), CS0833 (дубль `DeletedAt`/`DeletedBy`); `FRONTEND FAIL` с TS2307 (`@constants/types`, `@api/Kind/…`, `@api/DemoWidget/…`), TS2339 (`priority`, `extUid`), TS2322 (`kindId`), TS6133 (`idMain`, `i18n`/`store`/`isAll` в `WidgetOpt…/valid.ts`), TS2345 (`row.note`). Сохранить вывод — это контрольная точка.
 
-- [ ] **Step 4: Коммит харнесса** (решение Q-15 ✅ A — харнесс живёт в репо; путь к эталону — параметр `-Ref`):
+- [x] **Step 4: Коммит харнесса** (решение Q-15 ✅ A — харнесс живёт в репо; путь к эталону — параметр `-Ref`):
 ```bash
 cd /d/Practice/sqlGenerator
 git add tools/verify-clean-arch/verify.ps1 tools/verify-clean-arch/fixture.sql
@@ -314,14 +376,14 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 **Files:** Modify `SQLFileGenerator.csproj:49`
 
-- [ ] **Step 1:** `<PackageReference Include="Scriban" Version="6.0.0" />` → `<PackageReference Include="Scriban" Version="7.5.3" />`.
-- [ ] **Step 2:** `dotnet build SQLFileGenerator.sln --nologo` → без ошибок и без NU190x по Scriban. Если API изменился (ошибки в `Generator.cs` вокруг `ScriptObject.Import`/`TemplateContext`/`Template.Parse`) — свериться с документацией Scriban 7 через context7 (`resolve-library-id scriban`) и исправить минимально; изменения API показать оператору.
-- [ ] **Step 3:** `dotnet test SqlGenerator.Tests/SqlGenerator.Tests.csproj --nologo` → PASS; `dotnet list SQLFileGenerator.csproj package --vulnerable` → Scriban отсутствует в списке.
-- [ ] **Step 4: Аудит влияния (Task E0)** — ожидание: `rc=0` для **обоих** пресетов (вывод не изменился). Любое отличие — классифицировать и показать оператору до продолжения (изменение поведения рендера между major-версиями).
-- [ ] **Step 5:** `verify.ps1` → те же ошибки, что в RED-baseline Task 1 Step 3 (обновление не должно ни чинить, ни ломать сген-код).
-- [ ] **Step 6: Коммит** — `SQLFileGenerator.csproj` (+ `Generator.cs`, если правился); `build(deps): Scriban 6.0.0 → 7.5.3, closes GHSA-5wr9-m6jw-xx44 et al. (Q-22)` + `Co-Authored-By`.
+- [x] **Step 1:** `<PackageReference Include="Scriban" Version="6.0.0" />` → `<PackageReference Include="Scriban" Version="7.5.3" />`.
+- [x] **Step 2:** `dotnet build SQLFileGenerator.sln --nologo` → без ошибок и без NU190x по Scriban. Если API изменился (ошибки в `Generator.cs` вокруг `ScriptObject.Import`/`TemplateContext`/`Template.Parse`) — свериться с документацией Scriban 7 через context7 (`resolve-library-id scriban`) и исправить минимально; изменения API показать оператору.
+- [x] **Step 3:** `dotnet test SqlGenerator.Tests/SqlGenerator.Tests.csproj --nologo` → PASS; `dotnet list SQLFileGenerator.csproj package --vulnerable` → Scriban отсутствует в списке.
+- [x] **Step 4: Аудит влияния (Task E0)** — ожидание: `rc=0` для **обоих** пресетов (вывод не изменился). Любое отличие — классифицировать и показать оператору до продолжения (изменение поведения рендера между major-версиями).
+- [x] **Step 5:** `verify.ps1` → те же ошибки, что в RED-baseline Task 1 Step 3 (обновление не должно ни чинить, ни ломать сген-код).
+- [x] **Step 6: Коммит** — `SQLFileGenerator.csproj` (+ `Generator.cs`, если правился); `build(deps): Scriban 6.0.0 → 7.5.3, closes GHSA-5wr9-m6jw-xx44 et al. (Q-22)` + `Co-Authored-By`.
 
-- [ ] **Step 7 (решение Q-22b ✅ B):** в `Generator.cs` (`new TemplateContext()`) превышение лимитов вывода/строк → исключение (`OnOutputLimit`/`OnStringLimit` = Throw; числовые лимиты 7.x не менять); тест в `SqlGenerator.Tests`: вывод > 1 МБ даёт ошибку, а не обрезку + генерация большой схемы без ошибок/обрезки; E0 повторно rc=0; отдельный коммит `fix(engine): Scriban 7 limits throw instead of silent truncation (Q-22b)`.
+- [x] **Step 7 (решение Q-22b ✅ B):** в `Generator.cs` (`new TemplateContext()`) превышение лимитов вывода/строк → исключение (`OnOutputLimit`/`OnStringLimit` = Throw; числовые лимиты 7.x не менять); тест в `SqlGenerator.Tests`: вывод > 1 МБ даёт ошибку, а не обрезку + генерация большой схемы без ошибок/обрезки; E0 повторно rc=0; отдельный коммит `fix(engine): Scriban 7 limits throw instead of silent truncation (Q-22b)`.
 
 > Конструкции Scriban, на которых держится план (словарь `{}` с индексной записью, `array.join ",\n"` с auto-indent, `string.split | array.last`, `continue`, иммутабельный `array.add`, объект-литерал), проверены probe'ом на 6.0.0; на 7.5.3 их подтверждают прогоны харнесса в последующих задачах. При расхождении — остановиться и показать оператору.
 
@@ -333,7 +395,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 Колонки soft-delete — служебные (как `is_deleted`): в Domain они уже рендерятся отдельно (`Domain/$table$.cs.sbn:67-87`), в UPDATE пишутся отдельным блоком (`Repositories/…:125-129`). Попадание в `dto_columns` даёт дубли и позволяет клиенту выставлять пометку удаления. Эталон их в DTO не держит (`CreateCompanyDto.cs`).
 
-- [ ] **Step 1: Заменить условие фильтра во всех 12 файлах**
+- [x] **Step 1: Заменить условие фильтра во всех 12 файлах**
 
 ```bash
 cd "/d/Practice/sqlGenerator/templates/clean-arch/\$table\$"
@@ -345,7 +407,7 @@ grep -rc 'col.name != "deleted_by"' . | grep -v ':0'
 
 Expected: 12 строк вида `./…sbn:1`.
 
-- [ ] **Step 2: Коммит**
+- [x] **Step 2: Коммит**
 
 ```bash
 cd /d/Practice/sqlGenerator
@@ -366,7 +428,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 Свойство уже защищено `!col.is_primary_key` (стр. 71), параметр — нет; парсер для `SERIAL PRIMARY KEY` отдаёт `is_nullable = true`.
 
-- [ ] **Step 1: Правка**
+- [x] **Step 1: Правка**
 
 old:
 ```
@@ -379,7 +441,7 @@ new:
         {{ col.csharp_type }}? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 ```
 
-- [ ] **Step 2: Коммит** — `git add "templates/clean-arch/\$table\$/Backend/Domain/\$table\$.cs.sbn"`, сообщение `fix(clean-arch): non-nullable PK parameter in Reconstitute (B-1)` + строка `Co-Authored-By` как в Task 2.
+- [x] **Step 2: Коммит** — `git add "templates/clean-arch/\$table\$/Backend/Domain/\$table\$.cs.sbn"`, сообщение `fix(clean-arch): non-nullable PK parameter in Reconstitute (B-1)` + строка `Co-Authored-By` как в Task 2.
 
 ---
 
@@ -390,7 +452,7 @@ new:
 - Modify: `Backend/Repositories/$table$Repository.cs.sbn:210, 265`
 - Modify: `Backend/DTOs/$table$Dto.cs.sbn:96`
 
-- [ ] **Step 1: Интерфейс репозитория** — old:
+- [x] **Step 1: Интерфейс репозитория** — old:
 ```
 {{~ for fk in foreign_keys ~}}
     Task<List<{{ entity_name }}ListDto>> GetBy
@@ -402,7 +464,7 @@ new:
     Task<List<{{ entity_name }}ListDto>> GetBy
 ```
 
-- [ ] **Step 2: Репозиторий, метод `GetBy*`** — old:
+- [x] **Step 2: Репозиторий, метод `GetBy*`** — old:
 ```
 {{~ for fk in foreign_keys ~}}
     public async Task<List<{{ entity_name }}ListDto>> GetBy
@@ -414,7 +476,7 @@ new:
     public async Task<List<{{ entity_name }}ListDto>> GetBy
 ```
 
-- [ ] **Step 3: Репозиторий, фильтры `GetList`** — old:
+- [x] **Step 3: Репозиторий, фильтры `GetList`** — old:
 ```
 {{~ for fk in foreign_keys ~}}
             .When(filter.
@@ -426,14 +488,14 @@ new:
             .When(filter.
 ```
 
-- [ ] **Step 4: `ListFilter` в DTO** — прочитать `Backend/DTOs/$table$Dto.cs.sbn:94-101`, сразу после строки `{{~ for fk in foreign_keys ~}}` (стр. 96) вставить строку:
+- [x] **Step 4: `ListFilter` в DTO** — прочитать `Backend/DTOs/$table$Dto.cs.sbn:94-101`, сразу после строки `{{~ for fk in foreign_keys ~}}` (стр. 96) вставить строку:
 ```
 {{~   if fk.column_name == "tenant_id"; continue; end ~}}
 ```
 
 > `continue` внутри `{{~ … ~}}` в цикле уже используется в пресете (`Domain/$table$.cs.sbn:67-70`) и проверен на Scriban 6.0 (probe 2026-11-02).
 
-- [ ] **Step 5: Коммит** — 3 файла, `fix(clean-arch): skip tenant_id in GetBy*/FK filters (B-2)` + `Co-Authored-By`.
+- [x] **Step 5: Коммит** — 3 файла, `fix(clean-arch): skip tenant_id in GetBy*/FK filters (B-2)` + `Co-Authored-By`.
 
 ---
 
@@ -443,7 +505,7 @@ new:
 
 API эталона: только `Must(string condition, string paramName, object value)` (`Template_v1.Infrastructure/Persistence/Helpers/WhereBuilder.cs:12`); константы передаются параметром (`DepartmentRepository.cs:135`). Семантика (какие записи скрывать) не меняется — это вопрос Q-6.
 
-- [ ] **Step 1: Заменить все 4 вхождения**
+- [x] **Step 1: Заменить все 4 вхождения**
 
 ```bash
 cd "/d/Practice/sqlGenerator/templates/clean-arch/\$table\$/Backend/Repositories"
@@ -453,7 +515,7 @@ grep -n '\.Must(' "\$table\$Repository.cs.sbn"
 
 Expected: 6 строк, у всех три аргумента (2× `TenantId`, 2× `IsDeletedFilter`, 2× `IsActiveFilter`).
 
-- [ ] **Step 2: Коммит** — `fix(clean-arch): use 3-arg WhereBuilder.Must (B-3)` + `Co-Authored-By`.
+- [x] **Step 2: Коммит** — `fix(clean-arch): use 3-arg WhereBuilder.Must (B-3)` + `Co-Authored-By`.
 
 ---
 
@@ -463,7 +525,7 @@ Expected: 6 строк, у всех три аргумента (2× `TenantId`, 2
 
 Подход: списки SET/SELECT собираются массивами в header и рендерятся `array.join ",\n"`. Проверено probe'ом на Scriban 6.0: многострочный вывод выражения автоматически получает отступ строки, на которой стоит `{{`, поэтому разделитель — `",\n"` без пробелов; `array.add` не мутирует исходный массив. Заодно уходит дубль `t.id AS Id` в List (B-24, частично).
 
-- [ ] **Step 1: Header** — вставить перед закрывающим `~}}` header'а (после блока `soft_delete_condition`, стр. 49 `end`):
+- [x] **Step 1: Header** — вставить перед закрывающим `~}}` header'а (после блока `soft_delete_condition`, стр. 49 `end`):
 
 ```
   # SQL-списки собираются массивами и склеиваются array.join (B-6: без висячих запятых)
@@ -511,7 +573,7 @@ Expected: 6 строк, у всех три аргумента (2× `TenantId`, 2
 
 > Display-имя FK по-прежнему `fk_x.name` — это B-5, решение Q-8; здесь только синтаксис.
 
-- [ ] **Step 2: UPDATE** — old (стр. 118-133):
+- [x] **Step 2: UPDATE** — old (стр. 118-133):
 ```
               SET
 {{~ for col in update_columns ~}}
@@ -539,7 +601,7 @@ new:
 ```
 (Анонимный объект параметров ниже не трогать: висячая запятая в C#-инициализаторе допустима.)
 
-- [ ] **Step 3: GetById** — old (стр. 165-185, от `$@"SELECT` до `FROM`):
+- [x] **Step 3: GetById** — old (стр. 165-185, от `$@"SELECT` до `FROM`):
 ```
             $@"SELECT
                 t.id AS Id,
@@ -562,14 +624,14 @@ new (весь этот диапазон):
               FROM {{ table_name }} t
 ```
 
-- [ ] **Step 4: GetList, SELECT** — диапазон стр. 228-246 (от `$@"SELECT` в `QueryAsync<…ListDto>` до `FROM {{ table_name }} t`, включая ветку `{{~ else ~}} t.id AS Id`) заменить на:
+- [x] **Step 4: GetList, SELECT** — диапазон стр. 228-246 (от `$@"SELECT` в `QueryAsync<…ListDto>` до `FROM {{ table_name }} t`, включая ветку `{{~ else ~}} t.id AS Id`) заменить на:
 ```
             $@"SELECT
                 {{ dto_select | array.join ",\n" }}
               FROM {{ table_name }} t
 ```
 
-- [ ] **Step 5: GetBy* (FK и VFK)** — в обоих методах (стр. 269-277 и 296-304) диапазон:
+- [x] **Step 5: GetBy* (FK и VFK)** — в обоих методах (стр. 269-277 и 296-304) диапазон:
 ```
             @"SELECT
                 t.id AS Id,
@@ -588,7 +650,7 @@ new (весь этот диапазон):
               FROM {{ table_name }} t
 ```
 
-- [ ] **Step 6: Прогон харнесса (backend-часть)**
+- [x] **Step 6: Прогон харнесса (backend-часть)**
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\Practice\sqlGenerator\tools\verify-clean-arch\verify.ps1"
@@ -598,13 +660,13 @@ Expected: строк `SQL FAIL` нет; `BACKEND OK`. (Frontend ещё FAIL — 
 
 Если `BACKEND FAIL` — читать ошибки, сверить с Task 2-6; новых классов ошибок быть не должно. Если появились — остановиться и показать оператору.
 
-- [ ] **Step 7: Коммит** — `fix(clean-arch): build SQL lists via array.join, no dangling commas (B-6)` + `Co-Authored-By`.
+- [x] **Step 7: Коммит** — `fix(clean-arch): build SQL lists via array.join, no dangling commas (B-6)` + `Co-Authored-By`.
 
 ---
 
 ### Task 7: Контрольная точка backend
 
-- [ ] **Step 1:** Показать оператору вывод Task 6 Step 6 и `git log --oneline master..` — подтвердить переход к frontend.
+- [x] **Step 1:** Показать оператору вывод Task 6 Step 6 и `git log --oneline master..` — подтвердить переход к frontend.
 
 ---
 
@@ -616,7 +678,7 @@ Expected: строк `SQL FAIL` нет; `BACKEND OK`. (Frontend ещё FAIL — 
 
 Имя lookup-хука = `EntityName` целевой таблицы: парсер строит его как `ToPascalCase` от имени без схемы (`Parser.cs:428-440`), шаблонный `to_pascal_case` режет по `.` и `_` одинаково, поэтому `references_table | string.split "." | array.last | to_pascal_case` даёт ровно `EntityName` (`demo.ref_widget_kind` → `RefWidgetKind`; probe 2026-11-02). Импорты дедуплицируются (две FK на одну таблицу).
 
-- [ ] **Step 1: Header обоих store** — вставить перед закрывающим `~}}`:
+- [x] **Step 1: Header обоих store** — вставить перед закрывающим `~}}`:
 
 ```
   # Сущность-цель lookup по FK/VFK (F-2): EntityName целевой таблицы, а не имя колонки
@@ -640,7 +702,7 @@ Expected: строк `SQL FAIL` нет; `BACKEND OK`. (Frontend ещё FAIL — 
   end
 ```
 
-- [ ] **Step 2: Импорты обоих store** — old:
+- [x] **Step 2: Импорты обоих store** — old:
 ```
 {{~ if has_fk || has_vfk ~}}
 import type { IRefOption } from '@constants/types';
@@ -664,7 +726,7 @@ import { get{{ target }}Lookup } from '@api/{{ target }}/useGet{{ target }}Looku
 {{~ end ~}}
 ```
 
-- [ ] **Step 3: Вызовы в `Promise.all` обоих store** — заменить:
+- [x] **Step 3: Вызовы в `Promise.all` обоих store** — заменить:
 ```
         get{{ col.name | remove_id_suffix | to_pascal_case }}Lookup(),
 ```
@@ -684,7 +746,7 @@ import { get{{ target }}Lookup } from '@api/{{ target }}/useGet{{ target }}Looku
 
 > Имена полей `xxxRefs` и деструктуризация `xxxResult` остаются от имени колонки — они локальны и уникальны.
 
-- [ ] **Step 4: Коммит** — `fix(clean-arch): resolve lookup imports by target entity, IRefOption path (F-1, F-2)` + `Co-Authored-By`.
+- [x] **Step 4: Коммит** — `fix(clean-arch): resolve lookup imports by target entity, IRefOption path (F-1, F-2)` + `Co-Authored-By`.
 
 ---
 
@@ -716,7 +778,7 @@ import { get{{ target }}Lookup } from '@api/{{ target }}/useGet{{ target }}Looku
   end
 ```
 
-- [ ] **Step 1: `Types/$table$Types.ts.sbn` — полная замена**
+- [x] **Step 1: `Types/$table$Types.ts.sbn` — полная замена**
 
 ```
 {{~
@@ -813,7 +875,7 @@ export interface I{{ entity_name }}LookupDto {
 
 (Неиспользуемая переменная `entity_camel` из старого header удалена — в теле не применялась.)
 
-- [ ] **Step 2: AddEdit `store.ts.sbn` — header.** Вставить сниппет **K** после блока `dto_columns`; затем заменить
+- [x] **Step 2: AddEdit `store.ts.sbn` — header.** Вставить сниппет **K** после блока `dto_columns`; затем заменить
 ```
     if col.csharp_type == "DateTime"; has_datetime = true; end
 ```
@@ -822,7 +884,7 @@ export interface I{{ entity_name }}LookupDto {
     if ts_kind[col.name] == "date"; has_datetime = true; end
 ```
 
-- [ ] **Step 3: AddEdit `store.ts.sbn` — объявления полей** (стр. 50-70). Заменить диапазон от `{{~ for col in dto_columns ~}}` после `id: number | null = null;` до соответствующего `{{~ end ~}}` на:
+- [x] **Step 3: AddEdit `store.ts.sbn` — объявления полей** (стр. 50-70). Заменить диапазон от `{{~ for col in dto_columns ~}}` после `id: number | null = null;` до соответствующего `{{~ end ~}}` на:
 ```
 {{~ for col in dto_columns ~}}
 {{~   is_fk_col = col.is_foreign_key
@@ -846,9 +908,9 @@ export interface I{{ entity_name }}LookupDto {
 {{~ end ~}}
 ```
 
-- [ ] **Step 4: AddEdit `store.ts.sbn` — `loadEntity`** (стр. 139): `{{~   if col.csharp_type == "DateTime" ~}}` → `{{~   if ts_kind[col.name] == "date" ~}}`.
+- [x] **Step 4: AddEdit `store.ts.sbn` — `loadEntity`** (стр. 139): `{{~   if col.csharp_type == "DateTime" ~}}` → `{{~   if ts_kind[col.name] == "date" ~}}`.
 
-- [ ] **Step 5: AddEdit `store.ts.sbn` — `buildDto`** (стр. 164-170) заменить на:
+- [x] **Step 5: AddEdit `store.ts.sbn` — `buildDto`** (стр. 164-170) заменить на:
 ```
 {{~ for col in dto_columns ~}}
 {{~   is_fk_col = col.is_foreign_key
@@ -866,7 +928,7 @@ export interface I{{ entity_name }}LookupDto {
 {{~ end ~}}
 ```
 
-- [ ] **Step 6: AddEdit `store.ts.sbn` — `clearStore`** (стр. 203-223) заменить цикл на:
+- [x] **Step 6: AddEdit `store.ts.sbn` — `clearStore`** (стр. 203-223) заменить цикл на:
 ```
 {{~ for col in dto_columns ~}}
 {{~   is_fk_col = col.is_foreign_key
@@ -888,7 +950,7 @@ export interface I{{ entity_name }}LookupDto {
 {{~ end ~}}
 ```
 
-- [ ] **Step 7: `base.tsx.sbn`.** Вставить сниппет **K** после `dto_columns`; в header заменить
+- [x] **Step 7: `base.tsx.sbn`.** Вставить сниппет **K** после `dto_columns`; в header заменить
 ```
     if col.csharp_type == "DateTime"; has_datetime = true; end
     if col.is_foreign_key; has_fk = true; end
@@ -915,7 +977,7 @@ export interface I{{ entity_name }}LookupDto {
 
 Проверка: `grep -n 'csharp_type ==' base.tsx.sbn store.ts.sbn` (в `$table$AddEditView`) — совпадения только внутри сниппета **K**.
 
-- [ ] **Step 8: Коммит** — `fix(clean-arch): full C#→TS type coverage, NOT NULL FK in buildDto (F-3, F-4)` + `Co-Authored-By`.
+- [x] **Step 8: Коммит** — `fix(clean-arch): full C#→TS type coverage, NOT NULL FK in buildDto (F-3, F-4)` + `Co-Authored-By`.
 
 ---
 
@@ -923,7 +985,7 @@ export interface I{{ entity_name }}LookupDto {
 
 **Files:** Modify `Frontend/$table$ListView/index.tsx.sbn:51, 140-144`
 
-- [ ] **Step 1: F-5** — old:
+- [x] **Step 1: F-5** — old:
 ```
 const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ editMode = 'popup', idMain }: Props) {
 ```
@@ -934,7 +996,7 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
 ```
 (`idMain?: number` в `interface Props` оставить — его передаёт `mtmTabs.tsx.sbn:92,97,126,131`.)
 
-- [ ] **Step 2: F-6** — old:
+- [x] **Step 2: F-6** — old:
 ```
 {{~ if first_display_col ~}}
         onDelete={(row) => store.deleteItem(row.id, row.{{ first_display_col.name | to_camel_case }})}
@@ -947,7 +1009,7 @@ new:
         onDelete={(row) => store.deleteItem(row.id, row.{{ first_display_col.name | to_camel_case }})}
 ```
 
-- [ ] **Step 3: Коммит** — `fix(clean-arch): ListView unused idMain, nullable delete label (F-5, F-6)` + `Co-Authored-By`.
+- [x] **Step 3: Коммит** — `fix(clean-arch): ListView unused idMain, nullable delete label (F-5, F-6)` + `Co-Authored-By`.
 
 ---
 
@@ -957,7 +1019,7 @@ new:
 
 Флаги импортов вычисляются по тем же условиям, что и рендер блоков; без проверок — валидатор-заглушка (параметры с `_` не нарушают `noUnusedParameters`).
 
-- [ ] **Step 1: Полная замена файла**
+- [x] **Step 1: Полная замена файла**
 
 ```
 {{~
@@ -1064,7 +1126,7 @@ export const validate = (fieldName: string, store: {{ entity_name }}FormStore): 
 
 Соответствие флагам: блок рендерится только для `!nullable && kind != bool`; FK → `checkId` (`needs_check_id`), остальные → `checkRequired` (`needs_check_required`) — условия совпадают с header.
 
-- [ ] **Step 2: Коммит** — `fix(clean-arch): valid.ts imports consistent with emitted checks (F-7)` + `Co-Authored-By`.
+- [x] **Step 2: Коммит** — `fix(clean-arch): valid.ts imports consistent with emitted checks (F-7)` + `Co-Authored-By`.
 
 ---
 
@@ -1090,10 +1152,10 @@ export const validate = (fieldName: string, store: {{ entity_name }}FormStore): 
   has_audit = audit_count == 4 && audit_tz_ok
 ```
 
-- [ ] **Step 1: Domain** — блок стр. 2-9 (`# Detect audit fields` … `end` цикла) заменить сниппетом **A**.
-- [ ] **Step 2: DTO, Repository, Types** — удалить строку `has_audit = false` и проверку `created_at` (`if col.name == "created_at"; has_audit = true; end` в DTO/Types; трёхстрочный `if col.name == "created_at" … has_audit = true … end` в Repository); сразу после соответствующего цикла `for col in columns … end` вставить сниппет **A**.
-- [ ] **Step 3:** `grep -rn 'has_audit = true' "templates/clean-arch"` → пусто; `grep -rln 'audit_count == 4' "templates/clean-arch"` → 4 файла.
-- [ ] **Step 4: Коммит** — `fix(clean-arch): single audit detector matching IAuditableEntity (B-18)` + `Co-Authored-By`.
+- [x] **Step 1: Domain** — блок стр. 2-9 (`# Detect audit fields` … `end` цикла) заменить сниппетом **A**.
+- [x] **Step 2: DTO, Repository, Types** — удалить строку `has_audit = false` и проверку `created_at` (`if col.name == "created_at"; has_audit = true; end` в DTO/Types; трёхстрочный `if col.name == "created_at" … has_audit = true … end` в Repository); сразу после соответствующего цикла `for col in columns … end` вставить сниппет **A**.
+- [x] **Step 3:** `grep -rn 'has_audit = true' "templates/clean-arch"` → пусто; `grep -rln 'audit_count == 4' "templates/clean-arch"` → 4 файла.
+- [x] **Step 4: Коммит** — `fix(clean-arch): single audit detector matching IAuditableEntity (B-18)` + `Co-Authored-By`.
 
 > Ограничение: таблица с частичным аудитом (напр. только `created_at`) теперь идёт как «без аудита» — колонка останется обычным свойством/колонкой INSERT. Это осознанно: эталон частичного аудита не имеет.
 
@@ -1103,14 +1165,14 @@ export const validate = (fieldName: string, store: {{ entity_name }}FormStore): 
 
 **Files:** Modify `Backend/Domain/$table$.cs.sbn:118,165,176,190,199`
 
-- [ ] **Step 1:**
+- [x] **Step 1:**
 ```bash
 cd "/d/Practice/sqlGenerator/templates/clean-arch/\$table\$/Backend/Domain"
 perl -i -pe 's| // TODO: Заменить на IDateTimeProvider\.UtcNow||' "\$table\$.cs.sbn"
 grep -c 'IDateTimeProvider' "\$table\$.cs.sbn"
 ```
 Expected: `0`.
-- [ ] **Step 2: Коммит** — `fix(clean-arch): drop TODO referencing nonexistent IDateTimeProvider (B-21)` + `Co-Authored-By`.
+- [x] **Step 2: Коммит** — `fix(clean-arch): drop TODO referencing nonexistent IDateTimeProvider (B-21)` + `Co-Authored-By`.
 
 ---
 
@@ -1118,7 +1180,7 @@ Expected: `0`.
 
 **Files:** Modify `Backend/Repositories/$table$Repository.cs.sbn` (header; `GetList` стр. 206; блок `lookup_display_col` стр. 317-325; `Lookup` стр. 339-354)
 
-- [ ] **Step 1: Header** — в конец header'а вставить:
+- [x] **Step 1: Header** — в конец header'а вставить:
 ```
   # Колонка отображения/поиска (B-17, B-25): name → title → первая NOT NULL строка не-FK
   display_col = null
@@ -1138,7 +1200,7 @@ Expected: `0`.
     end
   end
 ```
-- [ ] **Step 2: Поиск в `GetList`** — old:
+- [x] **Step 2: Поиск в `GetList`** — old:
 ```
             .When(filter.Search, "(t.name ILIKE '%' || @Search || '%')", "Search") // TODO: Настройте поля для поиска
 ```
@@ -1148,7 +1210,7 @@ new:
             .When(filter.Search, "t.{{ display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search")
 {{~ end ~}}
 ```
-- [ ] **Step 3: Lookup** — удалить блок
+- [x] **Step 3: Lookup** — удалить блок
 ```
 {{~
   # Lookup: find best display name column
@@ -1167,7 +1229,7 @@ perl -i -pe 's/\blookup_display_col\b/display_col/g' "\$table\$Repository.cs.sbn
 grep -n 'lookup_display_col\|display_col' "\$table\$Repository.cs.sbn"
 ```
 Expected: `lookup_display_col` не встречается; `display_col` — в header и в `GetList`/`Lookup`.
-- [ ] **Step 4: Коммит** — `fix(clean-arch): shared display/search column name→title→first required string (B-17, B-25)` + `Co-Authored-By`.
+- [x] **Step 4: Коммит** — `fix(clean-arch): shared display/search column name→title→first required string (B-17, B-25)` + `Co-Authored-By`.
 
 ---
 
@@ -1177,7 +1239,7 @@ Expected: `lookup_display_col` не встречается; `display_col` — в
 
 `dto_select` (Task 6) берёт `fk_x.name` только для FK из `dto_columns`; JOIN на `sys.tenant`, `created_by`, `updated_by` не используется. Условие `AND fk.tenant_id = t.tenant_id` (как `CompanyRepository.cs:178`) **не добавляется**: колонки целевой таблицы шаблону неизвестны (см. Q-8).
 
-- [ ] **Step 1: Header** — в конец header'а:
+- [x] **Step 1: Header** — в конец header'а:
 ```
   display_fk_names = []
   for col in dto_columns
@@ -1186,7 +1248,7 @@ Expected: `lookup_display_col` не встречается; `display_col` — в
     end
   end
 ```
-- [ ] **Step 2:** в обоих местах (`GetById`, `GetList`) old:
+- [x] **Step 2:** в обоих местах (`GetById`, `GetList`) old:
 ```
 {{~ for fk in foreign_keys ~}}
               LEFT JOIN
@@ -1197,7 +1259,7 @@ new:
 {{~   if !(display_fk_names | array.contains fk.column_name); continue; end ~}}
               LEFT JOIN
 ```
-- [ ] **Step 3: Коммит** — `fix(clean-arch): join only FKs that provide display names (B-19)` + `Co-Authored-By`.
+- [x] **Step 3: Коммит** — `fix(clean-arch): join only FKs that provide display names (B-19)` + `Co-Authored-By`.
 
 ---
 
@@ -1207,7 +1269,7 @@ new:
 
 Ключи — lowercase без разделителей (`SortBuilder.cs:14` делает `ToLowerInvariant`), как `EmployeeRepository.cs:13-21`.
 
-- [ ] **Step 1: Header** — в самый конец header'а (после сниппета **A** из Task 11a — нужен `has_audit`):
+- [x] **Step 1: Header** — в самый конец header'а (после сниппета **A** из Task 11a — нужен `has_audit`):
 ```
   # SortFields (B-24)
   sort_fields = ['["id"] = "t.id"']
@@ -1222,7 +1284,7 @@ new:
     sort_fields = sort_fields | array.add '["updatedat"] = "t.updated_at"'
   end
 ```
-- [ ] **Step 2:** old:
+- [x] **Step 2:** old:
 ```
     private static readonly Dictionary<string, string> SortFields = new()
     {
@@ -1238,7 +1300,7 @@ new:
         {{ sort_fields | array.join ",\n" }}
     };
 ```
-- [ ] **Step 3: Коммит** — `fix(clean-arch): SortFields one per line incl. id/isactive/audit (B-24)` + `Co-Authored-By`.
+- [x] **Step 3: Коммит** — `fix(clean-arch): SortFields one per line incl. id/isactive/audit (B-24)` + `Co-Authored-By`.
 
 ---
 
@@ -1248,7 +1310,7 @@ new:
 
 API эталона: `TabSectionProps { value; onChange; tabs: ReactNode; children; orientation?; dataCy? }`, `FormSplitLayoutProps { left; right?; dataCy? }` (`ui-kit/types.ts:348-361`), оба экспортируются из `@ui-kit` (`ui-kit/index.ts:83-84`).
 
-- [ ] **Step 1: `mtmTabs.tsx.sbn`** — ветку `{{~ if has_children || has_virtual_children ~}}` … до `{{~ else ~}}` (стр. 42-139) заменить на:
+- [x] **Step 1: `mtmTabs.tsx.sbn`** — ветку `{{~ if has_children || has_virtual_children ~}}` … до `{{~ else ~}}` (стр. 42-139) заменить на:
 ```
 {{~ if has_children || has_virtual_children ~}}
 import { useState } from 'react';
@@ -1304,7 +1366,7 @@ export default {{ entity_name }}MtmTabs;
 ```
 (Header стр. 1-41 и ветка `else` — без изменений.)
 
-- [ ] **Step 2: `popupForm.tsx.sbn` — полная замена**
+- [x] **Step 2: `popupForm.tsx.sbn` — полная замена**
 ```
 {{~
   entity_camel = entity_name | to_camel_case
@@ -1390,7 +1452,7 @@ const {{ entity_name }}PopupForm = observer(function {{ entity_name }}PopupForm(
 
 export default {{ entity_name }}PopupForm;
 ```
-- [ ] **Step 3: Коммит** — `fix(clean-arch): use ui-kit TabSection/FormSplitLayout (F-11, F-12)` + `Co-Authored-By`.
+- [x] **Step 3: Коммит** — `fix(clean-arch): use ui-kit TabSection/FormSplitLayout (F-11, F-12)` + `Co-Authored-By`.
 
 ---
 
@@ -1398,7 +1460,7 @@ export default {{ entity_name }}PopupForm;
 
 **Files:** Modify `Frontend/$table$AddEditView/index.tsx.sbn:35`, `Frontend/$table$ListView/index.tsx.sbn:101-127`
 
-- [ ] **Step 1: F-14** — old:
+- [x] **Step 1: F-14** — old:
 ```
         <MuiButton onClick={() => navigate(-1)} data-cy="{{ entity_camel }}-page-cancel-btn">
 ```
@@ -1408,7 +1470,7 @@ new:
 ```
 (Формат пути — как у Save в том же файле; сменится вместе с Q-2.)
 
-- [ ] **Step 2: F-20** — old:
+- [x] **Step 2: F-20** — old:
 ```
       <Box sx={{ '{{' }} mb: 2, display: 'flex', gap: 1, alignItems: 'center' {{ '}}' }}>
         <SearchBar
@@ -1436,7 +1498,7 @@ new:
 
       <DataTable<
 ```
-- [ ] **Step 3: Коммит** — `fix(clean-arch): explicit cancel path, SearchBar wrapper only with filters (F-14, F-20)` + `Co-Authored-By`.
+- [x] **Step 3: Коммит** — `fix(clean-arch): explicit cancel path, SearchBar wrapper only with filters (F-14, F-20)` + `Co-Authored-By`.
 
 ---
 
@@ -1450,7 +1512,7 @@ powershell -ExecutionPolicy Bypass -File "D:\Practice\sqlGenerator\tools\verify-
 
 Expected: `BACKEND OK`, `FRONTEND OK`, `TOTAL FAILURES: 0`, exit code 0.
 
-- [ ] **Step 2: Регрессия на реальных таблицах эталона.** Скопировать DDL `org.bank_account` и `task.task` из `D:\Practice\core_clean_arch_template\DB_Migration\Template_v1_migration_Core.sql` в `tools/verify-clean-arch/fixture_real.sql` (в репо — вторая регрессионная фикстура) и прогнать:
+- [x] **Step 2: Регрессия на реальных таблицах эталона.** Скопировать DDL `org.bank_account` и `task.task` из `D:\Practice\core_clean_arch_template\DB_Migration\Template_v1_migration_Core.sql` в `tools/verify-clean-arch/fixture_real.sql` (в репо — вторая регрессионная фикстура) и прогнать:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\Practice\sqlGenerator\tools\verify-clean-arch\verify.ps1" -Sql "D:\Practice\sqlGenerator\tools\verify-clean-arch\fixture_real.sql"
@@ -1504,7 +1566,7 @@ Expected: пустой diff по шаблонам `default` (меняться м
 - Create: `SqlGenerator.Tests/StringExtensionsTests.cs`
 - Modify: 10 шаблонов `templates/clean-arch/**` с `route_name` (Controller, AddEdit index/store, ListView index/store, 5× Api)
 
-- [ ] **Step 1: Падающий тест** — `SqlGenerator.Tests/StringExtensionsTests.cs`:
+- [x] **Step 1: Падающий тест** — `SqlGenerator.Tests/StringExtensionsTests.cs`:
 ```csharp
 using SQLFileGenerator;
 using Xunit;
@@ -1534,8 +1596,8 @@ public class StringExtensionsTests
         => Assert.Equal(expected, input.Pluralize());
 }
 ```
-- [ ] **Step 2:** `dotnet test SqlGenerator.Tests/SqlGenerator.Tests.csproj --nologo` → FAIL (CS1061: нет `ToKebabCase`/`Pluralize`).
-- [ ] **Step 3: Реализация** — в `StringExtensions` (`Generator.cs`) после `ToSnakeCase`:
+- [x] **Step 2:** `dotnet test SqlGenerator.Tests/SqlGenerator.Tests.csproj --nologo` → FAIL (CS1061: нет `ToKebabCase`/`Pluralize`).
+- [x] **Step 3: Реализация** — в `StringExtensions` (`Generator.cs`) после `ToSnakeCase`:
 ```csharp
         /// <summary>
         /// Преобразует строку в kebab-case с разбиением PascalCase/camelCase.
@@ -1590,15 +1652,15 @@ public class StringExtensionsTests
                 scriptObject.Import("to_kebab_case", new Func<string, string>(StringExtensions.ToKebabCase));
                 scriptObject.Import("pluralize", new Func<string, string>(StringExtensions.Pluralize));
 ```
-- [ ] **Step 4:** `dotnet test …` → PASS (все, включая существующие).
-- [ ] **Step 5: Права отвязать от маршрута (до решения Q-4 формат прав не меняется)** — в `Backend/Controllers/$table$Controller.cs.sbn` header добавить строку `perm_name = entity_name | to_snake_case` и заменить `RequirePermission("{{ route_name }}.` → `RequirePermission("{{ perm_name }}.` (6 мест):
+- [x] **Step 4:** `dotnet test …` → PASS (все, включая существующие).
+- [x] **Step 5: Права отвязать от маршрута (до решения Q-4 формат прав не меняется)** — в `Backend/Controllers/$table$Controller.cs.sbn` header добавить строку `perm_name = entity_name | to_snake_case` и заменить `RequirePermission("{{ route_name }}.` → `RequirePermission("{{ perm_name }}.` (6 мест):
 ```bash
 cd "/d/Practice/sqlGenerator/templates/clean-arch/\$table\$"
 perl -i -pe 's/^(  route_name = entity_name \| to_snake_case)$/$1\n  perm_name = entity_name | to_snake_case/; s/RequirePermission\("\{\{ route_name \}\}\./RequirePermission("{{ perm_name }}./' "Backend/Controllers/\$table\$Controller.cs.sbn"
 grep -c 'perm_name' "Backend/Controllers/\$table\$Controller.cs.sbn"
 ```
 Expected: `7`.
-- [ ] **Step 6: Маршруты** — во всех шаблонах пресета:
+- [x] **Step 6: Маршруты** — во всех шаблонах пресета:
 ```bash
 cd "/d/Practice/sqlGenerator/templates/clean-arch/\$table\$"
 grep -rl 'route_name' . | while read -r f; do
@@ -1607,9 +1669,9 @@ done
 grep -rn '{{ route_name }}s' . ; grep -rc 'to_kebab_case | pluralize' . | grep -v ':0' | wc -l
 ```
 Expected: первый grep пуст; второй — `10`.
-- [ ] **Step 7: Проверка** — харнесс Task 1 (`verify.ps1`) → `TOTAL FAILURES: 0`; в `out\Widget\Backend\Controllers\WidgetController.cs` — `[Route("api/widgets")]`, у `RefWidgetKind` — `api/ref-widget-kinds`; во фронте `'/api/ref-widget-kinds/lookup'`.
-- [ ] **Step 8: Аудит влияния** — Task E0 (ожидание: `default` `rc=0`, фильтры только добавлены).
-- [ ] **Step 9: Коммит** — `Generator.cs`, `SqlGenerator.Tests/StringExtensionsTests.cs`, `templates/clean-arch`; `feat(engine,clean-arch): to_kebab_case/pluralize filters, kebab-plural routes (Q-2)` + `Co-Authored-By`.
+- [x] **Step 7: Проверка** — харнесс Task 1 (`verify.ps1`) → `TOTAL FAILURES: 0`; в `out\Widget\Backend\Controllers\WidgetController.cs` — `[Route("api/widgets")]`, у `RefWidgetKind` — `api/ref-widget-kinds`; во фронте `'/api/ref-widget-kinds/lookup'`.
+- [x] **Step 8: Аудит влияния** — Task E0 (ожидание: `default` `rc=0`, фильтры только добавлены).
+- [x] **Step 9: Коммит** — `Generator.cs`, `SqlGenerator.Tests/StringExtensionsTests.cs`, `templates/clean-arch`; `feat(engine,clean-arch): to_kebab_case/pluralize filters, kebab-plural routes (Q-2)` + `Co-Authored-By`.
 
 ---
 
@@ -1619,7 +1681,7 @@ Expected: первый grep пуст; второй — `10`.
 
 **Files:** Modify `Backend/Controllers/$table$Controller.cs.sbn` (header)
 
-- [ ] **Step 1:** old:
+- [x] **Step 1:** old:
 ```
   perm_name = entity_name | to_snake_case
 ```
@@ -1627,7 +1689,7 @@ new:
 ```
   perm_name = route_name
 ```
-- [ ] **Step 1b: Заглушка `RequireModule` (решение Q-4b, ✅ 2026-11-02, вариант A — fail-closed, только текст TODO)** — old:
+- [x] **Step 1b: Заглушка `RequireModule` (решение Q-4b, ✅ 2026-11-02, вариант A — fail-closed, только текст TODO)** — old:
 ```
 [RequireModule("TODO_module_code")] // TODO: Укажите код модуля
 ```
@@ -1635,8 +1697,8 @@ new:
 ```
 [RequireModule("TODO_module_code")] // TODO: код модуля из sys.module (в эталоне: organization, documents, audit, admin); без замены — 403 MODULE_NOT_LICENSED для всех, кроме ADMIN
 ```
-- [ ] **Step 2: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\RefWidgetKind\Backend\Controllers\RefWidgetKindController.cs` — `RequirePermission("ref-widget-kinds.read")` и т.д. (6 мест).
-- [ ] **Step 3: Коммит** — `feat(clean-arch): permission codes follow kebab-plural route (Q-4)` + `Co-Authored-By`.
+- [x] **Step 2: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\RefWidgetKind\Backend\Controllers\RefWidgetKindController.cs` — `RequirePermission("ref-widget-kinds.read")` и т.д. (6 мест).
+- [x] **Step 3: Коммит** — `feat(clean-arch): permission codes follow kebab-plural route (Q-4)` + `Co-Authored-By`.
 
 > Сид `auth.permission` для новых кодов генератор не создаёт — вопрос Q-11; до его решения права добавляются вручную при transplant.
 
@@ -1650,7 +1712,7 @@ new:
 - Modify: `Generator.cs:31-36`
 - Modify: `SqlGenerator.Tests/StringExtensionsTests.cs` (создан в Task 15; если Task 15 ещё не выполнен — создать файл с шапкой из Task 15 Step 1)
 
-- [ ] **Step 1: Падающие тесты** — добавить в класс `StringExtensionsTests`:
+- [x] **Step 1: Падающие тесты** — добавить в класс `StringExtensionsTests`:
 ```csharp
     [Theory]
     [InlineData("doc_template", "DocTemplate")]
@@ -1668,8 +1730,8 @@ new:
     public void ToCamelCase_PreservesMixedCase(string input, string expected)
         => Assert.Equal(expected, input.ToCamelCase());
 ```
-- [ ] **Step 2:** `dotnet test SqlGenerator.Tests/SqlGenerator.Tests.csproj --nologo` → FAIL на `DocTemplate`/`DocTemplateType` (сейчас `Doctemplate`/`doctemplatetype`).
-- [ ] **Step 3: Реализация** — в `ToPascalCase` old:
+- [x] **Step 2:** `dotnet test SqlGenerator.Tests/SqlGenerator.Tests.csproj --nologo` → FAIL на `DocTemplate`/`DocTemplateType` (сейчас `Doctemplate`/`doctemplatetype`).
+- [x] **Step 3: Реализация** — в `ToPascalCase` old:
 ```csharp
                     // Первую букву делаем заглавной, остальное – в нижнем регистре
                     sb.Append(char.ToUpper(word[0]));
@@ -1690,11 +1752,11 @@ new:
                     }
 ```
 (`System.Linq` уже подключён, `Generator.cs:6`.)
-- [ ] **Step 4:** `dotnet test …` → PASS.
-- [ ] **Step 5: Проверка clean-arch** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\RefWidgetKind\Frontend\RefWidgetKindListView\index.tsx` — `label:refWidgetKind.title`, `dataCy="refWidgetKind-list"`.
-- [ ] **Step 6: Аудит влияния (Task E0)** — ожидаемо `default rc≠0`: отличия только в местах `entity_name | to_camel_case` для многословных сущностей фикстуры (`RefWidgetKind`, `WidgetNote`, `WidgetOpt`): `refwidgetkind` → `refWidgetKind`. Любое иное отличие — регрессия → остановиться.
-- [ ] **Step 7: 🛑 STOP — версия `default`.** Спросить оператора: «Вывод `default` изменился (camelCase многословных сущностей). Зафиксировать как `default-v4.0` (breaking, рекомендую — меняются i18n-ключи/пропы) или `default-v3.1`?». После ответа — `templates/default/preset.json` + отдельный коммит; тег — после merge, пуш — по явной команде.
-- [ ] **Step 8: Коммит** — `Generator.cs`, `SqlGenerator.Tests/StringExtensionsTests.cs`; `fix(engine)!: ToPascalCase preserves mixed-case words (Q-3, F-9)` + `Co-Authored-By`.
+- [x] **Step 4:** `dotnet test …` → PASS.
+- [x] **Step 5: Проверка clean-arch** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\RefWidgetKind\Frontend\RefWidgetKindListView\index.tsx` — `label:refWidgetKind.title`, `dataCy="refWidgetKind-list"`.
+- [x] **Step 6: Аудит влияния (Task E0)** — ожидаемо `default rc≠0`: отличия только в местах `entity_name | to_camel_case` для многословных сущностей фикстуры (`RefWidgetKind`, `WidgetNote`, `WidgetOpt`): `refwidgetkind` → `refWidgetKind`. Любое иное отличие — регрессия → остановиться.
+- [x] **Step 7: 🛑 STOP — версия `default`.** Спросить оператора: «Вывод `default` изменился (camelCase многословных сущностей). Зафиксировать как `default-v4.0` (breaking, рекомендую — меняются i18n-ключи/пропы) или `default-v3.1`?». После ответа — `templates/default/preset.json` + отдельный коммит; тег — после merge, пуш — по явной команде.
+- [x] **Step 8: Коммит** — `Generator.cs`, `SqlGenerator.Tests/StringExtensionsTests.cs`; `fix(engine)!: ToPascalCase preserves mixed-case words (Q-3, F-9)` + `Co-Authored-By`.
 
 ---
 
@@ -1708,7 +1770,7 @@ new:
 - Modify: `Backend/Repositories/$table$Repository.cs.sbn` (метод после `Update`)
 - Modify: `tools/verify-clean-arch/fixture.sql` (таблица только с `is_deleted`)
 
-- [ ] **Step 1: Фикстура** — дописать в `fixture.sql`:
+- [x] **Step 1: Фикстура** — дописать в `fixture.sql`:
 ```sql
 CREATE TABLE demo.widget_log (
     id          SERIAL PRIMARY KEY,
@@ -1719,7 +1781,7 @@ CREATE TABLE demo.widget_log (
     deleted_by  INT          REFERENCES org.employee(id)
 );
 ```
-- [ ] **Step 2: Сервис** — в `Delete` old:
+- [x] **Step 2: Сервис** — в `Delete` old:
 ```
             var entity = await _repo.GetEntityById(id, tenantId, _uow)
                 ?? throw new EntityNotFoundException("{{ entity_name }}", id);
@@ -1749,7 +1811,7 @@ new:
             await _repo.Delete(id, tenantId, _uow);
 {{~ end ~}}
 ```
-- [ ] **Step 3: Интерфейс репозитория** — в начало файла вставить header:
+- [x] **Step 3: Интерфейс репозитория** — в начало файла вставить header:
 ```
 {{~
   has_is_active = false
@@ -1766,7 +1828,7 @@ new:
     Task Delete(int id, int tenantId, IUnitOfWork uow);
 {{~ end ~}}
 ```
-- [ ] **Step 4: Репозиторий** — после закрывающей `}` метода `Update` (перед блоком `// DTO query operations`):
+- [x] **Step 4: Репозиторий** — после закрывающей `}` метода `Update` (перед блоком `// DTO query operations`):
 ```
 {{~ if !has_is_active && !has_is_deleted ~}}
 
@@ -1779,8 +1841,8 @@ new:
     }
 {{~ end ~}}
 ```
-- [ ] **Step 5: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. В `out`: `WidgetService.Delete` → `entity.Deactivate(currentUserId)`; `WidgetLogService.Delete` → `entity.Delete(currentUserId)`; `RefWidgetKindService.Delete` → `_repo.Delete(id, tenantId, _uow)` + `DELETE FROM demo.ref_widget_kind` в репозитории.
-- [ ] **Step 6: Коммит** — `fix(clean-arch): delete mechanism by columns, is_active first, hard delete fallback (Q-6a, B-12)` + `Co-Authored-By`.
+- [x] **Step 5: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. В `out`: `WidgetService.Delete` → `entity.Deactivate(currentUserId)`; `WidgetLogService.Delete` → `entity.Delete(currentUserId)`; `RefWidgetKindService.Delete` → `_repo.Delete(id, tenantId, _uow)` + `DELETE FROM demo.ref_widget_kind` в репозитории.
+- [x] **Step 6: Коммит** — `fix(clean-arch): delete mechanism by columns, is_active first, hard delete fallback (Q-6a, B-12)` + `Co-Authored-By`.
 
 ---
 
@@ -1790,7 +1852,7 @@ new:
 
 **Files:** Modify `Backend/Repositories/$table$Repository.cs.sbn` (header `soft_delete_condition`; `GetList`; `Lookup`)
 
-- [ ] **Step 1: Header** — old:
+- [x] **Step 1: Header** — old:
 ```
   if has_is_deleted
     soft_delete_condition = "NOT t.is_deleted"
@@ -1809,7 +1871,7 @@ new:
     soft_delete_condition = null
   end
 ```
-- [ ] **Step 2: `GetList`** — old:
+- [x] **Step 2: `GetList`** — old:
 ```
 {{~ if has_is_deleted ~}}
             .Must("t.is_deleted = @IsDeletedFilter", "IsDeletedFilter", false)
@@ -1835,7 +1897,7 @@ new:
             .When(filter.IsActive, "t.is_active = @FilterIsActive", "FilterIsActive")
 {{~ end ~}}
 ```
-- [ ] **Step 3: `Lookup`** — оставшееся (второе) вхождение блока `{{~ if has_is_deleted ~}} … {{~ else if has_is_active ~}} … {{~ end ~}}` заменить на:
+- [x] **Step 3: `Lookup`** — оставшееся (второе) вхождение блока `{{~ if has_is_deleted ~}} … {{~ else if has_is_active ~}} … {{~ end ~}}` заменить на:
 ```
 {{~ if has_is_deleted ~}}
             .Must("t.is_deleted = @IsDeletedFilter", "IsDeletedFilter", false)
@@ -1844,8 +1906,8 @@ new:
             .Must("t.is_active = @IsActiveFilter", "IsActiveFilter", true)
 {{~ end ~}}
 ```
-- [ ] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. В `out\Widget\…\WidgetRepository.cs`: `GetList` — `IsDeletedFilter` + `When(filter.IsActive…)`, без `IsActiveFilter`; `Lookup` — оба `Must`; `GetBy*` — `AND NOT t.is_deleted`.
-- [ ] **Step 5: Коммит** — `fix(clean-arch): list shows inactive with IsActive filter, lookup active only (Q-6b, B-11)` + `Co-Authored-By`.
+- [x] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. В `out\Widget\…\WidgetRepository.cs`: `GetList` — `IsDeletedFilter` + `When(filter.IsActive…)`, без `IsActiveFilter`; `Lookup` — оба `Must`; `GetBy*` — `AND NOT t.is_deleted`.
+- [x] **Step 5: Коммит** — `fix(clean-arch): list shows inactive with IsActive filter, lookup active only (Q-6b, B-11)` + `Co-Authored-By`.
 
 ---
 
@@ -1855,25 +1917,25 @@ new:
 
 **Files:** Modify `Backend/DTOs/$table$Dto.cs.sbn`, `Backend/Services/$table$Service.cs.sbn`, `Frontend/Types/$table$Types.ts.sbn`, `Frontend/$table$AddEditView/{store.ts,base.tsx}.sbn`, `Frontend/$table$ListView/index.tsx.sbn`
 
-- [ ] **Step 1: Update DTO** — в `public class Update{{ entity_name }}Dto` после цикла `{{~ end ~}}` (перед `}`):
+- [x] **Step 1: Update DTO** — в `public class Update{{ entity_name }}Dto` после цикла `{{~ end ~}}` (перед `}`):
 ```
 {{~ if has_is_active ~}}
     public bool IsActive { get; set; } = true;
 {{~ end ~}}
 ```
-- [ ] **Step 2: Сервис `Update`** — после вызова `entity.Update(... updatedBy: currentUserId);`:
+- [x] **Step 2: Сервис `Update`** — после вызова `entity.Update(... updatedBy: currentUserId);`:
 ```
 {{~ if has_is_active ~}}
             if (dto.IsActive) entity.Activate(currentUserId); else entity.Deactivate(currentUserId);
 {{~ end ~}}
 ```
-- [ ] **Step 3: TS-типы** — в `I{{ entity_name }}DetailDto` и `I{{ entity_name }}SaveDto` перед закрывающей `}` каждого:
+- [x] **Step 3: TS-типы** — в `I{{ entity_name }}DetailDto` и `I{{ entity_name }}SaveDto` перед закрывающей `}` каждого:
 ```
 {{~ if has_is_active ~}}
   isActive: boolean;
 {{~ end ~}}
 ```
-- [ ] **Step 4: AddEdit store** — в header после блока `dto_columns`:
+- [x] **Step 4: AddEdit store** — в header после блока `dto_columns`:
 ```
   has_is_active = false
   for col in columns
@@ -1904,7 +1966,7 @@ new:
     this.isActive = true;
 {{~ end ~}}
 ```
-- [ ] **Step 5: `base.tsx`** — в header сразу после цикла, вычисляющего `has_datetime/has_fk/has_bool` (его закрывающий `end`), вставить:
+- [x] **Step 5: `base.tsx`** — в header сразу после цикла, вычисляющего `has_datetime/has_fk/has_bool` (его закрывающий `end`), вставить:
 ```
   has_is_active = false
   for col in columns
@@ -1928,7 +1990,7 @@ new:
       )}
 {{~ end ~}}
 ```
-- [ ] **Step 6: ListView `index.tsx`** — импорт old:
+- [x] **Step 6: ListView `index.tsx`** — импорт old:
 ```
 import { Box, DataTable{{~ if has_fk || has_vfk ~}}, SelectField{{~ end ~}}, ListPageHeader, SearchBar } from '@ui-kit';
 ```
@@ -1954,8 +2016,8 @@ import { Box{{~ if has_is_active ~}}, Chip{{~ end ~}}, DataTable{{~ if has_fk ||
 {{~ end ~}}
 ```
 (`Chip` экспортируется из `@ui-kit`, `ui-kit/index.ts:102`.)
-- [ ] **Step 7: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; у `Widget` (есть `is_active`) — `IsActive` в `UpdateWidgetDto`, `entity.Activate/Deactivate` в `Update`, `isActive` в TS Detail/Save DTO, `SwitchField name="isActive"` под `store.id &&`, колонка `Chip`; у `RefWidgetKind` (нет `is_active`) — ничего из этого.
-- [ ] **Step 8: Коммит** — `feat(clean-arch): editable isActive (edit-only switch), list chip (Q-6c, F-16)` + `Co-Authored-By`.
+- [x] **Step 7: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; у `Widget` (есть `is_active`) — `IsActive` в `UpdateWidgetDto`, `entity.Activate/Deactivate` в `Update`, `isActive` в TS Detail/Save DTO, `SwitchField name="isActive"` под `store.id &&`, колонка `Chip`; у `RefWidgetKind` (нет `is_active`) — ничего из этого.
+- [x] **Step 8: Коммит** — `feat(clean-arch): editable isActive (edit-only switch), list chip (Q-6c, F-16)` + `Co-Authored-By`.
 
 ---
 
@@ -1968,7 +2030,7 @@ import { Box{{~ if has_is_active ~}}, Chip{{~ end ~}}, DataTable{{~ if has_fk ||
 - Create: `SqlGenerator.Tests/ParserSqlTypeTests.cs`
 - Modify: `templates/clean-arch/$table$/Backend/Domain/$table$.cs.sbn`, `Backend/DTOs/$table$Dto.cs.sbn`, `Backend/Repositories/$table$Repository.cs.sbn`
 
-- [ ] **Step 1: Падающий тест** — `SqlGenerator.Tests/ParserSqlTypeTests.cs`:
+- [x] **Step 1: Падающий тест** — `SqlGenerator.Tests/ParserSqlTypeTests.cs`:
 ```csharp
 using SQLFileGenerator;
 using Xunit;
@@ -1997,8 +2059,8 @@ CREATE TABLE demo.t (
     }
 }
 ```
-- [ ] **Step 2:** `dotnet test SqlGenerator.Tests/SqlGenerator.Tests.csproj --nologo` → FAIL (CS1061: нет `SqlType`).
-- [ ] **Step 3: Модель** — в `ColumnSchema` (`Structures.cs`) после `CSharpType`:
+- [x] **Step 2:** `dotnet test SqlGenerator.Tests/SqlGenerator.Tests.csproj --nologo` → FAIL (CS1061: нет `SqlType`).
+- [x] **Step 3: Модель** — в `ColumnSchema` (`Structures.cs`) после `CSharpType`:
 ```csharp
         /// <summary>
         /// Исходный тип PostgreSQL (base-тип в нижнем регистре, без параметров: varchar(255) → varchar).
@@ -2006,12 +2068,12 @@ CREATE TABLE demo.t (
         /// </summary>
         public string? SqlType { get; set; }
 ```
-- [ ] **Step 4: Парсер** — в `Parser.cs` перед `var column = new ColumnSchema` (стр. ~296):
+- [x] **Step 4: Парсер** — в `Parser.cs` перед `var column = new ColumnSchema` (стр. ~296):
 ```csharp
             var sqlType = (dataType.Contains('(') ? dataType[..dataType.IndexOf('(')] : dataType).Trim().ToLowerInvariant();
 ```
 и в инициализатор `ColumnSchema` добавить `SqlType = sqlType,`.
-- [ ] **Step 5: Данные шаблона** — в `CreateColumnData` (`Generator.cs`) добавить в оба набора ключей:
+- [x] **Step 5: Данные шаблона** — в `CreateColumnData` (`Generator.cs`) добавить в оба набора ключей:
 ```csharp
                 ["SqlType"] = column.SqlType ?? "",
 ```
@@ -2020,8 +2082,8 @@ CREATE TABLE demo.t (
                 ["sql_type"] = column.SqlType ?? "",
 ```
 (в snake_case-блок, рядом с `["csharp_type"]`).
-- [ ] **Step 6:** `dotnet test …` → PASS.
-- [ ] **Step 7: Шаблоны — словарь `cs_types`.** В header `Domain/$table$.cs.sbn`, `DTOs/$table$Dto.cs.sbn`, `Repositories/$table$Repository.cs.sbn` вставить:
+- [x] **Step 6:** `dotnet test …` → PASS.
+- [x] **Step 7: Шаблоны — словарь `cs_types`.** В header `Domain/$table$.cs.sbn`, `DTOs/$table$Dto.cs.sbn`, `Repositories/$table$Repository.cs.sbn` вставить:
 ```
   # C#-тип с учётом sql_type (Q-7): date → DateOnly
   cs_types = {}
@@ -2040,7 +2102,7 @@ perl -i -pe 's/\{\{ col\.csharp_type \}\}/{{ cs_types[col.name] }}/g' "Domain/\$
 grep -n '{{ col.csharp_type }}' "Domain/\$table\$.cs.sbn" "DTOs/\$table\$Dto.cs.sbn"
 ```
 Expected: пусто (условия вида `col.csharp_type != "string"` в `{{~ if … ~}}` не трогаются — они про строки).
-- [ ] **Step 8: Репозиторий — `Reconstitute` из `dynamic`.** Dapper в `dynamic`-строке может вернуть `date` как `DateTime` (зависит от Npgsql; эталон на Npgsql 10.0.2 передаёт `row.HireDate` напрямую — `EmployeeRepository.cs:76`, **в рантайме не проверено**). Конверсия, корректная в обоих случаях: в `GetEntityById` old:
+- [x] **Step 8: Репозиторий — `Reconstitute` из `dynamic`.** Dapper в `dynamic`-строке может вернуть `date` как `DateTime` (зависит от Npgsql; эталон на Npgsql 10.0.2 передаёт `row.HireDate` напрямую — `EmployeeRepository.cs:76`, **в рантайме не проверено**). Конверсия, корректная в обоих случаях: в `GetEntityById` old:
 ```
 {{~ for col in columns ~}}
             {{ col.name | to_camel_case }}: row.{{ col.name | to_pascal_case }}{{~ if !for.last ~}},{{~ end ~}}
@@ -2059,9 +2121,9 @@ new:
 {{~ end ~}});
 ```
 (Typed-запросы `QueryAsync<…Dto>` и параметры INSERT/UPDATE обслуживает глобальный `DateOnlyTypeHandler` эталона.)
-- [ ] **Step 9: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\Widget\Backend\Domain\Widget.cs` — `public DateOnly? ValidFrom`, в `WidgetDto.cs` — `DateOnly? ValidFrom` во всех DTO; в репозитории — конверсия в `Reconstitute`.
-- [ ] **Step 10: Аудит влияния (Task E0)** — ожидание: `default rc=0` (добавлен только ключ данных).
-- [ ] **Step 11: Коммит** — `Structures.cs`, `Parser.cs`, `Generator.cs`, `SqlGenerator.Tests/ParserSqlTypeTests.cs`, `templates/clean-arch`; `feat(engine,clean-arch): expose sql_type; date→DateOnly in clean-arch (Q-7, B-14)` + `Co-Authored-By`.
+- [x] **Step 9: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\Widget\Backend\Domain\Widget.cs` — `public DateOnly? ValidFrom`, в `WidgetDto.cs` — `DateOnly? ValidFrom` во всех DTO; в репозитории — конверсия в `Reconstitute`.
+- [x] **Step 10: Аудит влияния (Task E0)** — ожидание: `default rc=0` (добавлен только ключ данных).
+- [x] **Step 11: Коммит** — `Structures.cs`, `Parser.cs`, `Generator.cs`, `SqlGenerator.Tests/ParserSqlTypeTests.cs`, `templates/clean-arch`; `feat(engine,clean-arch): expose sql_type; date→DateOnly in clean-arch (Q-7, B-14)` + `Co-Authored-By`.
 
 > Ограничение: схемы из LLM/MCP-пути без `SqlType` → `sql_type = ""` → остаётся `DateTime` (как сейчас).
 
@@ -2073,7 +2135,7 @@ new:
 
 **Files:** Modify `Frontend/Types/$table$Types.ts.sbn`, `Frontend/$table$AddEditView/{store.ts,base.tsx,valid.ts}.sbn`; `tools/verify-clean-arch/fixture.sql`
 
-- [ ] **Step 1: Фикстура** — дописать:
+- [x] **Step 1: Фикстура** — дописать:
 ```sql
 CREATE TABLE demo.widget_event (
     id          SERIAL PRIMARY KEY,
@@ -2083,7 +2145,7 @@ CREATE TABLE demo.widget_event (
     ends_at     TIMESTAMP
 );
 ```
-- [ ] **Step 2: Сниппет K (4 файла: Types, AddEdit store, base, valid)** — ветку
+- [x] **Step 2: Сниппет K (4 файла: Types, AddEdit store, base, valid)** — ветку
 ```
     else if cs_type == "DateTime" || cs_type == "DateTimeOffset"
       ts_kind[col.name] = "date"
@@ -2098,8 +2160,8 @@ CREATE TABLE demo.widget_event (
       end
 ```
 и обновить комментарий сниппета: `# TS-вид колонки (F-3, Q-7b): number | bool | date | datetime | string (fallback)`.
-- [ ] **Step 3: Types** — в `I…SaveDto` ветку `{{~   else if kind == "date" ~}}` заменить на `{{~   else if kind == "date" || kind == "datetime" ~}}` (тип `string | null`). List/Detail — без изменений (`datetime` попадает в `string`-ветку).
-- [ ] **Step 4: AddEdit store** — в header после вычисления `has_datetime` добавить:
+- [x] **Step 3: Types** — в `I…SaveDto` ветку `{{~   else if kind == "date" ~}}` заменить на `{{~   else if kind == "date" || kind == "datetime" ~}}` (тип `string | null`). List/Detail — без изменений (`datetime` попадает в `string`-ветку).
+- [x] **Step 4: AddEdit store** — в header после вычисления `has_datetime` добавить:
 ```
   has_ts = false
   for col in dto_columns
@@ -2137,7 +2199,7 @@ CREATE TABLE demo.widget_event (
   };
 {{~ end ~}}
 ```
-- [ ] **Step 5: `base.tsx`** — в header после `has_datetime`:
+- [x] **Step 5: `base.tsx`** — в header после `has_datetime`:
 ```
   has_ts = false
   for col in dto_columns
@@ -2178,7 +2240,7 @@ CREATE TABLE demo.widget_event (
         />
       </Grid>
 ```
-- [ ] **Step 6: `valid.ts`** — перед веткой `{{~   else if kind == "date" ~}}` вставить:
+- [x] **Step 6: `valid.ts`** — перед веткой `{{~   else if kind == "date" ~}}` вставить:
 ```
 {{~   else if kind == "datetime" ~}}
 
@@ -2192,8 +2254,8 @@ CREATE TABLE demo.widget_event (
   }
 ```
 (`needs_check_required` уже учитывает `datetime`: условие header — `!nullable && kind != bool && !fk`.)
-- [ ] **Step 7: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\WidgetEvent\Frontend\WidgetEventAddEditView\`: `base.tsx` — пары `DateField`/`TimeField` для `startsAt`, `endsAt`; `store.ts` — `handleDateTimeChange`, `startsAt: this.startsAt?.toISOString() ?? null`; `valid.ts` — проверка `startsAt` (NOT NULL), без проверки `endsAt`. У `Widget.validFrom` (`date`) — по-прежнему `DateField` + `format('YYYY-MM-DD')`.
-- [ ] **Step 8: Коммит** — `feat(clean-arch): date+time editing for timestamp columns (Q-7b, F-19)` + `Co-Authored-By`.
+- [x] **Step 7: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out\WidgetEvent\Frontend\WidgetEventAddEditView\`: `base.tsx` — пары `DateField`/`TimeField` для `startsAt`, `endsAt`; `store.ts` — `handleDateTimeChange`, `startsAt: this.startsAt?.toISOString() ?? null`; `valid.ts` — проверка `startsAt` (NOT NULL), без проверки `endsAt`. У `Widget.validFrom` (`date`) — по-прежнему `DateField` + `format('YYYY-MM-DD')`.
+- [x] **Step 8: Коммит** — `feat(clean-arch): date+time editing for timestamp columns (Q-7b, F-19)` + `Co-Authored-By`.
 
 ---
 
@@ -2214,11 +2276,11 @@ CREATE TABLE demo.widget_event (
 - Modify: `Backend/Repositories/$table$Repository.cs.sbn` (header; `dto_select`; JOIN-циклы FK и VFK)
 - Modify: `tools/verify-clean-arch/fixture.sql`
 
-- [ ] **Step 1: Движок** — в `CreateTableData` и `CreateVirtualTableData` добавить в словарь:
+- [x] **Step 1: Движок** — в `CreateTableData` и `CreateVirtualTableData` добавить в словарь:
 ```csharp
                 ["columns"] = table.Columns.Select(c => CreateColumnData(c)).ToArray(),
 ```
-- [ ] **Step 2: Фикстура** — дописать **перед** `CREATE TABLE demo.widget` (FK ссылаются вперёд — парсеру порядок не важен, но так читабельнее):
+- [x] **Step 2: Фикстура** — дописать **перед** `CREATE TABLE demo.widget` (FK ссылаются вперёд — парсеру порядок не важен, но так читабельнее):
 ```sql
 CREATE TABLE demo.ref_widget_color (
     id          SERIAL PRIMARY KEY,
@@ -2237,7 +2299,7 @@ CREATE TABLE demo.widget_owner (
 );
 ```
 в `demo.widget` добавить колонку `color_id INT REFERENCES demo.ref_widget_color(id),`; в `demo.widget_event` — `owner_id INT REFERENCES demo.widget_owner(id),`.
-- [ ] **Step 3: Header репозитория** — удалить блок `display_fk_names` из Task 11d и вставить (до сниппета `dto_select` из Task 6):
+- [x] **Step 3: Header репозитория** — удалить блок `display_fk_names` из Task 11d и вставить (до сниппета `dto_select` из Task 6):
 ```
   # Display-имя FK/VFK (Q-8): по колонкам целевой таблицы
   display_targets = []
@@ -2295,7 +2357,7 @@ CREATE TABLE demo.widget_owner (
     end
   end
 ```
-- [ ] **Step 4: `dto_select`** (сниппет Task 6) — заменить две строки построения display:
+- [x] **Step 4: `dto_select`** (сниппет Task 6) — заменить две строки построения display:
 ```
       dto_select = dto_select | array.add ("fk_" + (col.name | to_snake_case) + ".name AS " + (col.name | remove_id_suffix | to_pascal_case) + "DisplayName")
 ```
@@ -2311,7 +2373,7 @@ CREATE TABLE demo.widget_owner (
 ```
     dto_select = dto_select | array.add (fk_display[vfk.column_name] + " AS " + (vfk.column_name | remove_id_suffix | to_pascal_case) + "DisplayName")
 ```
-- [ ] **Step 5: JOIN VFK** — в обоих местах (`GetById`, `GetList`) old:
+- [x] **Step 5: JOIN VFK** — в обоих местах (`GetById`, `GetList`) old:
 ```
 {{~ for vfk in virtual_foreign_keys ~}}
               LEFT JOIN
@@ -2323,9 +2385,9 @@ new:
               LEFT JOIN
 ```
 (FK-циклы уже фильтруются по `display_fk_names` с Task 11d.) `using static …SqlI18n` (B-20) теперь используется при i18n-целях; при их отсутствии `using static` остаётся неиспользуемым — это не ошибка компиляции (проверено аудитом: `TreatWarningsAsErrors` не ругается на unused using).
-- [ ] **Step 6: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. В `WidgetRepository.cs`: `{Field("fk_color_id")} AS ColorDisplayName`, `fk_kind_id.name AS KindDisplayName`; в `WidgetEventRepository.cs`: `concat_ws(' ', fk_owner_id.last_name, fk_owner_id.first_name, fk_owner_id.middle_name) AS OwnerDisplayName`; в `WidgetOptRepository.cs` (VFK `widget_id` → `demo.widget`): `vfk_widget_id.name AS WidgetDisplayName`. Путь `NULL::text` (цель вне генерации) проверяется в Task 12 Step 2 на `task.task` (`meeting_id` → `task.meeting` вне выборки): backend собирается, JOIN на `task.meeting` отсутствует.
-- [ ] **Step 7: Аудит влияния (Task E0)** — ожидание `default rc=0` (добавлен ключ данных).
-- [ ] **Step 8: Коммит** — `Generator.cs`, `templates/clean-arch`; `feat(engine,clean-arch): all_tables columns; FK display name by target columns (Q-8, B-5)` + `Co-Authored-By`.
+- [x] **Step 6: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. В `WidgetRepository.cs`: `{Field("fk_color_id")} AS ColorDisplayName`, `fk_kind_id.name AS KindDisplayName`; в `WidgetEventRepository.cs`: `concat_ws(' ', fk_owner_id.last_name, fk_owner_id.first_name, fk_owner_id.middle_name) AS OwnerDisplayName`; в `WidgetOptRepository.cs` (VFK `widget_id` → `demo.widget`): `vfk_widget_id.name AS WidgetDisplayName`. Путь `NULL::text` (цель вне генерации) проверяется в Task 12 Step 2 на `task.task` (`meeting_id` → `task.meeting` вне выборки): backend собирается, JOIN на `task.meeting` отсутствует.
+- [x] **Step 7: Аудит влияния (Task E0)** — ожидание `default rc=0` (добавлен ключ данных).
+- [x] **Step 8: Коммит** — `Generator.cs`, `templates/clean-arch`; `feat(engine,clean-arch): all_tables columns; FK display name by target columns (Q-8, B-5)` + `Co-Authored-By`.
 
 ---
 
@@ -2337,7 +2399,7 @@ new:
 
 **Files:** Modify `Frontend/$table$AddEditView/{mtmTabs,popupForm,base}.tsx.sbn`, `Frontend/$table$ListView/{index.tsx,store.ts}.sbn`
 
-- [ ] **Step 1: `mtmTabs.tsx.sbn`** — в обоих циклах панелей (`child_tables`, `virtual_child_tables`) old:
+- [x] **Step 1: `mtmTabs.tsx.sbn`** — в обоих циклах панелей (`child_tables`, `virtual_child_tables`) old:
 ```
 {{~ for child in child_tables ~}}
       {tab === {{ for.index }} && <{{ child.entity_name }}ListView idMain={ {{ entity_camel }}Id} editMode={editMode} />}
@@ -2354,7 +2416,7 @@ new:
 {{~ end ~}}
 ```
 и аналогично для `virtual_child_tables` (индекс `{{ for.index + (child_tables | array.size) }}`; `child.foreign_keys` у `virtual_all_tables` уже содержит real+virtual FK — `Generator.cs:204-208`).
-- [ ] **Step 2: ListView `store.ts.sbn`** — после `clearSearch` (внутри `{{~ if has_fk || has_vfk ~}}` … `{{~ end ~}}`; если такого блока на этом месте нет — обернуть):
+- [x] **Step 2: ListView `store.ts.sbn`** — после `clearSearch` (внутри `{{~ if has_fk || has_vfk ~}}` … `{{~ end ~}}`; если такого блока на этом месте нет — обернуть):
 ```
 {{~ if has_fk || has_vfk ~}}
 
@@ -2364,7 +2426,7 @@ new:
   };
 {{~ end ~}}
 ```
-- [ ] **Step 3: ListView `index.tsx.sbn`** — Props (заменяет `idMain` из Task 10, комментарий про Q-9 удалить):
+- [x] **Step 3: ListView `index.tsx.sbn`** — Props (заменяет `idMain` из Task 10, комментарий про Q-9 удалить):
 ```
 interface Props {
   editMode?: ListEditMode;
@@ -2407,7 +2469,7 @@ popupForm — передать фильтр:
         />
 ```
 > `mtmTabs` передаёт `parentFilter` только детям, у которых есть FK на родителя → у них `has_fk || has_vfk` истинно; тип пропа совпадает.
-- [ ] **Step 4: `popupForm.tsx.sbn`** (версия Task 11f) — в header добавить расчёт как в store:
+- [x] **Step 4: `popupForm.tsx.sbn`** (версия Task 11f) — в header добавить расчёт как в store:
 ```
   dto_columns = []
   for col in editable_columns
@@ -2444,7 +2506,7 @@ Base — в обоих местах рендера (`left=` и ветка без
 ```
 <{{ entity_name }}AddEditBase store={store}{{ if has_refs }} hiddenFields={parentFilter ? [parentFilter.key] : undefined}{{ end }} />
 ```
-- [ ] **Step 5: `base.tsx.sbn`** — Props/деструктуризация:
+- [x] **Step 5: `base.tsx.sbn`** — Props/деструктуризация:
 ```
 interface Props {
   store: {{ entity_name }}FormStore;
@@ -2464,8 +2526,8 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
       </Grid>
       )}
 ```
-- [ ] **Step 6: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. В `out\Widget\Frontend\WidgetAddEditView\mtmTabs.tsx` — `<WidgetNoteListView parentFilter={{ key: 'widgetId', value: widgetId }} …/>` и то же для `WidgetOpt` (VFK); в `WidgetNoteListView\index.tsx` — `store.setParentFilter(...)`, обёртка фильтра `widgetId`, `parentFilter={parentFilter}` в popupForm; в `WidgetNoteAddEditView\popupForm.tsx` — предзаполнение и `hiddenFields`. Поиск `idMain` по `out` — пусто.
-- [ ] **Step 7: Коммит** — `feat(clean-arch): filter child lists by parent via FK query, prefill+hide FK (Q-9a, F-5)` + `Co-Authored-By`.
+- [x] **Step 6: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. В `out\Widget\Frontend\WidgetAddEditView\mtmTabs.tsx` — `<WidgetNoteListView parentFilter={{ key: 'widgetId', value: widgetId }} …/>` и то же для `WidgetOpt` (VFK); в `WidgetNoteListView\index.tsx` — `store.setParentFilter(...)`, обёртка фильтра `widgetId`, `parentFilter={parentFilter}` в popupForm; в `WidgetNoteAddEditView\popupForm.tsx` — предзаполнение и `hiddenFields`. Поиск `idMain` по `out` — пусто.
+- [x] **Step 7: Коммит** — `feat(clean-arch): filter child lists by parent via FK query, prefill+hide FK (Q-9a, F-5)` + `Co-Authored-By`.
 
 ---
 
@@ -2516,8 +2578,8 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
   has_virtual_children = virtual_child_tables | array.size > 0
 ```
 
-- [ ] **Step 1: `mtmTabs.tsx.sbn`** — в header блок от `child_tables = []` до `has_virtual_children = …` (стр. 4-40) заменить сниппетом **C** (`entity_camel = …` оставить).
-- [ ] **Step 2: `mtmTabs.tsx.sbn` — `parent_key` (Task 24 Step 1)** — ключ выбирается **тем же условием, что и вкладка** (не-системный И NOT NULL; уточнено по ревью T24 2026-11-02 — иначе вкладка по одному FK, а фильтр по другому). В обоих циклах:
+- [x] **Step 1: `mtmTabs.tsx.sbn`** — в header блок от `child_tables = []` до `has_virtual_children = …` (стр. 4-40) заменить сниппетом **C** (`entity_camel = …` оставить).
+- [x] **Step 2: `mtmTabs.tsx.sbn` — `parent_key` (Task 24 Step 1)** — ключ выбирается **тем же условием, что и вкладка** (не-системный И NOT NULL; уточнено по ревью T24 2026-11-02 — иначе вкладка по одному FK, а фильтр по другому). В обоих циклах:
 ```
         if parent_key == "" && fk.references_table == table_name && !(system_fk_cols | array.contains fk.column_name)
           for tc in child.columns
@@ -2526,7 +2588,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
         end
 ```
 (многострочный блок внутри `{{~ … ~}}`).
-- [ ] **Step 2b: Фикстура (по ревью T24)** — дописать в `tools/verify-clean-arch/fixture.sql` ребёнка, ссылающегося на родителя ТОЛЬКО audit-FK и обычным NOT NULL FK, где audit-FK объявлен первым:
+- [x] **Step 2b: Фикстура (по ревью T24)** — дописать в `tools/verify-clean-arch/fixture.sql` ребёнка, ссылающегося на родителя ТОЛЬКО audit-FK и обычным NOT NULL FK, где audit-FK объявлен первым:
 ```sql
 CREATE TABLE demo.widget_audit_child (
     id          SERIAL PRIMARY KEY,
@@ -2537,9 +2599,9 @@ CREATE TABLE demo.widget_audit_child (
 );
 ```
 Ожидание: у `WidgetOwner` вкладка `WidgetAuditChild` с `parentFilter={ key: 'ownerId', … }` (не `createdBy`); `WidgetOwner` из Task 23 уже в фикстуре.
-- [ ] **Step 3: `popupForm.tsx.sbn`** — блок `has_children` из Task 11f (два цикла по `all_tables`/`virtual_all_tables`) заменить сниппетом **C** и строкой `has_children = has_children || has_virtual_children`.
-- [ ] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. `Widget` — вкладки `WidgetNote` и `WidgetTag` (обе `widget_id NOT NULL`; `widget_tag` добавлена Task 18 — уточнено при исполнении); `WidgetOpt` (nullable VFK) — **не** вкладка (меняет ожидание Task 24 Step 6); `RefWidgetKind`, `RefWidgetColor` — `mtmTabs` в ветке «нет дочерних», `popupForm` с `maxWidth="sm"` без `FormSplitLayout`; `WidgetOwner` — вкладка `WidgetAuditChild` с ключом `ownerId` (не `createdBy`), `WidgetEvent` — не вкладка (`widget_event.owner_id` nullable); проверяется после слияния с фикстурой Task 23.
-- [ ] **Step 5: Коммит** — `fix(clean-arch): mtm tabs only for NOT NULL non-system FKs, none for ref_* parents (Q-9b, F-13)` + `Co-Authored-By`.
+- [x] **Step 3: `popupForm.tsx.sbn`** — блок `has_children` из Task 11f (два цикла по `all_tables`/`virtual_all_tables`) заменить сниппетом **C** и строкой `has_children = has_children || has_virtual_children`.
+- [x] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. `Widget` — вкладки `WidgetNote` и `WidgetTag` (обе `widget_id NOT NULL`; `widget_tag` добавлена Task 18 — уточнено при исполнении); `WidgetOpt` (nullable VFK) — **не** вкладка (меняет ожидание Task 24 Step 6); `RefWidgetKind`, `RefWidgetColor` — `mtmTabs` в ветке «нет дочерних», `popupForm` с `maxWidth="sm"` без `FormSplitLayout`; `WidgetOwner` — вкладка `WidgetAuditChild` с ключом `ownerId` (не `createdBy`), `WidgetEvent` — не вкладка (`widget_event.owner_id` nullable); проверяется после слияния с фикстурой Task 23.
+- [x] **Step 5: Коммит** — `fix(clean-arch): mtm tabs only for NOT NULL non-system FKs, none for ref_* parents (Q-9b, F-13)` + `Co-Authored-By`.
 
 ---
 
@@ -2549,7 +2611,7 @@ CREATE TABLE demo.widget_audit_child (
 
 **Files (Create):** `templates/clean-arch/$table$/Integration/$table$_DI.cs.txt.sbn`, `…/$table$_migration.sql.sbn`, `…/$table$_frontend.tsx.txt.sbn`
 
-- [ ] **Step 1: `$table$_DI.cs.txt.sbn`**
+- [x] **Step 1: `$table$_DI.cs.txt.sbn`**
 ```
 // ═══════════════════════════════════════════════════════════════════════════
 // {{ entity_name }}: DI-регистрация (фрагмент для ручного переноса, не компилируется отдельно)
@@ -2562,7 +2624,7 @@ CREATE TABLE demo.widget_audit_child (
 services.AddScoped<I{{ entity_name }}Repository, {{ entity_name }}Repository>();
 services.AddScoped<I{{ entity_name }}Service, {{ entity_name }}Service>();
 ```
-- [ ] **Step 2: `$table$_migration.sql.sbn`**
+- [x] **Step 2: `$table$_migration.sql.sbn`**
 ```
 {{~
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize  # Q-38: как в Task 15
@@ -2583,7 +2645,7 @@ CREATE TRIGGER trg_audit_{{ table_name | string.replace "." "_" }}
     AFTER INSERT OR UPDATE OR DELETE ON {{ table_name }}
     FOR EACH ROW EXECUTE FUNCTION sys.fn_audit_trigger();
 ```
-- [ ] **Step 3: `$table$_frontend.tsx.txt.sbn`**
+- [x] **Step 3: `$table$_frontend.tsx.txt.sbn`**
 ```
 {{~
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize  # Q-38: как в Task 15
@@ -2618,8 +2680,8 @@ CREATE TRIGGER trg_audit_{{ table_name | string.replace "." "_" }}
 // ─── src/productPulseNav.tsx → getProductPulseNav() ───
 { id: '{{ route_name }}', to: '/user/{{ route_name }}', labelKey: 'label:{{ entity_camel }}.title', icon: TODO_Icon, group: 'TODO_group', module: 'TODO_module_code' },
 ```
-- [ ] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0` (харнесс копирует только `Backend/`/`Frontend/`, `Integration/` не влияет). Вручную: `out\Widget\Integration\Widget_migration.sql` — коды `widgets.read…delete`, `trg_audit_demo_widget … ON demo.widget`; `Widget_frontend.tsx.txt` — пути `widgets`, `label:widget.title`; `RefWidgetKind_*` — `ref-widget-kinds`, `label:refWidgetKind.*`. SQL-синтаксис — глазами; при наличии локального PostgreSQL — `psql -v ON_ERROR_STOP=1 --single-transaction` на тестовой БД эталона (не обязательно).
-- [ ] **Step 5: Коммит** — `feat(clean-arch): Integration/ snippets — DI, permissions+audit migration, frontend seams (Q-11)` + `Co-Authored-By`.
+- [x] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0` (харнесс копирует только `Backend/`/`Frontend/`, `Integration/` не влияет). Вручную: `out\Widget\Integration\Widget_migration.sql` — коды `widgets.read…delete`, `trg_audit_demo_widget … ON demo.widget`; `Widget_frontend.tsx.txt` — пути `widgets`, `label:widget.title`; `RefWidgetKind_*` — `ref-widget-kinds`, `label:refWidgetKind.*`. SQL-синтаксис — глазами; при наличии локального PostgreSQL — `psql -v ON_ERROR_STOP=1 --single-transaction` на тестовой БД эталона (не обязательно).
+- [x] **Step 5: Коммит** — `feat(clean-arch): Integration/ snippets — DI, permissions+audit migration, frontend seams (Q-11)` + `Co-Authored-By`.
 
 ---
 
@@ -2633,7 +2695,7 @@ CREATE TRIGGER trg_audit_{{ table_name | string.replace "." "_" }}
 - Modify: `templates/clean-arch/preset.json`
 - Create: `templates/clean-arch/$table$/Integration/$table$_locales.json.sbn`
 
-- [ ] **Step 1: Падающий тест** — `SqlGenerator.Tests/PresetInfoTests.cs`:
+- [x] **Step 1: Падающий тест** — `SqlGenerator.Tests/PresetInfoTests.cs`:
 ```csharp
 using SQLFileGenerator;
 using Xunit;
@@ -2667,8 +2729,8 @@ public class PresetInfoTests
     }
 }
 ```
-- [ ] **Step 2:** `dotnet test …` → FAIL (нет `LocaleSkeleton`).
-- [ ] **Step 3: `PresetInfo`** — после `Version`:
+- [x] **Step 2:** `dotnet test …` → FAIL (нет `LocaleSkeleton`).
+- [x] **Step 3: `PresetInfo`** — после `Version`:
 ```csharp
     /// <summary>
     /// Генерировать ли глобальный каркас локалей (LocaleGenerator). false — пресет эмитит
@@ -2677,7 +2739,7 @@ public class PresetInfoTests
     [JsonPropertyName("localeSkeleton")]
     public bool LocaleSkeleton { get; set; } = true;
 ```
-- [ ] **Step 4: `Generator.cs`** — old:
+- [x] **Step 4: `Generator.cs`** — old:
 ```csharp
             // D-21/F-3: каркас словарей i18next (label/message/common) из схемы. Идемпотентно —
             // существующие переводы не затираются. Язык по умолчанию "en".
@@ -2694,9 +2756,9 @@ new:
                 LocaleGenerator.GenerateLocales(tables, resultDir);
 ```
 (`templatesDir` здесь — каталог пресета: `preset.json` лежит в нём, см. `Generator.cs:239`.)
-- [ ] **Step 5:** `dotnet test …` → PASS.
-- [ ] **Step 6: `templates/clean-arch/preset.json`** → `{ "name": "clean-arch", "version": "1.0", "localeSkeleton": false }` (поле сохранить при bump версии в Task 13).
-- [ ] **Step 7: `Integration/$table$_locales.json.sbn`**
+- [x] **Step 5:** `dotnet test …` → PASS.
+- [x] **Step 6: `templates/clean-arch/preset.json`** → `{ "name": "clean-arch", "version": "1.0", "localeSkeleton": false }` (поле сохранить при bump версии в Task 13).
+- [x] **Step 7: `Integration/$table$_locales.json.sbn`**
 ```
 {{~
   dto_columns = []
@@ -2745,9 +2807,9 @@ new:
 }
 ```
 (i18next-интерполяция `{{name}}` для `deleteConfirm` собирается конкатенацией, чтобы в исходнике Scriban-блока не было `}}`, закрывающего блок.)
-- [ ] **Step 8: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out` нет `public\locales\` (каркас отключён); `out\Widget\Integration\Widget_locales.json` — валидный JSON (`Get-Content … | ConvertFrom-Json` без ошибки), ключи `title`, `newWidget`, `editWidget`, `deleteConfirm`, `name`, `note`, `kind`, `color`, `priority`, `extUid`, `ratio`, `validFrom`, `isActive`.
-- [ ] **Step 9: Аудит влияния (Task E0)** — ожидание `default rc=0` (в `default/preset.json` поля нет → каркас генерируется как раньше).
-- [ ] **Step 10: Коммит** — `TemplateVersioning/PresetInfo.cs`, `Generator.cs`, `SqlGenerator.Tests/PresetInfoTests.cs`, `templates/clean-arch`; `feat(engine,clean-arch): preset localeSkeleton flag; clean-arch locale fragments (Q-13, F-17, F-18)` + `Co-Authored-By`.
+- [x] **Step 8: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`; в `out` нет `public\locales\` (каркас отключён); `out\Widget\Integration\Widget_locales.json` — валидный JSON (`Get-Content … | ConvertFrom-Json` без ошибки), ключи `title`, `newWidget`, `editWidget`, `deleteConfirm`, `name`, `note`, `kind`, `color`, `priority`, `extUid`, `ratio`, `validFrom`, `isActive`.
+- [x] **Step 9: Аудит влияния (Task E0)** — ожидание `default rc=0` (в `default/preset.json` поля нет → каркас генерируется как раньше).
+- [x] **Step 10: Коммит** — `TemplateVersioning/PresetInfo.cs`, `Generator.cs`, `SqlGenerator.Tests/PresetInfoTests.cs`, `templates/clean-arch`; `feat(engine,clean-arch): preset localeSkeleton flag; clean-arch locale fragments (Q-13, F-17, F-18)` + `Co-Authored-By`.
 
 ---
 
@@ -2757,7 +2819,7 @@ new:
 
 **Files:** Modify `Backend/Validators/$table$Validators.cs.sbn` (оба класса `Create…Validator`, `Update…Validator`)
 
-- [ ] **Step 1:** в обоих классах old:
+- [x] **Step 1:** в обоих классах old:
 ```
 {{~   if col.csharp_type == "string" && !col.is_nullable ~}}
         RuleFor(x => x.{{ col.name | to_pascal_case }})
@@ -2780,8 +2842,8 @@ new:
 {{~   else if col.is_foreign_key && !col.is_nullable ~}}
 ```
 Проверка: `grep -c 'MaximumLength' "templates/clean-arch/\$table\$/Backend/Validators/\$table\$Validators.cs.sbn"` → `0`.
-- [ ] **Step 2: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0` (класс-валидатор без правил для таблицы из одних nullable-строк — валиден: пустой конструктор).
-- [ ] **Step 3: Коммит** — `fix(clean-arch): drop hardcoded MaximumLength(255), DB enforces length (Q-17, B-23)` + `Co-Authored-By`.
+- [x] **Step 2: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0` (класс-валидатор без правил для таблицы из одних nullable-строк — валиден: пустой конструктор).
+- [x] **Step 3: Коммит** — `fix(clean-arch): drop hardcoded MaximumLength(255), DB enforces length (Q-17, B-23)` + `Co-Authored-By`.
 
 ---
 
@@ -2791,7 +2853,7 @@ new:
 
 **Files:** Modify `Backend/Services/$table$Service.cs.sbn` (перед `public class`), `Backend/Validators/$table$Validators.cs.sbn` (после TODO про VO)
 
-- [ ] **Step 1: Сервис** — old:
+- [x] **Step 1: Сервис** — old:
 ```
 namespace Template_v1.Application.Services;
 
@@ -2804,7 +2866,7 @@ namespace Template_v1.Application.Services;
 // TODO: человекочитаемое имя сущности в EntityNotFoundException (сейчас "{{ entity_name }}"; в эталоне — напр. "Компания")
 public class {{ entity_name }}Service : I{{ entity_name }}Service
 ```
-- [ ] **Step 2: Валидаторы** — old:
+- [x] **Step 2: Валидаторы** — old:
 ```
 // TODO: Добавить Must(ValueObject.IsValid) если поле вынесено в VO (Email, PhoneNumber, Inn и т.д.)
 ```
@@ -2813,8 +2875,8 @@ new:
 // TODO: Добавить Must(ValueObject.IsValid) если поле вынесено в VO (Email, PhoneNumber, Inn и т.д.)
 // TODO: человекочитаемые имена полей в WithMessage (сейчас — идентификаторы; в эталоне — напр. "Название пресета обязательно")
 ```
-- [ ] **Step 3: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`.
-- [ ] **Step 4: Коммит** — `chore(clean-arch): TODO markers for human-readable names in messages (Q-16, B-22)` + `Co-Authored-By`.
+- [x] **Step 3: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`.
+- [x] **Step 4: Коммит** — `chore(clean-arch): TODO markers for human-readable names in messages (Q-16, B-22)` + `Co-Authored-By`.
 
 ---
 
@@ -2834,8 +2896,8 @@ new:
 
 **Files:** Modify `Backend/Domain/$table$.cs.sbn`, `Backend/Interfaces/I$table$Repository.cs.sbn`, `Backend/Repositories/$table$Repository.cs.sbn`, `Backend/Services/$table$Service.cs.sbn`
 
-- [ ] **Step 1:** вставить сниппет **D** в header каждого из 4 файлов (у `I$table$Repository.cs.sbn` header есть с Task 18).
-- [ ] **Step 2: Замены** (только позиции Domain-типа; DTO/Repository/Service-имена не трогаются):
+- [x] **Step 1:** вставить сниппет **D** в header каждого из 4 файлов (у `I$table$Repository.cs.sbn` header есть с Task 18).
+- [x] **Step 2: Замены** (только позиции Domain-типа; DTO/Repository/Service-имена не трогаются):
 ```bash
 cd "/d/Practice/sqlGenerator/templates/clean-arch/\$table\$/Backend"
 # Domain-файл ссылается только на свой класс — заменить все вхождения вне header-сниппета
@@ -2848,8 +2910,8 @@ grep -n 'domain_name' Domain/*.sbn Interfaces/I\$table\$Repository.cs.sbn Reposi
 Expected: в Domain — все `{{ entity_name }}` заменены, кроме строк сниппета **D** (`domain_name = entity_name`, `entity_name + "Entity"`, `array.contains entity_name`) — проверить `grep -n '{{ entity_name }}' "Domain/\$table\$.cs.sbn"` → пусто; в I-Repository — 3 места, в Repository — 4, в Service — 1.
 
 > Строки сниппета не содержат `{{ … }}`-обёртки (они внутри header-блока), поэтому первый `perl` их не затрагивает; `next if` — страховка.
-- [ ] **Step 3: Проверка** — добавить в `tools/verify-clean-arch/fixture_real.sql` таблицу `task.task` (если ещё нет — Task 12 Step 2) и прогнать `verify.ps1 -Sql …\fixture_real.sql` → `BACKEND OK` (класс `TaskEntity`, `Task<TaskEntity?> GetEntityById`, `TaskEntity.Create(`); на основной фикстуре — `TOTAL FAILURES: 0` (имена `Widget*` не в списке — без изменений).
-- [ ] **Step 4: Коммит** — `fix(clean-arch): Entity suffix for domain classes clashing with .NET types (Q-18a, B-27)` + `Co-Authored-By`.
+- [x] **Step 3: Проверка** — добавить в `tools/verify-clean-arch/fixture_real.sql` таблицу `task.task` (если ещё нет — Task 12 Step 2) и прогнать `verify.ps1 -Sql …\fixture_real.sql` → `BACKEND OK` (класс `TaskEntity`, `Task<TaskEntity?> GetEntityById`, `TaskEntity.Create(`); на основной фикстуре — `TOTAL FAILURES: 0` (имена `Widget*` не в списке — без изменений).
+- [x] **Step 4: Коммит** — `fix(clean-arch): Entity suffix for domain classes clashing with .NET types (Q-18a, B-27)` + `Co-Authored-By`.
 
 ---
 
@@ -2859,7 +2921,7 @@ Expected: в Domain — все `{{ entity_name }}` заменены, кроме 
 
 **Files:** Modify `Backend/Domain/$table$.cs.sbn` (сразу после header, перед `using`)
 
-- [ ] **Step 1:** old:
+- [x] **Step 1:** old:
 ```
 ~}}
 using Template_v1.Domain.Exceptions;
@@ -2872,8 +2934,8 @@ new:
 {{~ end ~}}
 using Template_v1.Domain.Exceptions;
 ```
-- [ ] **Step 2: Проверка** — на основной фикстуре `verify.ps1` → `TOTAL FAILURES: 0` (все таблицы с `tenant_id`). Негативная проверка вручную: сгенерировать во временную папку DDL `CREATE TABLE demo.no_tenant (id SERIAL PRIMARY KEY, name TEXT NOT NULL);` → в `NoTenant.cs` первая строка `#error clean-arch: таблица demo.no_tenant …`.
-- [ ] **Step 3: Коммит** — `fix(clean-arch): explicit #error for tables without tenant_id (Q-18b, B-16)` + `Co-Authored-By`.
+- [x] **Step 2: Проверка** — на основной фикстуре `verify.ps1` → `TOTAL FAILURES: 0` (все таблицы с `tenant_id`). Негативная проверка вручную: сгенерировать во временную папку DDL `CREATE TABLE demo.no_tenant (id SERIAL PRIMARY KEY, name TEXT NOT NULL);` → в `NoTenant.cs` первая строка `#error clean-arch: таблица demo.no_tenant …`.
+- [x] **Step 3: Коммит** — `fix(clean-arch): explicit #error for tables without tenant_id (Q-18b, B-16)` + `Co-Authored-By`.
 
 ---
 
@@ -2886,7 +2948,7 @@ using Template_v1.Domain.Exceptions;
 - Create: `templates/clean-arch/$table$/Frontend/$table$ListView/__tests__/store.test.ts.sbn`
 - Modify: `tools/verify-clean-arch/verify.ps1` (рекурсивное копирование фронта; этап vitest)
 
-- [ ] **Step 1: FormStore-тест** — `$table$AddEditView/__tests__/store.test.ts.sbn`:
+- [x] **Step 1: FormStore-тест** — `$table$AddEditView/__tests__/store.test.ts.sbn`:
 ```
 {{~
   dto_columns = []
@@ -3046,7 +3108,7 @@ describe('{{ entity_name }}FormStore', () => {
 {{~ end ~}}
 });
 ```
-- [ ] **Step 2: ListStore-тест** — `$table$ListView/__tests__/store.test.ts.sbn`:
+- [x] **Step 2: ListStore-тест** — `$table$ListView/__tests__/store.test.ts.sbn`:
 ```
 {{~
   dto_columns = []
@@ -3148,7 +3210,7 @@ describe('{{ entity_name }}ListStore', () => {
 {{~ end ~}}
 });
 ```
-- [ ] **Step 3: Харнесс — рекурсивное копирование фронта** (тесты лежат в `__tests__/`): в блоке раскладки фронта (`# --- 4. Frontend …`) заменить
+- [x] **Step 3: Харнесс — рекурсивное копирование фронта** (тесты лежат в `__tests__/`): в блоке раскладки фронта (`# --- 4. Frontend …`) заменить
 ```powershell
             Copy-Item (Join-Path $src '*') $dst -Force
 ```
@@ -3156,7 +3218,7 @@ describe('{{ entity_name }}ListStore', () => {
 ```powershell
             Copy-Item (Join-Path $src '*') $dst -Recurse -Force
 ```
-- [ ] **Step 4: Харнесс — этап vitest.** В начало скрипта к очистке добавить (⚠️ junction удаляется **первым** через `cmd /c rmdir` без `/s` — иначе `Remove-Item -Recurse` в PowerShell 5.1 может пройти внутрь junction и удалить `node_modules` эталона):
+- [x] **Step 4: Харнесс — этап vitest.** В начало скрипта к очистке добавить (⚠️ junction удаляется **первым** через `cmd /c rmdir` без `/s` — иначе `Remove-Item -Recurse` в PowerShell 5.1 может пройти внутрь junction и удалить `node_modules` эталона):
 ```powershell
 $feRun = Join-Path $Work 'frontend-run'
 if (Test-Path $feRun) {
@@ -3196,8 +3258,8 @@ try { node (Join-Path $feRun 'node_modules\vitest\vitest.mjs') run @filters } fi
 if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Write-Host 'FRONTEND TESTS OK' }
 ```
 (Фильтр `src/features/<Entity>/` с завершающим `/` не цепляет `WidgetNote` при фильтре `Widget`; собственные тесты эталона не запускаются.)
-- [ ] **Step 5: Проверка** — `verify.ps1` → `BACKEND OK`, `FRONTEND OK`, `FRONTEND TESTS OK`, `TOTAL FAILURES: 0`. `tsc` (этап 4) также типизирует сген-тесты. Убедиться, что после прогона `D:\Practice\core_clean_arch_template\new_frontend_boilerplate\node_modules` на месте (повторный прогон очищает `frontend-run` безопасно).
-- [ ] **Step 6: Коммит** — `templates/clean-arch`, `tools/verify-clean-arch/verify.ps1`; `feat(clean-arch): generated FormStore/ListStore tests; vitest stage in harness (Q-20a)` + `Co-Authored-By`.
+- [x] **Step 5: Проверка** — `verify.ps1` → `BACKEND OK`, `FRONTEND OK`, `FRONTEND TESTS OK`, `TOTAL FAILURES: 0`. `tsc` (этап 4) также типизирует сген-тесты. Убедиться, что после прогона `D:\Practice\core_clean_arch_template\new_frontend_boilerplate\node_modules` на месте (повторный прогон очищает `frontend-run` безопасно).
+- [x] **Step 6: Коммит** — `templates/clean-arch`, `tools/verify-clean-arch/verify.ps1`; `feat(clean-arch): generated FormStore/ListStore tests; vitest stage in harness (Q-20a)` + `Co-Authored-By`.
 
 ---
 
@@ -3207,9 +3269,9 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Wr
 
 **Files:** `Backend/Interfaces/I$table$Repository.cs.sbn`, `Backend/Repositories/$table$Repository.cs.sbn`, `Backend/DTOs/$table$Dto.cs.sbn`
 
-- [ ] **Step 1:** в header каждого из 3 файлов: `system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]`; во всех 8 guard-строках `if fk.column_name == "tenant_id"; continue; end` / `if vfk.column_name == "tenant_id"; continue; end` → `if system_fk_cols | array.contains fk.column_name; continue; end` (и `vfk.column_name`).
-- [ ] **Step 2: Проверка** — харнесс → BACKEND OK; в `out\Widget\Backend\**` нет `GetByCreatedBy/UpdatedBy/DeletedBy/Tenant` и фильтров `CreatedBy/UpdatedBy/DeletedBy/TenantId`; `GetByKind` остался.
-- [ ] **Step 3: Коммит** — `fix(clean-arch): skip system FKs (tenant/audit) in GetBy*/filters (Q-23)` + `Co-Authored-By`.
+- [x] **Step 1:** в header каждого из 3 файлов: `system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]`; во всех 8 guard-строках `if fk.column_name == "tenant_id"; continue; end` / `if vfk.column_name == "tenant_id"; continue; end` → `if system_fk_cols | array.contains fk.column_name; continue; end` (и `vfk.column_name`).
+- [x] **Step 2: Проверка** — харнесс → BACKEND OK; в `out\Widget\Backend\**` нет `GetByCreatedBy/UpdatedBy/DeletedBy/Tenant` и фильтров `CreatedBy/UpdatedBy/DeletedBy/TenantId`; `GetByKind` остался.
+- [x] **Step 3: Коммит** — `fix(clean-arch): skip system FKs (tenant/audit) in GetBy*/filters (Q-23)` + `Co-Authored-By`.
 
 ---
 
@@ -3217,7 +3279,7 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Wr
 
 **Решение (✅ 2026-11-02):** харнесс прогоняет eslint эталона (`new_frontend_boilerplate/eslint.config.js`: react-hooks recommended и др.) по сген-фронту; **warnings = провал** (`--max-warnings 0`). Зависит от Task 32 (копия фронта эталона с junction `node_modules` — `frontend-run`).
 
-- [ ] **Step 1: Baseline (без правок шаблонов)** — в `tools/verify-clean-arch/verify.ps1` после этапа vitest добавить этап:
+- [x] **Step 1: Baseline (без правок шаблонов)** — в `tools/verify-clean-arch/verify.ps1` после этапа vitest добавить этап:
 ```powershell
 # --- 6. eslint (config of the reference), warnings fail ---
 $lintTargets = @()
@@ -3232,8 +3294,8 @@ try { node (Join-Path $feRun 'node_modules\eslint\bin\eslint.js') --max-warnings
 if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Write-Host 'FRONTEND LINT OK' }
 ```
 Прогнать и **остановиться**: показать оператору список правил/количеств eslint по сген-коду ДО правок шаблонов.
-- [ ] **Step 2 (после согласования списка оператором):** исправить шаблоны до `FRONTEND LINT OK`; правила eslint эталона не отключать.
-- [ ] **Step 3: Коммит(ы)** — `test(tools): eslint stage in harness (warnings fail)` + фиксы шаблонов отдельными коммитами, каждый с `Co-Authored-By`.
+- [x] **Step 2 (после согласования списка оператором):** исправить шаблоны до `FRONTEND LINT OK`; правила eslint эталона не отключать.
+- [x] **Step 3: Коммит(ы)** — `test(tools): eslint stage in harness (warnings fail)` + фиксы шаблонов отдельными коммитами, каждый с `Co-Authored-By`.
 
 ---
 
@@ -3241,10 +3303,10 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Wri
 
 **Решение Q-24 (✅ 2026-11-02, вариант A):** в store-шаблонах (`Frontend/$table$AddEditView/store.ts.sbn`, `Frontend/$table$ListView/store.ts.sbn`) и в тестах store (Task 32) lookup импортируется и вызывается ТОЛЬКО для целей, чья таблица есть в `all_tables` (по `table_name == references_table`); для остальных — без импорта, в `loadRefs` вместо вызова — `Promise.resolve([] as IRefOption[])` (сохраняет позиционную деструктуризацию) + комментарий `// TODO: lookup <Target> — таблица вне генерации, подключите хук проекта`. Поля `xxxRefs` остаются (`[]`).
 
-- [ ] **Step 1:** в header обоих store: `generated_tables = []` (имена `all_tables[].table_name`); `lookup_imports` наполнять только целями из `generated_tables`; ввести `lookup_local[col]` = true/false.
-- [ ] **Step 2:** в `Promise.all`: для `lookup_local` → `get<Target>Lookup()`, иначе `Promise.resolve([] as IRefOption[]) /* TODO: lookup <Target> … */`.
-- [ ] **Step 3: Проверка** — фикстура: добавить в `demo.widget` колонку `icon_id INT REFERENCES sys.custom_icon(id)` (таблицы `sys.custom_icon` в фикстуре нет) → харнесс TOTAL 0; в сген store `Widget` нет импорта `CustomIcon`, есть TODO и `Promise.resolve([] …)`. Backend при этом: `NULL::text /* TODO */ AS IconDisplayName` без JOIN (Task 23).
-- [ ] **Step 4: Коммит** — `fix(clean-arch): no lookup import for FK targets outside generation (Q-24)` + `Co-Authored-By`.
+- [x] **Step 1:** в header обоих store: `generated_tables = []` (имена `all_tables[].table_name`); `lookup_imports` наполнять только целями из `generated_tables`; ввести `lookup_local[col]` = true/false.
+- [x] **Step 2:** в `Promise.all`: для `lookup_local` → `get<Target>Lookup()`, иначе `Promise.resolve([] as IRefOption[]) /* TODO: lookup <Target> … */`.
+- [x] **Step 3: Проверка** — фикстура: добавить в `demo.widget` колонку `icon_id INT REFERENCES sys.custom_icon(id)` (таблицы `sys.custom_icon` в фикстуре нет) → харнесс TOTAL 0; в сген store `Widget` нет импорта `CustomIcon`, есть TODO и `Promise.resolve([] …)`. Backend при этом: `NULL::text /* TODO */ AS IconDisplayName` без JOIN (Task 23).
+- [x] **Step 4: Коммит** — `fix(clean-arch): no lookup import for FK targets outside generation (Q-24)` + `Co-Authored-By`.
 
 ---
 
@@ -3252,9 +3314,9 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Wri
 
 **Files:** `Backend/Repositories/$table$Repository.cs.sbn` (GetEntityById SELECT, `Reconstitute(...)` аргументы, `Create` INSERT колонки/VALUES и анонимный объект параметров).
 
-- [ ] **Step 1:** заменить `{{~ if !for.last ~}},{{~ end ~}}` / `, {{~ end ~}}`-склейки на рендер по строке (`{{ x }}{{ if !for.last }},{{ end }}` без `~` у `if`), как в Task 6 fix; INSERT `(cols)`/`VALUES (...)` — по строке на колонку с ровным отступом. Сохранить CRLF, без голых LF.
-- [ ] **Step 2: Проверка** — харнесс TOTAL 0; в `out\Widget\Backend\Repositories\WidgetRepository.cs` GetEntityById/Reconstitute/Create — по строке на колонку; нет смешения окончаний.
-- [ ] **Step 3: Коммит** — `style(clean-arch): one line per column in entity operations (Q-27)` + `Co-Authored-By`.
+- [x] **Step 1:** заменить `{{~ if !for.last ~}},{{~ end ~}}` / `, {{~ end ~}}`-склейки на рендер по строке (`{{ x }}{{ if !for.last }},{{ end }}` без `~` у `if`), как в Task 6 fix; INSERT `(cols)`/`VALUES (...)` — по строке на колонку с ровным отступом. Сохранить CRLF, без голых LF.
+- [x] **Step 2: Проверка** — харнесс TOTAL 0; в `out\Widget\Backend\Repositories\WidgetRepository.cs` GetEntityById/Reconstitute/Create — по строке на колонку; нет смешения окончаний.
+- [x] **Step 3: Коммит** — `style(clean-arch): one line per column in entity operations (Q-27)` + `Co-Authored-By`.
 
 ---
 
@@ -3330,6 +3392,7 @@ Expected: для `default` — `rc=0` (вывод не изменился) **и�
 ode_modules` → эталон остаётся после прогона (ручная очистка `$Work` в PS 5.1 сотрёт `node_modules` эталона) | Тесты DTO для всех date/datetime (вкл. nullable) с литеральными ожиданиями около полуночи, Invalid Date, round-trip `loadEntity`→`buildDto`, все FK-фильтры; харнесс: junction снимается в `finally`, `TZ` фиксирован с ненулевым смещением, проверка Node ≥ 20.11 | Тесты как оракул регрессий шаблонов; безопасность эталона. Ограничение: тесты повторяют классификацию колонок шаблона (ошибка классификации в обоих местах не ловится) |
 | Q-49 | 🤖 Исполнение Q-46: глобальный strip `--[^
 ]*` съедает `');` в `'--');` → перед следующим FK-ALTER нет `;`, рестарт с `Index+1` его не находит | (B) начало оператора — после `;` **или в начале строки**; старты собираются одним проходом, тело ALTER ограничено следующим стартом. (C) strip комментариев с учётом кавычек — **OT-2**, отдельно | Линейность по построению, все 4 сценария ревью. Ограничения: ALTER в начале строки внутри `DO $$…$$` снова распознаётся; FK-клаузы самого ALTER с `'--'` теряются; `DEFAULT '--'` в CREATE TABLE — тот же корень (OT-2) |
+| Q-50 | 🤖 Синхронизация гайда эталона (Q-21 B): гайд эталона перенесён в `Specs/tooling/CODEGEN_TEMPLATES.md` незакоммиченной реструктуризацией спек эталона | Правка эталона откладывается. Followup: дописать новые фильтры/данные и поднять `generatorRef` в `.sqlgen.json` эталона до `clean-arch-v2.0` после тега | Не вмешиваться в чужую незакоммиченную реструктуризацию спек эталона; гайд sqlGenerator дописан в Task 14 |
 
 | Q | Находки | Вопрос | Движок? | Статус |
 |---|---|---|---|---|
