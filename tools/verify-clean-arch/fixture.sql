@@ -54,3 +54,12 @@ CREATE TABLE demo.widget_log (
 CREATE TABLE demo.version (id SERIAL PRIMARY KEY, tenant_id INT NOT NULL REFERENCES sys.tenant(id), label VARCHAR(50) NOT NULL);
 
 CREATE TABLE demo.widget_tag (id SERIAL PRIMARY KEY, tenant_id INT NOT NULL REFERENCES sys.tenant(id), widget_id INT NOT NULL REFERENCES demo.widget(id), tag VARCHAR(50) NOT NULL, is_active BOOLEAN NOT NULL DEFAULT TRUE);
+
+-- Task 25 (Q-9b, review T24): child referencing parent via audit-FK first, then a regular NOT NULL FK
+CREATE TABLE demo.widget_audit_child (
+    id          SERIAL PRIMARY KEY,
+    tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
+    created_by  INT          REFERENCES demo.widget_owner(id),
+    owner_id    INT          NOT NULL REFERENCES demo.widget_owner(id),
+    note        TEXT
+);

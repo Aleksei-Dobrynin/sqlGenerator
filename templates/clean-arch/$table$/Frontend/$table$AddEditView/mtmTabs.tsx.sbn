@@ -1,41 +1,43 @@
 {{~
   entity_camel = entity_name | to_camel_case
 
+  # Дочерние таблицы (Q-9b): NOT NULL не-системный FK на текущую; у ref_*-родителей вкладок нет
+  system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]
+  is_ref_parent = table_name | string.split "." | array.last | string.starts_with "ref_"
   child_tables = []
-  for t in all_tables
-    if t.table_name != table_name
-      for fk in t.foreign_keys
-        if fk.references_table == table_name
-          child_tables = child_tables | array.add t
-          break
-        end
-      end
-    end
-  end
-
-  # Virtual Foreign Keys: find child tables via inferred relationships
   virtual_child_tables = []
-  for t in virtual_all_tables
-    if t.table_name != table_name
-      for fk in t.foreign_keys
-        if fk.references_table == table_name
-          # Avoid duplicates with real child_tables
-          already_added = false
-          for ct in child_tables
-            if ct.table_name == t.table_name
-              already_added = true
-              break
+  if !is_ref_parent
+    for tbl in all_tables
+      if tbl.table_name != table_name
+        is_child = false
+        for fk in tbl.foreign_keys
+          if fk.references_table == table_name && !(system_fk_cols | array.contains fk.column_name)
+            for tc in tbl.columns
+              if tc.name == fk.column_name && !tc.is_nullable; is_child = true; end
             end
           end
-          if !already_added
-            virtual_child_tables = virtual_child_tables | array.add t
-            break
+        end
+        if is_child; child_tables = child_tables | array.add tbl; end
+      end
+    end
+    for tbl in virtual_all_tables
+      if tbl.table_name != table_name
+        already_added = false
+        for ct in child_tables
+          if ct.table_name == tbl.table_name; already_added = true; end
+        end
+        is_child = false
+        for fk in tbl.foreign_keys
+          if !already_added && fk.references_table == table_name && !(system_fk_cols | array.contains fk.column_name)
+            for tc in tbl.columns
+              if tc.name == fk.column_name && !tc.is_nullable; is_child = true; end
+            end
           end
         end
+        if is_child; virtual_child_tables = virtual_child_tables | array.add tbl; end
       end
     end
   end
-
   has_children = child_tables | array.size > 0
   has_virtual_children = virtual_child_tables | array.size > 0
 ~}}
@@ -81,14 +83,22 @@ const {{ entity_name }}MtmTabs = ({ {{ entity_camel }}Id, editMode = 'popup', or
 {{~ for child in child_tables ~}}
 {{~   parent_key = ""
       for fk in child.foreign_keys
-        if parent_key == "" && fk.references_table == table_name; parent_key = fk.column_name | to_camel_case; end
+        if parent_key == "" && fk.references_table == table_name && !(system_fk_cols | array.contains fk.column_name)
+          for tc in child.columns
+            if tc.name == fk.column_name && !tc.is_nullable; parent_key = fk.column_name | to_camel_case; end
+          end
+        end
       end ~}}
       {tab === {{ for.index }} && <{{ child.entity_name }}ListView parentFilter={{ '{{' }} key: '{{ parent_key }}', value: {{ entity_camel }}Id {{ '}}' }} editMode={editMode} />}
 {{~ end ~}}
 {{~ for child in virtual_child_tables ~}}
 {{~   parent_key = ""
       for fk in child.foreign_keys
-        if parent_key == "" && fk.references_table == table_name; parent_key = fk.column_name | to_camel_case; end
+        if parent_key == "" && fk.references_table == table_name && !(system_fk_cols | array.contains fk.column_name)
+          for tc in child.columns
+            if tc.name == fk.column_name && !tc.is_nullable; parent_key = fk.column_name | to_camel_case; end
+          end
+        end
       end ~}}
       {tab === {{ for.index + (child_tables | array.size) }} && <{{ child.entity_name }}ListView parentFilter={{ '{{' }} key: '{{ parent_key }}', value: {{ entity_camel }}Id {{ '}}' }} editMode={editMode} />}
 {{~ end ~}}
