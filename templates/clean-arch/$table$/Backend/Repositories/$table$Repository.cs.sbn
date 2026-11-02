@@ -199,9 +199,9 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         var wb = new WhereBuilder()
             .Must("t.tenant_id = @TenantId", "TenantId", tenantId)
 {{~ if has_is_deleted ~}}
-            .Must("NOT t.is_deleted")
+            .Must("t.is_deleted = @IsDeletedFilter", "IsDeletedFilter", false)
 {{~ else if has_is_active ~}}
-            .Must("t.is_active = true")
+            .Must("t.is_active = @IsActiveFilter", "IsActiveFilter", true)
 {{~ end ~}}
             .When(filter.Search, "(t.name ILIKE '%' || @Search || '%')", "Search") // TODO: Настройте поля для поиска
 {{~ if has_is_active && has_is_deleted ~}}
@@ -334,9 +334,9 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         var wb = new WhereBuilder()
             .Must("t.tenant_id = @TenantId", "TenantId", tenantId)
 {{~ if has_is_deleted ~}}
-            .Must("NOT t.is_deleted")
+            .Must("t.is_deleted = @IsDeletedFilter", "IsDeletedFilter", false)
 {{~ else if has_is_active ~}}
-            .Must("t.is_active = true")
+            .Must("t.is_active = @IsActiveFilter", "IsActiveFilter", true)
 {{~ end ~}}
 {{~ if lookup_display_col ~}}
             .When(search, "t.{{ lookup_display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search");
