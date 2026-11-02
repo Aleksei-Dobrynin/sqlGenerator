@@ -81,6 +81,52 @@
     end
   end
 
+  # Q-48: поля даты/времени (все, в т.ч. nullable). Ожидания — литералы, а не повтор выражения store;
+  # значения не зависят от TZ: date/wall строятся и форматируются в локальном времени (00:30 — у полуночи,
+  # toISOString дал бы другой день/строку), timestamptz — момент в UTC.
+  #   date: dayjs('2026-01-01T00:30:00') -> '2026-01-01'          (detail '2026-01-01')
+  #   wall: dayjs('2026-01-01T00:30:00') -> '2026-01-01T00:30:00' (detail '2026-01-01T00:30:00')
+  #   tz:   dayjs('2026-01-01T04:00:00Z') -> '2026-01-01T04:00:00.000Z' (detail '2026-01-01T04:00:00Z', сравнение как момент)
+  date_input = {}
+  date_expected = {}
+  date_detail = {}
+  date_cols = []
+  first_ts = null
+  for col in dto_columns
+    kind = ts_kind[col.name]
+    if kind == "date" || kind == "datetime"
+      if kind == "date"
+        date_input[col.name] = "dayjs('2026-01-01T00:30:00')"
+        date_expected[col.name] = "'2026-01-01'"
+        date_detail[col.name] = "'2026-01-01'"
+        is_tz = false
+      else if ts_wall[col.name]
+        date_input[col.name] = "dayjs('2026-01-01T00:30:00')"
+        date_expected[col.name] = "'2026-01-01T00:30:00'"
+        date_detail[col.name] = "'2026-01-01T00:30:00'"
+        is_tz = false
+      else
+        date_input[col.name] = "dayjs('2026-01-01T04:00:00Z')"
+        date_expected[col.name] = "'2026-01-01T04:00:00.000Z'"
+        date_detail[col.name] = "'2026-01-01T04:00:00Z'"
+        is_tz = true
+      end
+      d = { name: (col.name | to_camel_case), value: date_input[col.name], dto: date_expected[col.name], detail: date_detail[col.name], tz: is_tz, nullable: col.is_nullable }
+      date_cols = date_cols | array.add d
+      if kind == "datetime" && first_ts == null; first_ts = d; end
+    end
+  end
+  has_date_cols = (date_cols | array.size) > 0
+  has_nullable_date = false
+  has_required_date = false
+  for d in date_cols
+    if d.nullable
+      has_nullable_date = true
+    else
+      has_required_date = true
+    end
+  end
+
   # Обязательные поля (как valid.ts): значение для заполнения, ожидаемое значение в DTO (как buildDto),
   # значение после clearStore. checkRequired(0) === true -> число не-FK по умолчанию валидно.
   required = []
@@ -99,18 +145,9 @@
         else
           empty_val = "0"
         end
-      else if kind == "date"
-        val = "dayjs('2026-01-01T10:00:00')"
-        dto_val = "'2026-01-01'"
-        empty_val = "null"
-        needs_dayjs = true
-      else if kind == "datetime"
-        val = "dayjs('2026-01-01T10:00:00')"
-        if ts_wall[col.name]
-          dto_val = "'2026-01-01T10:00:00'"
-        else
-          dto_val = "dayjs('2026-01-01T10:00:00').toISOString()"
-        end
+      else if kind == "date" || kind == "datetime"
+        val = date_input[col.name]
+        dto_val = date_expected[col.name]
         empty_val = "null"
         needs_dayjs = true
       else
@@ -120,12 +157,13 @@
       end
       fails = is_fk_col || kind != "number"
       if fails; has_failing_default = true; end
-      r = { name: (col.name | to_camel_case), value: val, dto: dto_val, empty: empty_val, fails: fails }
+      r = { name: (col.name | to_camel_case), value: val, dto: dto_val, empty: empty_val, fails: fails, is_date: (kind == "date" || kind == "datetime") }
       required = required | array.add r
       if first_string == null && !is_fk_col && kind == "string"; first_string = r; end
     end
   end
   has_required = (required | array.size) > 0
+  if has_date_cols; needs_dayjs = true; end
 ~}}
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 {{~ if needs_dayjs ~}}
@@ -134,6 +172,9 @@ import dayjs from 'dayjs';
 import MainStore from '@/MainStore';
 import { create{{ entity_name }}FormStore } from '../store';
 import { create{{ entity_name }}, update{{ entity_name }} } from '@api/{{ entity_name }}/useSave{{ entity_name }}';
+{{~ if has_date_cols ~}}
+import { get{{ entity_name }} } from '@api/{{ entity_name }}/useGet{{ entity_name }}';
+{{~ end ~}}
 
 vi.mock('@api/{{ entity_name }}/useSave{{ entity_name }}', () => ({ create{{ entity_name }}: vi.fn(), update{{ entity_name }}: vi.fn() }));
 vi.mock('@api/{{ entity_name }}/useGet{{ entity_name }}', () => ({ get{{ entity_name }}: vi.fn() }));
@@ -249,6 +290,124 @@ describe('{{ entity_name }}FormStore', () => {
     store.handleChange('{{ first_string.name }}', 'x');
     expect(store.errors).not.toHaveProperty('{{ first_string.name }}');
     expect(store.{{ first_string.name }}).toBe('x');
+  });
+{{~ end ~}}
+{{~ if has_date_cols ~}}
+
+  it('buildDto sends exact strings for every date/time field', async () => {
+    const store = create{{ entity_name }}FormStore();
+{{~   if has_required ~}}
+    fillRequired(store);
+{{~   end ~}}
+{{~   for d in date_cols ~}}
+    store.{{ d.name }} = {{ d.value }};
+{{~   end ~}}
+    vi.mocked(create{{ entity_name }}).mockResolvedValue({ id: 1 } as never);
+    await store.onSaveClick();
+    expect(create{{ entity_name }}).toHaveBeenCalledWith(expect.objectContaining({
+{{~   for d in date_cols ~}}
+      {{ d.name }}: {{ d.dto }},
+{{~   end ~}}
+    }));
+  });
+
+  it('loadEntity -> onSaveClick sends the loaded date/time values back unchanged', async () => {
+    vi.mocked(get{{ entity_name }}).mockResolvedValue({
+      id: 7,
+{{~   for r in required ~}}
+{{~     if !r.is_date ~}}
+      {{ r.name }}: {{ r.dto }},
+{{~     end ~}}
+{{~   end ~}}
+{{~   for d in date_cols ~}}
+      {{ d.name }}: {{ d.detail }},
+{{~   end ~}}
+    } as never);
+    vi.mocked(update{{ entity_name }}).mockResolvedValue(undefined);
+    const store = create{{ entity_name }}FormStore();
+    await store.loadEntity(7);
+    await store.onSaveClick();
+    expect(update{{ entity_name }}).toHaveBeenCalledTimes(1);
+    const dto = vi.mocked(update{{ entity_name }}).mock.calls[0][1];
+{{~   for d in date_cols ~}}
+{{~     if d.tz ~}}
+    expect(new Date(dto.{{ d.name }} as string).toISOString()).toBe({{ d.dto }});
+{{~     else ~}}
+    expect(dto.{{ d.name }}).toBe({{ d.detail }});
+{{~     end ~}}
+{{~   end ~}}
+  });
+{{~ end ~}}
+{{~ if has_nullable_date ~}}
+
+  it('empty or Invalid Date nullable date/time fields are sent as null', async () => {
+    vi.mocked(create{{ entity_name }}).mockResolvedValue({ id: 1 } as never);
+    const empty = create{{ entity_name }}FormStore();
+{{~   if has_required ~}}
+    fillRequired(empty);
+{{~   end ~}}
+    await empty.onSaveClick();
+    const invalid = create{{ entity_name }}FormStore();
+{{~   if has_required ~}}
+    fillRequired(invalid);
+{{~   end ~}}
+{{~   for d in date_cols ~}}
+{{~     if d.nullable ~}}
+    invalid.{{ d.name }} = dayjs('garbage');
+{{~     end ~}}
+{{~   end ~}}
+    await invalid.onSaveClick();
+    expect(create{{ entity_name }}).toHaveBeenCalledTimes(2);
+    for (const call of vi.mocked(create{{ entity_name }}).mock.calls) {
+      expect(call[0]).toEqual(expect.objectContaining({
+{{~   for d in date_cols ~}}
+{{~     if d.nullable ~}}
+        {{ d.name }}: null,
+{{~     end ~}}
+{{~   end ~}}
+      }));
+    }
+  });
+{{~ end ~}}
+{{~ if has_required_date ~}}
+
+  it('Invalid Date in a required date/time field is a validation error', async () => {
+    const store = create{{ entity_name }}FormStore();
+    fillRequired(store);
+{{~   for d in date_cols ~}}
+{{~     if !d.nullable ~}}
+    store.{{ d.name }} = dayjs('garbage');
+{{~     end ~}}
+{{~   end ~}}
+    await store.onSaveClick();
+    expect(MainStore.errorDialog.open).toBe(true);
+{{~   for d in date_cols ~}}
+{{~     if !d.nullable ~}}
+    expect(store.errors).toHaveProperty('{{ d.name }}');
+{{~     end ~}}
+{{~   end ~}}
+    expect(create{{ entity_name }}).not.toHaveBeenCalled();
+  });
+{{~ end ~}}
+{{~ if first_ts ~}}
+
+  it('handleDateTimeChange builds the value from date and time parts and ignores Invalid Date', () => {
+    const store = create{{ entity_name }}FormStore();
+    const fmt = () => store.{{ first_ts.name }}?.format('YYYY-MM-DDTHH:mm:ss') ?? null;
+    store.handleDateTimeChange('{{ first_ts.name }}', 'date', dayjs('2026-03-04T00:00:00'));
+    expect(fmt()).toBe('2026-03-04T00:00:00');
+    store.handleDateTimeChange('{{ first_ts.name }}', 'time', dayjs('2000-01-01T13:45:30'));
+    expect(fmt()).toBe('2026-03-04T13:45:00');
+    store.handleDateTimeChange('{{ first_ts.name }}', 'time', dayjs('garbage'));
+    expect(fmt()).toBe('2026-03-04T13:45:00');
+    store.handleDateTimeChange('{{ first_ts.name }}', 'date', dayjs('garbage'));
+    expect(fmt()).toBe('2026-03-04T13:45:00');
+    store.handleDateTimeChange('{{ first_ts.name }}', 'date', dayjs('2026-05-06T00:00:00'));
+    expect(fmt()).toBe('2026-05-06T13:45:00');
+    store.handleDateTimeChange('{{ first_ts.name }}', 'time', null);
+    expect(fmt()).toBe('2026-05-06T00:00:00');
+    store.handleDateTimeChange('{{ first_ts.name }}', 'date', null);
+    expect(fmt()).toBeNull();
   });
 {{~ end ~}}
 });

@@ -19,19 +19,16 @@
     if dto_col_set[vfk.column_name]; dto_vfks = dto_vfks | array.add vfk; end
   end
 
-
-  # Первый FK/VFK-фильтр — как в store.ts: сначала FK из dto_columns, затем VFK
-  first_fk = null
-  first_fk_setter = null
+  # Все FK/VFK-фильтры — как в store.ts: FK из dto_columns, затем VFK (Q-48 M-5: каждый, а не только первый).
+  # У каждого фильтра своё значение (10, 11, ...), остальные фильтры в запросе должны остаться undefined.
+  filters = []
   for col in dto_columns
-    if col.is_foreign_key && first_fk == null
-      first_fk = col.name | to_camel_case
-      first_fk_setter = "set" + (col.name | remove_id_suffix | to_pascal_case) + "Filter"
+    if col.is_foreign_key
+      filters = filters | array.add { key: (col.name | to_camel_case), setter: "set" + (col.name | remove_id_suffix | to_pascal_case) + "Filter" }
     end
   end
-  if first_fk == null && (dto_vfks | array.size) > 0
-    first_fk = dto_vfks[0].column_name | to_camel_case
-    first_fk_setter = "set" + (dto_vfks[0].column_name | remove_id_suffix | to_pascal_case) + "Filter"
+  for vfk in dto_vfks
+    filters = filters | array.add { key: (vfk.column_name | to_camel_case), setter: "set" + (vfk.column_name | remove_id_suffix | to_pascal_case) + "Filter" }
   end
 
   # Lookup-модули — как в store.ts (F-2, Q-24): мокаются только цели внутри генерации;
@@ -83,45 +80,48 @@ describe('{{ entity_name }}ListStore', () => {
     vi.mocked(get{{ entity_name }}s).mockResolvedValue({ items: [], total: 0 });
   });
 
-  it('loadData requests a 1-based page and stores the result', async () => {
+  // loadData calls the api synchronously (before its first await): no waitFor is needed for the request params
+  it('loadData requests a 1-based page, shows the loader and stores the result', async () => {
     const items = [{ id: 1 }] as never[];
     vi.mocked(get{{ entity_name }}s).mockResolvedValue({ items, total: 5 });
     const store = create{{ entity_name }}ListStore();
-    await store.loadData();
+    const loading = store.loadData();
+    expect(MainStore.loader).toBe(true);
     expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 25, search: undefined }));
+    await loading;
     expect(store.data).toEqual(items);
     expect(store.total).toBe(5);
     expect(MainStore.loader).toBe(false);
   });
 
-  it('onSearchClicked resets the page and passes the search text', async () => {
+  it('onSearchClicked resets the page and passes the search text', () => {
     const store = create{{ entity_name }}ListStore();
     store.page = 3;
     store.changeSearch('abc');
     store.onSearchClicked();
     expect(store.page).toBe(0);
-    await vi.waitFor(() => expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 1, search: 'abc' })));
+    expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 1, search: 'abc' }));
   });
 
-  it('clearSearch drops the search text and reloads', async () => {
+  it('clearSearch drops the search text and reloads', () => {
     const store = create{{ entity_name }}ListStore();
     store.changeSearch('abc');
     store.clearSearch();
     expect(store.searchField).toBe('');
-    await vi.waitFor(() => expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 1, search: undefined })));
+    expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 1, search: undefined }));
   });
 
-  it('setPage loads the requested page', async () => {
+  it('setPage loads the requested page', () => {
     const store = create{{ entity_name }}ListStore();
     store.setPage(2);
-    await vi.waitFor(() => expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 3 })));
+    expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 3 }));
   });
 
-  it('setPageSize resets the page and loads with the new size', async () => {
+  it('setPageSize resets the page and loads with the new size', () => {
     const store = create{{ entity_name }}ListStore();
     store.page = 4;
     store.setPageSize(50);
-    await vi.waitFor(() => expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 50 })));
+    expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 50 }));
   });
 
   it('deleteItem confirms, deletes and reloads', async () => {
@@ -135,20 +135,30 @@ describe('{{ entity_name }}ListStore', () => {
     expect(get{{ entity_name }}s).toHaveBeenCalledTimes(1);
     expect(MainStore.confirmDialog.open).toBe(false);
   });
-{{~ if first_fk ~}}
+{{~ for f in filters ~}}
+{{~   fi = for.index ~}}
 
-  it('setParentFilter passes the parent key to loadData', async () => {
+  it('setParentFilter({{ f.key }}) passes only that key to loadData', async () => {
     const store = create{{ entity_name }}ListStore();
-    store.setParentFilter('{{ first_fk }}', 9);
+    store.setParentFilter('{{ f.key }}', {{ 10 + fi }});
     await store.loadData();
-    expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ {{ first_fk }}: 9 }));
+    expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({
+{{~   for o in filters ~}}
+      {{ o.key }}: {{ if o.key == f.key }}{{ 10 + fi }}{{ else }}undefined{{ end }},
+{{~   end ~}}
+    }));
   });
 
-  it('{{ first_fk_setter }} resets the page and filters the list', async () => {
+  it('{{ f.setter }} resets the page and filters the list by {{ f.key }} only', () => {
     const store = create{{ entity_name }}ListStore();
     store.page = 2;
-    store.{{ first_fk_setter }}(4);
-    await vi.waitFor(() => expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({ page: 1, {{ first_fk }}: 4 })));
+    store.{{ f.setter }}({{ 10 + fi }});
+    expect(get{{ entity_name }}s).toHaveBeenCalledWith(expect.objectContaining({
+      page: 1,
+{{~   for o in filters ~}}
+      {{ o.key }}: {{ if o.key == f.key }}{{ 10 + fi }}{{ else }}undefined{{ end }},
+{{~   end ~}}
+    }));
   });
 {{~ end ~}}
 });
