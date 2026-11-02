@@ -134,6 +134,19 @@
       display_fk_names = display_fk_names | array.add col.name
     end
   end
+
+  # SortFields (B-24)
+  sort_fields = ['["id"] = "t.id"']
+  for col in dto_columns
+    sort_fields = sort_fields | array.add ('["' + (col.name | to_camel_case | string.downcase) + '"] = "t.' + (col.name | to_snake_case) + '"')
+  end
+  if has_is_active
+    sort_fields = sort_fields | array.add '["isactive"] = "t.is_active"'
+  end
+  if has_audit
+    sort_fields = sort_fields | array.add '["createdat"] = "t.created_at"'
+    sort_fields = sort_fields | array.add '["updatedat"] = "t.updated_at"'
+  end
 ~}}
 using Dapper;
 using Template_v1.Application.DTOs;
@@ -149,8 +162,8 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {
     private static readonly Dictionary<string, string> SortFields = new()
     {
-{{~ for col in dto_columns ~}}
-        ["{{ col.name | to_camel_case | string.downcase }}"] = "t.{{ col.name | to_snake_case }}"{{~ if !for.last ~}},{{~ end ~}}
+{{~ for s in sort_fields ~}}
+        {{ s }}{{ if !for.last }},{{ end }}
 {{~ end ~}}
     };
 
