@@ -6,6 +6,18 @@
     end
   end
 
+  # Q-47: только VFK, чья колонка рендерится (входит в dto_columns). VFK на скрытую колонку (tenant_id и др.)
+  # не дают ни поля, ни фильтра, ни Refs/lookup — иначе неиспользуемые SelectField/hiddenFields и мёртвые запросы
+  dto_col_set = {}
+  for col in dto_columns
+    dto_col_set[col.name] = true
+  end
+  dto_vfks = []
+  for vfk in virtual_foreign_keys
+    if dto_col_set[vfk.column_name]; dto_vfks = dto_vfks | array.add vfk; end
+  end
+
+
   has_is_active = false
   for col in columns
     if col.name == "is_active"; has_is_active = true; end
@@ -35,7 +47,7 @@ export const get{{ entity_name }}s = async (params: {
   {{ col.name | to_camel_case }}?: number;
 {{~   end ~}}
 {{~ end ~}}
-{{~ for vfk in virtual_foreign_keys ~}}
+{{~ for vfk in dto_vfks ~}}
   {{ vfk.column_name | to_camel_case }}?: number;
 {{~ end ~}}
 }): Promise<IPagedResult<I{{ entity_name }}ListDto>> => {

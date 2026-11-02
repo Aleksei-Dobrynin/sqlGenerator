@@ -7,8 +7,20 @@
       dto_columns = dto_columns | array.add col
     end
   end
-  vfk_cols = {}
+
+  # Q-47: только VFK, чья колонка рендерится (входит в dto_columns). VFK на скрытую колонку (tenant_id и др.)
+  # не дают ни поля, ни фильтра, ни Refs/lookup — иначе неиспользуемые SelectField/hiddenFields и мёртвые запросы
+  dto_col_set = {}
+  for col in dto_columns
+    dto_col_set[col.name] = true
+  end
+  dto_vfks = []
   for vfk in virtual_foreign_keys
+    if dto_col_set[vfk.column_name]; dto_vfks = dto_vfks | array.add vfk; end
+  end
+
+  vfk_cols = {}
+  for vfk in dto_vfks
     vfk_cols[vfk.column_name] = true
   end
 
@@ -50,7 +62,7 @@
     lookup_entity[fk.column_name] = fk.references_table | string.split "." | array.last | to_pascal_case
     lookup_local[fk.column_name] = generated_tables[fk.references_table] == true
   end
-  for vfk in virtual_foreign_keys
+  for vfk in dto_vfks
     lookup_entity[vfk.column_name] = vfk.references_table | string.split "." | array.last | to_pascal_case
     lookup_local[vfk.column_name] = generated_tables[vfk.references_table] == true
   end
@@ -62,7 +74,7 @@
       lookup_imports = lookup_imports | array.add lookup_entity[col.name]
     end
   end
-  for vfk in virtual_foreign_keys
+  for vfk in dto_vfks
     if lookup_local[vfk.column_name] && !lookup_seen[lookup_entity[vfk.column_name]]
       lookup_seen[lookup_entity[vfk.column_name]] = true
       lookup_imports = lookup_imports | array.add lookup_entity[vfk.column_name]

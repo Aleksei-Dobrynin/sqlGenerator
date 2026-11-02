@@ -6,6 +6,18 @@
     end
   end
 
+  # Q-47: только VFK, чья колонка рендерится (входит в dto_columns). VFK на скрытую колонку (tenant_id и др.)
+  # не дают ни поля, ни фильтра, ни Refs/lookup — иначе неиспользуемые SelectField/hiddenFields и мёртвые запросы
+  dto_col_set = {}
+  for col in dto_columns
+    dto_col_set[col.name] = true
+  end
+  dto_vfks = []
+  for vfk in virtual_foreign_keys
+    if dto_col_set[vfk.column_name]; dto_vfks = dto_vfks | array.add vfk; end
+  end
+
+
   has_is_active = false
   for col in columns
     if col.name == "is_active"; has_is_active = true; end
@@ -16,7 +28,7 @@
     if col.is_foreign_key; has_fk = true; end
   end
 
-  has_vfk = virtual_foreign_keys | array.size > 0
+  has_vfk = dto_vfks | array.size > 0
 
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
@@ -33,7 +45,7 @@
     lookup_entity[fk.column_name] = fk.references_table | string.split "." | array.last | to_pascal_case
     lookup_local[fk.column_name] = generated_tables | array.contains fk.references_table
   end
-  for vfk in virtual_foreign_keys
+  for vfk in dto_vfks
     lookup_entity[vfk.column_name] = vfk.references_table | string.split "." | array.last | to_pascal_case
     lookup_local[vfk.column_name] = generated_tables | array.contains vfk.references_table
   end
@@ -43,7 +55,7 @@
       lookup_imports = lookup_imports | array.add lookup_entity[col.name]
     end
   end
-  for vfk in virtual_foreign_keys
+  for vfk in dto_vfks
     if lookup_local[vfk.column_name] && !(lookup_imports | array.contains lookup_entity[vfk.column_name])
       lookup_imports = lookup_imports | array.add lookup_entity[vfk.column_name]
     end
@@ -76,7 +88,7 @@ class {{ entity_name }}ListStore {
   {{ col.name | remove_id_suffix | to_camel_case }}Refs: IRefOption[] = [];
 {{~   end ~}}
 {{~ end ~}}
-{{~ for vfk in virtual_foreign_keys ~}}
+{{~ for vfk in dto_vfks ~}}
   {{ vfk.column_name | to_camel_case }}Filter: number | null = null;
   {{ vfk.column_name | remove_id_suffix | to_camel_case }}Refs: IRefOption[] = [];
 {{~ end ~}}
@@ -100,7 +112,7 @@ class {{ entity_name }}ListStore {
         {{ col.name | to_camel_case }}: this.{{ col.name | to_camel_case }}Filter ?? undefined,
 {{~   end ~}}
 {{~ end ~}}
-{{~ for vfk in virtual_foreign_keys ~}}
+{{~ for vfk in dto_vfks ~}}
         {{ vfk.column_name | to_camel_case }}: this.{{ vfk.column_name | to_camel_case }}Filter ?? undefined,
 {{~ end ~}}
       });
@@ -124,7 +136,7 @@ class {{ entity_name }}ListStore {
         {{ col.name | remove_id_suffix | to_camel_case }}Result,
 {{~     end ~}}
 {{~   end ~}}
-{{~   for vfk in virtual_foreign_keys ~}}
+{{~   for vfk in dto_vfks ~}}
         {{ vfk.column_name | remove_id_suffix | to_camel_case }}Result,
 {{~   end ~}}
       ] = await Promise.all([
@@ -138,7 +150,7 @@ class {{ entity_name }}ListStore {
 {{~       end ~}}
 {{~     end ~}}
 {{~   end ~}}
-{{~   for vfk in virtual_foreign_keys ~}}
+{{~   for vfk in dto_vfks ~}}
 {{~     if lookup_local[vfk.column_name] ~}}
         get{{ lookup_entity[vfk.column_name] }}Lookup(),
 {{~     else ~}}
@@ -153,7 +165,7 @@ class {{ entity_name }}ListStore {
         this.{{ col.name | remove_id_suffix | to_camel_case }}Refs = {{ col.name | remove_id_suffix | to_camel_case }}Result;
 {{~     end ~}}
 {{~   end ~}}
-{{~   for vfk in virtual_foreign_keys ~}}
+{{~   for vfk in dto_vfks ~}}
         this.{{ vfk.column_name | remove_id_suffix | to_camel_case }}Refs = {{ vfk.column_name | remove_id_suffix | to_camel_case }}Result;
 {{~   end ~}}
       });
@@ -194,7 +206,7 @@ class {{ entity_name }}ListStore {
   };
 {{~   end ~}}
 {{~ end ~}}
-{{~ for vfk in virtual_foreign_keys ~}}
+{{~ for vfk in dto_vfks ~}}
 
   set{{ vfk.column_name | remove_id_suffix | to_pascal_case }}Filter = (id: number | null) => {
     this.{{ vfk.column_name | to_camel_case }}Filter = id;
@@ -262,7 +274,7 @@ class {{ entity_name }}ListStore {
     this.{{ col.name | remove_id_suffix | to_camel_case }}Refs = [];
 {{~   end ~}}
 {{~ end ~}}
-{{~ for vfk in virtual_foreign_keys ~}}
+{{~ for vfk in dto_vfks ~}}
     this.{{ vfk.column_name | to_camel_case }}Filter = null;
     this.{{ vfk.column_name | remove_id_suffix | to_camel_case }}Refs = [];
 {{~ end ~}}

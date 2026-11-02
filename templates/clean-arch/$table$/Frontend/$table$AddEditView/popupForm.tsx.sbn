@@ -51,11 +51,23 @@
       dto_columns = dto_columns | array.add col
     end
   end
+
+  # Q-47: только VFK, чья колонка рендерится (входит в dto_columns). VFK на скрытую колонку (tenant_id и др.)
+  # не дают ни поля, ни фильтра, ни Refs/lookup — иначе неиспользуемые SelectField/hiddenFields и мёртвые запросы
+  dto_col_set = {}
+  for col in dto_columns
+    dto_col_set[col.name] = true
+  end
+  dto_vfks = []
+  for vfk in virtual_foreign_keys
+    if dto_col_set[vfk.column_name]; dto_vfks = dto_vfks | array.add vfk; end
+  end
+
   has_fk = false
   for col in dto_columns
     if col.is_foreign_key; has_fk = true; end
   end
-  has_vfk = virtual_foreign_keys | array.size > 0
+  has_vfk = dto_vfks | array.size > 0
   has_refs = has_fk || has_vfk
 ~}}
 import { useEffect, useState } from 'react';

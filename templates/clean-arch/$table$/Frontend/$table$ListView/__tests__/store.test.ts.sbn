@@ -8,6 +8,18 @@
     end
   end
 
+  # Q-47: только VFK, чья колонка рендерится (входит в dto_columns). VFK на скрытую колонку (tenant_id и др.)
+  # не дают ни поля, ни фильтра, ни Refs/lookup — иначе неиспользуемые SelectField/hiddenFields и мёртвые запросы
+  dto_col_set = {}
+  for col in dto_columns
+    dto_col_set[col.name] = true
+  end
+  dto_vfks = []
+  for vfk in virtual_foreign_keys
+    if dto_col_set[vfk.column_name]; dto_vfks = dto_vfks | array.add vfk; end
+  end
+
+
   # Первый FK/VFK-фильтр — как в store.ts: сначала FK из dto_columns, затем VFK
   first_fk = null
   first_fk_setter = null
@@ -17,9 +29,9 @@
       first_fk_setter = "set" + (col.name | remove_id_suffix | to_pascal_case) + "Filter"
     end
   end
-  if first_fk == null && (virtual_foreign_keys | array.size) > 0
-    first_fk = virtual_foreign_keys[0].column_name | to_camel_case
-    first_fk_setter = "set" + (virtual_foreign_keys[0].column_name | remove_id_suffix | to_pascal_case) + "Filter"
+  if first_fk == null && (dto_vfks | array.size) > 0
+    first_fk = dto_vfks[0].column_name | to_camel_case
+    first_fk_setter = "set" + (dto_vfks[0].column_name | remove_id_suffix | to_pascal_case) + "Filter"
   end
 
   # Lookup-модули — как в store.ts (F-2, Q-24): мокаются только цели внутри генерации;
@@ -34,7 +46,7 @@
     lookup_entity[fk.column_name] = fk.references_table | string.split "." | array.last | to_pascal_case
     lookup_local[fk.column_name] = generated_tables[fk.references_table] == true
   end
-  for vfk in virtual_foreign_keys
+  for vfk in dto_vfks
     lookup_entity[vfk.column_name] = vfk.references_table | string.split "." | array.last | to_pascal_case
     lookup_local[vfk.column_name] = generated_tables[vfk.references_table] == true
   end
@@ -46,7 +58,7 @@
       lookup_imports = lookup_imports | array.add lookup_entity[col.name]
     end
   end
-  for vfk in virtual_foreign_keys
+  for vfk in dto_vfks
     if lookup_local[vfk.column_name] && !lookup_seen[lookup_entity[vfk.column_name]]
       lookup_seen[lookup_entity[vfk.column_name]] = true
       lookup_imports = lookup_imports | array.add lookup_entity[vfk.column_name]
