@@ -1,4 +1,7 @@
 {{~
+  # системные FK (tenant/audit): без FK/VFK-фильтров в ListFilter (Q-23)
+  system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]
+
   dto_columns = []
   for col in editable_columns
     if col.name != "tenant_id" && col.name != "is_active" && col.name != "is_deleted" && col.name != "deleted_at" && col.name != "deleted_by"
@@ -94,11 +97,11 @@ public class {{ entity_name }}ListFilter : PagedRequest
     public bool? IsActive { get; set; }
 {{~ end ~}}
 {{~ for fk in foreign_keys ~}}
-{{~   if fk.column_name == "tenant_id"; continue; end ~}}
+{{~   if system_fk_cols | array.contains fk.column_name; continue; end ~}}
     public {{ fk.csharp_type }}? {{ fk.column_name | to_pascal_case }} { get; set; }
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
-{{~   if vfk.column_name == "tenant_id"; continue; end ~}}
+{{~   if system_fk_cols | array.contains vfk.column_name; continue; end ~}}
     public {{ vfk.csharp_type }}? {{ vfk.column_name | to_pascal_case }} { get; set; }
 {{~ end ~}}
 }

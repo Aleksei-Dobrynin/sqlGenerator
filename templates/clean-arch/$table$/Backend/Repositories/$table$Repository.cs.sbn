@@ -1,4 +1,7 @@
 {{~
+  # системные FK (tenant/audit): без GetBy* и FK/VFK-фильтров (Q-23)
+  system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]
+
   dto_columns = []
   for col in editable_columns
     if col.name != "tenant_id" && col.name != "is_active" && col.name != "is_deleted" && col.name != "deleted_at" && col.name != "deleted_by"
@@ -230,11 +233,11 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
             .When(filter.IsActive, "t.is_active = @FilterIsActive", "FilterIsActive")
 {{~ end ~}}
 {{~ for fk in foreign_keys ~}}
-{{~   if fk.column_name == "tenant_id"; continue; end ~}}
+{{~   if system_fk_cols | array.contains fk.column_name; continue; end ~}}
             .When(filter.{{ fk.column_name | to_pascal_case }}, "t.{{ fk.column_name | to_snake_case }} = @Filter{{ fk.column_name | to_pascal_case }}", "Filter{{ fk.column_name | to_pascal_case }}")
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
-{{~   if vfk.column_name == "tenant_id"; continue; end ~}}
+{{~   if system_fk_cols | array.contains vfk.column_name; continue; end ~}}
             .When(filter.{{ vfk.column_name | to_pascal_case }}, "t.{{ vfk.column_name | to_snake_case }} = @Filter{{ vfk.column_name | to_pascal_case }}", "Filter{{ vfk.column_name | to_pascal_case }}")
 {{~ end ~}};
 
@@ -273,7 +276,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
     }
 
 {{~ for fk in foreign_keys ~}}
-{{~   if fk.column_name == "tenant_id"; continue; end ~}}
+{{~   if system_fk_cols | array.contains fk.column_name; continue; end ~}}
     public async Task<List<{{ entity_name }}ListDto>> GetBy{{ fk.column_name | remove_id_suffix | to_pascal_case }}({{ fk.csharp_type }} {{ fk.column_name | to_camel_case }}, int tenantId, IUnitOfWork uow)
     {
         return (await uow.Connection.QueryAsync<{{ entity_name }}ListDto>(
@@ -297,7 +300,7 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
     // ═══ Virtual Foreign Keys (inferred from naming conventions) ═══
 
 {{~ for vfk in virtual_foreign_keys ~}}
-{{~   if vfk.column_name == "tenant_id"; continue; end ~}}
+{{~   if system_fk_cols | array.contains vfk.column_name; continue; end ~}}
     public async Task<List<{{ entity_name }}ListDto>> GetBy{{ vfk.column_name | remove_id_suffix | to_pascal_case }}({{ vfk.csharp_type }} {{ vfk.column_name | to_camel_case }}, int tenantId, IUnitOfWork uow)
     {
         return (await uow.Connection.QueryAsync<{{ entity_name }}ListDto>(
