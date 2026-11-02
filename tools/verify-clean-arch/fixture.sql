@@ -12,7 +12,7 @@ CREATE TABLE demo.widget (
     note        TEXT,
     kind_id     INT          NOT NULL REFERENCES demo.ref_widget_kind(id),
     color_id    INT          REFERENCES demo.ref_widget_color(id),
-    priority   SMALLINT     NOT NULL,
+    priority    SMALLINT     NOT NULL,
     ext_uid     UUID,
     ratio       DOUBLE PRECISION,
     valid_from  DATE,
