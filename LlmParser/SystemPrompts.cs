@@ -33,6 +33,14 @@ IMPORTANT RULES:
    - BYTEA -> byte[]
    - JSON, JSONB -> string
    - Other types -> object
+   Also set ""SqlType"" for every column: the base PostgreSQL type as written in the DDL, lower case, without
+   length/precision parameters, aliases NOT normalized, multi-word types joined with single spaces:
+   - TIMESTAMPTZ -> ""timestamptz"", INTEGER -> ""integer"", INT -> ""int"", SERIAL -> ""serial"", DATE -> ""date""
+   - VARCHAR(255) -> ""varchar"", NUMERIC(10,2) -> ""numeric"", TIMESTAMP(3) -> ""timestamp""
+   - TIMESTAMP WITH TIME ZONE -> ""timestamp with time zone"", TIMESTAMP WITHOUT TIME ZONE -> ""timestamp without time zone"",
+     DOUBLE PRECISION -> ""double precision""
+   Templates use it for date/time fields (date = date only, timestamp = date+time without zone); without it a DateTime
+   column is edited as a date only and the time part is lost.
 5. EntityName should be PascalCase version of table_name (e.g., user_profile -> UserProfile, application_status -> ApplicationStatus)
 6. Column names should remain in their original case (usually snake_case)
 7. IsNullable = true unless NOT NULL is specified or column is PRIMARY KEY
@@ -55,6 +63,7 @@ OUTPUT JSON SCHEMA:
       {
         ""Name"": ""column_name"",
         ""CSharpType"": ""int"",
+        ""SqlType"": ""integer"",
         ""IsPrimaryKey"": true,
         ""IsForeignKey"": false,
         ""IsNullable"": false

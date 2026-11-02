@@ -29,6 +29,7 @@ Return a JSON array of table schemas:
       {
         ""Name"": ""column_name"",
         ""CSharpType"": ""int"",
+        ""SqlType"": ""integer"",
         ""IsPrimaryKey"": true,
         ""IsForeignKey"": false,
         ""IsNullable"": false
@@ -77,6 +78,22 @@ Return a JSON array of table schemas:
 | bytea | byte[] |
 | array types (e.g., integer[]) | corresponding[] (e.g., int[]) |
 
+## SqlType (base PostgreSQL type)
+
+Every column also gets `SqlType`: the base PostgreSQL type as written in the DDL, in lower case, without
+length/precision parameters, the same value the built-in regex parser produces:
+
+- keep the spelling of the DDL, do not normalize aliases: `TIMESTAMPTZ` -> `""timestamptz""`, `INTEGER` -> `""integer""`,
+  `INT` -> `""int""`, `SERIAL` -> `""serial""`
+- drop parameters: `VARCHAR(255)` -> `""varchar""`, `NUMERIC(10,2)` -> `""numeric""`, `TIMESTAMP(3)` -> `""timestamp""`
+- multi-word types are joined with single spaces: `TIMESTAMP WITH TIME ZONE` -> `""timestamp with time zone""`,
+  `TIMESTAMP WITHOUT TIME ZONE` -> `""timestamp without time zone""`, `DOUBLE PRECISION` -> `""double precision""`
+- examples: `""date""`, `""timestamp""`, `""timestamptz""`, `""varchar""`, `""integer""`
+
+Templates rely on it for date/time fields: `date` is a date-only field, `timestamp` / `timestamp without time zone`
+is a date+time without zone (wall time), `timestamptz` / `timestamp with time zone` is a moment. Without `SqlType` a
+`DateTime` column is edited as a date only and the time part is lost.
+
 ## Naming Conventions
 
 - **TableName**: Keep original snake_case (e.g., ""user_profiles"")
@@ -120,9 +137,11 @@ CREATE TABLE user_accounts (
     id SERIAL PRIMARY KEY,
     tenant_id INTEGER NOT NULL,
     email VARCHAR(255) NOT NULL,
+    birth_date DATE,
+    last_login_at TIMESTAMP,
     is_active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE departments (
@@ -147,12 +166,14 @@ Output JSON:
     ""TableName"": ""user_accounts"",
     ""EntityName"": ""UserAccounts"",
     ""Columns"": [
-      {""Name"": ""id"", ""CSharpType"": ""int"", ""IsPrimaryKey"": true, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""tenant_id"", ""CSharpType"": ""int"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""email"", ""CSharpType"": ""string"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""is_active"", ""CSharpType"": ""bool"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""created_at"", ""CSharpType"": ""DateTimeOffset"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""updated_at"", ""CSharpType"": ""DateTimeOffset"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false}
+      {""Name"": ""id"", ""CSharpType"": ""int"", ""SqlType"": ""serial"", ""IsPrimaryKey"": true, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""tenant_id"", ""CSharpType"": ""int"", ""SqlType"": ""integer"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""email"", ""CSharpType"": ""string"", ""SqlType"": ""varchar"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""birth_date"", ""CSharpType"": ""DateTime"", ""SqlType"": ""date"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": true},
+      {""Name"": ""last_login_at"", ""CSharpType"": ""DateTime"", ""SqlType"": ""timestamp"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": true},
+      {""Name"": ""is_active"", ""CSharpType"": ""bool"", ""SqlType"": ""boolean"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""created_at"", ""CSharpType"": ""DateTimeOffset"", ""SqlType"": ""timestamptz"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""updated_at"", ""CSharpType"": ""DateTimeOffset"", ""SqlType"": ""timestamp with time zone"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false}
     ],
     ""ForeignKeys"": [],
     ""VirtualForeignKeys"": []
@@ -161,17 +182,17 @@ Output JSON:
     ""TableName"": ""departments"",
     ""EntityName"": ""Departments"",
     ""Columns"": [
-      {""Name"": ""id"", ""CSharpType"": ""int"", ""IsPrimaryKey"": true, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""tenant_id"", ""CSharpType"": ""int"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""name"", ""CSharpType"": ""string"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""parent_id"", ""CSharpType"": ""int"", ""IsPrimaryKey"": false, ""IsForeignKey"": true, ""IsNullable"": true},
-      {""Name"": ""head_user_account_id"", ""CSharpType"": ""int"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": true},
-      {""Name"": ""is_active"", ""CSharpType"": ""bool"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""is_deleted"", ""CSharpType"": ""bool"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""created_at"", ""CSharpType"": ""DateTimeOffset"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""created_by"", ""CSharpType"": ""int"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": true},
-      {""Name"": ""updated_at"", ""CSharpType"": ""DateTimeOffset"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
-      {""Name"": ""updated_by"", ""CSharpType"": ""int"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": true}
+      {""Name"": ""id"", ""CSharpType"": ""int"", ""SqlType"": ""serial"", ""IsPrimaryKey"": true, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""tenant_id"", ""CSharpType"": ""int"", ""SqlType"": ""integer"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""name"", ""CSharpType"": ""string"", ""SqlType"": ""varchar"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""parent_id"", ""CSharpType"": ""int"", ""SqlType"": ""integer"", ""IsPrimaryKey"": false, ""IsForeignKey"": true, ""IsNullable"": true},
+      {""Name"": ""head_user_account_id"", ""CSharpType"": ""int"", ""SqlType"": ""integer"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": true},
+      {""Name"": ""is_active"", ""CSharpType"": ""bool"", ""SqlType"": ""boolean"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""is_deleted"", ""CSharpType"": ""bool"", ""SqlType"": ""boolean"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""created_at"", ""CSharpType"": ""DateTimeOffset"", ""SqlType"": ""timestamptz"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""created_by"", ""CSharpType"": ""int"", ""SqlType"": ""integer"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": true},
+      {""Name"": ""updated_at"", ""CSharpType"": ""DateTimeOffset"", ""SqlType"": ""timestamptz"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": false},
+      {""Name"": ""updated_by"", ""CSharpType"": ""int"", ""SqlType"": ""integer"", ""IsPrimaryKey"": false, ""IsForeignKey"": false, ""IsNullable"": true}
     ],
     ""ForeignKeys"": [
       {""ColumnName"": ""parent_id"", ""CSharpType"": ""int"", ""ReferencesTable"": ""departments"", ""ReferencesColumn"": ""id"", ""ConstraintName"": null}
