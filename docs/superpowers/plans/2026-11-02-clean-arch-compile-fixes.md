@@ -3237,6 +3237,27 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Wri
 
 ---
 
+### Task 35: Lookup на FK-цели вне генерации — заглушка (решение Q-24)
+
+**Решение Q-24 (✅ 2026-11-02, вариант A):** в store-шаблонах (`Frontend/$table$AddEditView/store.ts.sbn`, `Frontend/$table$ListView/store.ts.sbn`) и в тестах store (Task 32) lookup импортируется и вызывается ТОЛЬКО для целей, чья таблица есть в `all_tables` (по `table_name == references_table`); для остальных — без импорта, в `loadRefs` вместо вызова — `Promise.resolve([] as IRefOption[])` (сохраняет позиционную деструктуризацию) + комментарий `// TODO: lookup <Target> — таблица вне генерации, подключите хук проекта`. Поля `xxxRefs` остаются (`[]`).
+
+- [ ] **Step 1:** в header обоих store: `generated_tables = []` (имена `all_tables[].table_name`); `lookup_imports` наполнять только целями из `generated_tables`; ввести `lookup_local[col]` = true/false.
+- [ ] **Step 2:** в `Promise.all`: для `lookup_local` → `get<Target>Lookup()`, иначе `Promise.resolve([] as IRefOption[]) /* TODO: lookup <Target> … */`.
+- [ ] **Step 3: Проверка** — фикстура: добавить в `demo.widget` колонку `icon_id INT REFERENCES sys.custom_icon(id)` (таблицы `sys.custom_icon` в фикстуре нет) → харнесс TOTAL 0; в сген store `Widget` нет импорта `CustomIcon`, есть TODO и `Promise.resolve([] …)`. Backend при этом: `NULL::text /* TODO */ AS IconDisplayName` без JOIN (Task 23).
+- [ ] **Step 4: Коммит** — `fix(clean-arch): no lookup import for FK targets outside generation (Q-24)` + `Co-Authored-By`.
+
+---
+
+### Task 36: Entity-операции репозитория — по строке на элемент (решение 🤖 Q-27)
+
+**Files:** `Backend/Repositories/$table$Repository.cs.sbn` (GetEntityById SELECT, `Reconstitute(...)` аргументы, `Create` INSERT колонки/VALUES и анонимный объект параметров).
+
+- [ ] **Step 1:** заменить `{{~ if !for.last ~}},{{~ end ~}}` / `, {{~ end ~}}`-склейки на рендер по строке (`{{ x }}{{ if !for.last }},{{ end }}` без `~` у `if`), как в Task 6 fix; INSERT `(cols)`/`VALUES (...)` — по строке на колонку с ровным отступом. Сохранить CRLF, без голых LF.
+- [ ] **Step 2: Проверка** — харнесс TOTAL 0; в `out\Widget\Backend\Repositories\WidgetRepository.cs` GetEntityById/Reconstitute/Create — по строке на колонку; нет смешения окончаний.
+- [ ] **Step 3: Коммит** — `style(clean-arch): one line per column in entity operations (Q-27)` + `Co-Authored-By`.
+
+---
+
 ### Task E0: Аудит влияния движковых правок на все пресеты (условие Q-0)
 
 Выполняется **в каждой** задаче, меняющей `*.cs` движка (`Generator.cs`, `Parser.cs`, `LocaleGenerator.cs`, `StringExtensions`). Решение Q-0 (✅ 2026-11-02): ломающие правки движка разрешены при условии diff-аудита вывода всех пресетов.
@@ -3277,6 +3298,16 @@ Expected: для `default` — `rc=0` (вывод не изменился) **и�
 
 Статусы: ⬜ pending / ✅ accepted / ❌ rejected / 🔄 needs-discussion / 📋 defer. Решение по каждому — отдельной строкой сюда + задачей в план, только после явного «ок» оператора.
 
+> **Делегирование (2026-11-02):** оператор: «Разрешай все вопросы сам как считаешь правильным». Последующие решения помечены **🤖 (агент, по делегированию)** с обоснованием. Исключения, оставленные оператору: merge в `master`, git-теги, любые `push`.
+
+| Q | Тема | Решение 🤖 | Обоснование |
+|---|---|---|---|
+| Q-25 | Версия `default` после Task 17 (`ToPascalCase`) | `default-v4.0` | Меняются i18n-ключи/пропы многословных сущностей → breaking по ADR-0004 (major) |
+| Q-26 | Регрессия Task 12 Step 2 на реальных таблицах эталона: `task.task`/`org.bank_account` конфликтуют с существующими модулями эталона (CS0104/CS0101) | `fixture_real.sql` = реальный DDL эталона с переименованием схемы/таблиц (`regr.*`); конфликт имени с готовым модулем проекта — документируемое ограничение (генерировать сущность, уже существующую в проекте, не поддерживается) | Цель регрессии — структуры колонок/типов реальных таблиц, а не коллизия имён; коллизия — свойство целевого проекта, не шаблона |
+| Q-27 | Склейка строк (`{{~ if !for.last ~}}`) в `GetEntityById` SELECT, аргументах `Reconstitute`, параметрах `Create`/INSERT (Minor из BE2, B-24-класс) | Исправить циклами по строкам, как Task 6 fix → Task 36 | Читаемость сген-кода, единообразие с остальными SQL-списками |
+| Q-28 | Task 34 Step 1 — показ списка eslint оператору до правок | Не ждать: исправлять до `FRONTEND LINT OK`, список — в отчёте | Делегирование |
+| Q-29 | Task 14 — тексты правок документации на согласование | Писать без ожидания, отчёт в конце | Делегирование |
+
 | Q | Находки | Вопрос | Движок? | Статус |
 |---|---|---|---|---|
 | Q-0 | — | **Мета:** разрешено ли в рамках этой работы менять движок генератора (`Generator.cs`/`Parser.cs`/`LocaleGenerator.cs`)? `AGENTS.md`: «не менять генератор из-за дефектов шаблонов без явного запроса». От ответа зависят Q-2, Q-3, Q-5, Q-7, Q-8, Q-13, Q-17 | — | ✅ 2026-11-02: **разрешены и ломающие правки движка**, условие оператора — «тогда нужен аудит всех наборов шаблонов» → каждое движковое изменение сопровождается аудитом влияния на все пресеты (`clean-arch`, `default`; Task E0). Уточнение (✅ 2026-11-02): аудит = **diff вывода** каждого пресета до/после правки движка; отличия в `default` классифицируются (намеренно/регрессия); изменение вывода `default` → bump его версии |
@@ -3302,6 +3333,7 @@ Expected: для `default` — `rc=0` (вывод не изменился) **и�
 | Q-19 | — | дефект парсера (вне шаблонов): `UNIQUE (...)` распознаётся как колонка `unique` (см. `verify_regex/*Repository.cs:15`) — документировать в реестре / чинить | да | ❌ 2026-11-02: **не воспроизводится** — probe на текущем движке: `UNIQUE (tenant_id, code)`, `CONSTRAINT … UNIQUE`, `CHECK` пропускаются корректно (колонки `id, tenant_id, code, name`); `verify_regex/` — устаревший вывод старого парсера |
 | Q-22 | — | **(новое, вне аудита)** `Scriban 6.0.0` с известными уязвимостями: NU1904 critical GHSA-5wr9-m6jw-xx44, NU1903 high GHSA-24c8-4792-22hx / GHSA-7jvp-hj45-2f2m / GHSA-c875-h985-hvrc, NU1902 moderate GHSA-5rpf-x9jg-8j5p (вывод `dotnet run` 2026-11-02). Обновлять ли пакет (затронет рендер всех пресетов → E0) | да | ✅ 2026-11-02: вариант A — `7.5.3` (проверено: без известных уязвимостей; `6.6.0` всё ещё уязвима) **первой движковой задачей** → Task 1b |
 | Q-23 | B-2 (расшир.) | **(из исполнения T4)** `GetBy*` и FK-фильтры `ListFilter`/`GetList` для audit-FK `created_by`/`updated_by`/`deleted_by` | нет | ✅ 2026-11-02: вариант A — пропускать все системные FK (`tenant_id`, `created_by`, `updated_by`, `deleted_by`) в `GetBy*` и FK/VFK-фильтрах (тот же список, что Q-9b) → Task 33 |
+| Q-24 | F-2 (расшир.) | **(из исполнения BE2)** фронт: FK/VFK на таблицу, НЕ входящую в текущую генерацию (напр. `sys.custom_svg_icon`, `org.employee`) — импорт `@api/<Target>/useGet<Target>Lookup` несуществующего модуля → TS2307 | нет | ✅ 2026-11-02: вариант A — как Q-8 на бэке: без импорта, `xxxRefs = []` + `// TODO: lookup <Target>` → Task 35 |
 | Q-22b | — | **(из ревью Task 1b)** Scriban 7.5.3 сменил дефолты `TemplateContext`: `LimitToString` 0 → 1 МБ, `ObjectRecursionLimit` 0 → 20, `OnOutputLimit/OnStringLimit = Truncate` — вывод > 1 МБ **молча обрезается** (`TemplateContext.cs:804-822` исходников 7.5.3) | да | ✅ 2026-11-02: вариант B — **лимиты 7.x оставить, превышение → Throw** (явная ошибка рендера) + тест на большую схему → Task 1b (доп. коммит). Отклонены: A (вернуть 6.0: без лимитов), C (тихая обрезка) |
 | Q-20 | — | фронт: генерировать ли тесты store (`FRONTEND_TESTING.md` 90/80%; в эталоне фичевых тестов нет); ref-таблицы — полный CRUD vs `/api/refs/{table}` (`FRONTEND_API_PATTERN.md:24-25`) | нет | ✅ 2026-11-02 (Q-20a, тесты): вариант A — генерировать `__tests__/store.test.ts` для FormStore/ListStore + этап vitest в харнессе → Task 32. ✅ 2026-11-02 (Q-20b): вариант A — **как сейчас**: полный CRUD + собственный `/lookup` для `ref_*`; общий `/api/refs` эталона (белые списки `RefService.cs:11-16`, `RefRepository.cs:13-32`) не используется — изменений нет |
 | Q-21 | — | `Specs/template-authoring-guide.md` эталона не описывает `quote_ident`, `map_type`, `virtual_foreign_keys`, `virtual_all_tables` (`Generator.cs:353-367`) — обновлять ли (другой репо) | нет | ✅ 2026-11-02: вариант B — **оба гайда синхронно** (sqlGenerator + эталон) → Task 14 (тексты на согласование) |
