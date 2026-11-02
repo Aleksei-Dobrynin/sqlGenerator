@@ -34,6 +34,7 @@ if (-not (Test-Path $Sql)) { Stop-Infra "SQL file not found: $Sql" }
 if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\typescript\bin\tsc'))) { Stop-Infra "tsc not found in reference: $Ref" }
 if (-not (Test-Path (Join-Path $Ref 'new_backend_boilerplate'))) { Stop-Infra "Reference not found: $Ref" }
 if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\vitest\vitest.mjs'))) { Stop-Infra "vitest not found in reference: $Ref" }
+if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\eslint\bin\eslint.js'))) { Stop-Infra "eslint not found in reference: $Ref" }
 
 $out   = Join-Path $Work 'out'
 $be    = Join-Path $Work 'backend'
@@ -334,6 +335,21 @@ New-Item -ItemType Junction -Path (Join-Path $feRun 'node_modules') -Target (Joi
 $vitestCfg = Join-Path $feRun 'vitest.config.ts'
 if (-not (Test-Path $vitestCfg)) { Stop-Infra "vitest.config.ts not found in $refFe" }
 [System.IO.File]::WriteAllText($vitestCfg, ((Get-Content -Raw $vitestCfg) -replace '\b__dirname\b', 'import.meta.dirname'), (New-Object System.Text.UTF8Encoding($false)))
+# Isolation: in the COPY, the target folders of every generated entity are removed before the generated code is
+# copied in, so a reference file with the same entity name never gets into eslint or the vitest filter.
+# Guard: only a strict subfolder of frontend-run\src is ever removed (never frontend-run itself or node_modules).
+$feRunSrc = [System.IO.Path]::GetFullPath((Join-Path $feRun 'src')).TrimEnd('\') + '\'
+function Remove-FeRunDir([string]$rel) {
+    $p = [System.IO.Path]::GetFullPath((Join-Path $feRun $rel)).TrimEnd('\')
+    if (-not ($p + '\').StartsWith($feRunSrc, [System.StringComparison]::OrdinalIgnoreCase) -or ($p + '\').Length -le $feRunSrc.Length) {
+        Stop-Infra "refusing to remove '$p': not inside '$feRunSrc'"
+    }
+    if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
+}
+foreach ($e in $entities) {
+    $n = $e.Name
+    foreach ($rel in @("src\features\$n", "src\api\$n", "src\constants\DataModels\$n")) { Remove-FeRunDir $rel }
+}
 foreach ($e in $entities) {
     $n = $e.Name
     $f = Join-Path $e.FullName 'Frontend'
@@ -376,11 +392,14 @@ foreach ($e in $entities) {
     }
 }
 if ($lintTargets.Count -eq 0) { Stop-Infra 'no generated frontend folders to lint' }
-$eslintJs = Join-Path $feRun 'node_modules\eslint\bin\eslint.js'
-if (-not (Test-Path $eslintJs)) { Stop-Infra "eslint not found in reference: $Ref" }
+# eslint runs without --cache and without typed linting: it writes nothing into node_modules (the reference, through
+# the junction). Do not add --cache. Exit codes: 0 = clean, 1 = lint problems (stage failure),
+# >= 2 = eslint itself failed (config/plugin error, 'Oops', no files matched) -> INFRA.
 Push-Location $feRun
-try { node $eslintJs --max-warnings 0 @lintTargets } finally { Pop-Location }
-if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Write-Host "FRONTEND LINT OK ($($lintTargets.Count) folders)" }
+try { node (Join-Path $feRun 'node_modules\eslint\bin\eslint.js') --max-warnings 0 @lintTargets; $lintExit = $LASTEXITCODE }
+finally { Pop-Location }
+if ($lintExit -ge 2) { Stop-Infra "eslint failed to run (exit=$lintExit)" }
+if ($lintExit -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Write-Host "FRONTEND LINT OK ($($lintTargets.Count) folders)" }
 
 Write-Host "TOTAL FAILURES: $fail"
 exit $fail
