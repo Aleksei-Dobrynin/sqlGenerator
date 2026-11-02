@@ -54,7 +54,7 @@
 
 **По решениям владельца (разобраны 2026-11-02 по одному, все ✅/❌ — см. § «Открытые решения»):** B-5, B-7…B-12, B-14…B-16, B-20, B-22, B-23, B-26, B-27, F-8…F-10, F-13, F-15…F-20, версия (Q-1), Scriban (Q-22) → Task 1b, 13, 15–32. Без изменений по решению: Q-5 (плоская раскладка), Q-14 (`UserId`), Q-19 (не воспроизводится), Q-20b (ref-таблицы как есть).
 
-**Известные ограничения после плана (не регрессия, фиксируются):** `created_by/updated_by/deleted_by` заполняются `UserId` (решение Q-14 B) — на DDL эталона с FK на `org.employee` возможно FK-нарушение; таблицы без `tenant_id` не поддерживаются — `#error` (Q-18b); длина строк не валидируется, её ограничивает БД (Q-17 B); раскладка по модулям — ручная (Q-5 C); таблица без единой не-системной колонки даст `SET` без полей (B-6 edge); таблица с `deleted_at` без `is_deleted` (B-18-класс); LLM-путь с `csharp_type` вида `int?` (D-22).
+**Известные ограничения после плана (не регрессия, фиксируются):** вкладка родителя фильтрует по ПЕРВОМУ подходящему FK ребёнка (несколько FK на одного родителя, напр. `from_account_id`/`to_account_id`, — только первый; ревью T24); создание из вкладки в режиме `editMode='page'` не переносит контекст родителя (сейчас недостижимо — вкладки рендерятся в popup); гонка `loadEntity` в popupForm (поздний ответ после закрытия/открытия) — существовала до плана; T24 выпускается только вместе с T25 (выбор ключа без системных FK); `created_by/updated_by/deleted_by` заполняются `UserId` (решение Q-14 B) — на DDL эталона с FK на `org.employee` возможно FK-нарушение; таблицы без `tenant_id` не поддерживаются — `#error` (Q-18b); длина строк не валидируется, её ограничивает БД (Q-17 B); раскладка по модулям — ручная (Q-5 C); таблица без единой не-системной колонки даст `SET` без полей (B-6 edge); таблица с `deleted_at` без `is_deleted` (B-18-класс); LLM-путь с `csharp_type` вида `int?` (D-22).
 
 ## Порядок выполнения
 
@@ -2517,10 +2517,26 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
 ```
 
 - [ ] **Step 1: `mtmTabs.tsx.sbn`** — в header блок от `child_tables = []` до `has_virtual_children = …` (стр. 4-40) заменить сниппетом **C** (`entity_camel = …` оставить).
-- [ ] **Step 2: `mtmTabs.tsx.sbn` — `parent_key` (Task 24 Step 1)** — в обоих циклах условие выбора ключа дополнить исключением системных колонок:
+- [ ] **Step 2: `mtmTabs.tsx.sbn` — `parent_key` (Task 24 Step 1)** — ключ выбирается **тем же условием, что и вкладка** (не-системный И NOT NULL; уточнено по ревью T24 2026-11-02 — иначе вкладка по одному FK, а фильтр по другому). В обоих циклах:
 ```
-        if parent_key == "" && fk.references_table == table_name && !(system_fk_cols | array.contains fk.column_name); parent_key = fk.column_name | to_camel_case; end
+        if parent_key == "" && fk.references_table == table_name && !(system_fk_cols | array.contains fk.column_name)
+          for tc in child.columns
+            if tc.name == fk.column_name && !tc.is_nullable; parent_key = fk.column_name | to_camel_case; end
+          end
+        end
 ```
+(многострочный блок внутри `{{~ … ~}}`).
+- [ ] **Step 2b: Фикстура (по ревью T24)** — дописать в `tools/verify-clean-arch/fixture.sql` ребёнка, ссылающегося на родителя ТОЛЬКО audit-FK и обычным NOT NULL FK, где audit-FK объявлен первым:
+```sql
+CREATE TABLE demo.widget_audit_child (
+    id          SERIAL PRIMARY KEY,
+    tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
+    created_by  INT          REFERENCES demo.widget_owner(id),
+    owner_id    INT          NOT NULL REFERENCES demo.widget_owner(id),
+    note        TEXT
+);
+```
+Ожидание: у `WidgetOwner` вкладка `WidgetAuditChild` с `parentFilter={ key: 'ownerId', … }` (не `createdBy`); `WidgetOwner` из Task 23 уже в фикстуре.
 - [ ] **Step 3: `popupForm.tsx.sbn`** — блок `has_children` из Task 11f (два цикла по `all_tables`/`virtual_all_tables`) заменить сниппетом **C** и строкой `has_children = has_children || has_virtual_children`.
 - [ ] **Step 4: Проверка** — `verify.ps1` → `TOTAL FAILURES: 0`. `Widget` — вкладка только `WidgetNote` (`widget_id NOT NULL`); `WidgetOpt` (nullable VFK) — **не** вкладка (меняет ожидание Task 24 Step 6); `RefWidgetKind`, `RefWidgetColor` — `mtmTabs` в ветке «нет дочерних», `popupForm` с `maxWidth="sm"` без `FormSplitLayout`; `WidgetOwner` — без вкладок (`widget_event.owner_id` nullable).
 - [ ] **Step 5: Коммит** — `fix(clean-arch): mtm tabs only for NOT NULL non-system FKs, none for ref_* parents (Q-9b, F-13)` + `Co-Authored-By`.
@@ -3194,6 +3210,30 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Wr
 - [ ] **Step 1:** в header каждого из 3 файлов: `system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]`; во всех 8 guard-строках `if fk.column_name == "tenant_id"; continue; end` / `if vfk.column_name == "tenant_id"; continue; end` → `if system_fk_cols | array.contains fk.column_name; continue; end` (и `vfk.column_name`).
 - [ ] **Step 2: Проверка** — харнесс → BACKEND OK; в `out\Widget\Backend\**` нет `GetByCreatedBy/UpdatedBy/DeletedBy/Tenant` и фильтров `CreatedBy/UpdatedBy/DeletedBy/TenantId`; `GetByKind` остался.
 - [ ] **Step 3: Коммит** — `fix(clean-arch): skip system FKs (tenant/audit) in GetBy*/filters (Q-23)` + `Co-Authored-By`.
+
+---
+
+### Task 34: Этап eslint в харнессе (решение оператора 2026-11-02, по ревью T24)
+
+**Решение (✅ 2026-11-02):** харнесс прогоняет eslint эталона (`new_frontend_boilerplate/eslint.config.js`: react-hooks recommended и др.) по сген-фронту; **warnings = провал** (`--max-warnings 0`). Зависит от Task 32 (копия фронта эталона с junction `node_modules` — `frontend-run`).
+
+- [ ] **Step 1: Baseline (без правок шаблонов)** — в `tools/verify-clean-arch/verify.ps1` после этапа vitest добавить этап:
+```powershell
+# --- 6. eslint (config of the reference), warnings fail ---
+$lintTargets = @()
+foreach ($e in $entities) {
+    $n = $e.Name
+    foreach ($rel in @("src\features\$n", "src\api\$n", "src\constants\DataModels\$n")) {
+        if (Test-Path (Join-Path $feRun $rel)) { $lintTargets += $rel }
+    }
+}
+Push-Location $feRun
+try { node (Join-Path $feRun 'node_modules\eslint\bin\eslint.js') --max-warnings 0 @lintTargets } finally { Pop-Location }
+if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Write-Host 'FRONTEND LINT OK' }
+```
+Прогнать и **остановиться**: показать оператору список правил/количеств eslint по сген-коду ДО правок шаблонов.
+- [ ] **Step 2 (после согласования списка оператором):** исправить шаблоны до `FRONTEND LINT OK`; правила eslint эталона не отключать.
+- [ ] **Step 3: Коммит(ы)** — `test(tools): eslint stage in harness (warnings fail)` + фиксы шаблонов отдельными коммитами, каждый с `Co-Authored-By`.
 
 ---
 
