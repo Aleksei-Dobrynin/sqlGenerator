@@ -54,7 +54,7 @@
 
 **По решениям владельца (разобраны 2026-11-02 по одному, все ✅/❌ — см. § «Открытые решения»):** B-5, B-7…B-12, B-14…B-16, B-20, B-22, B-23, B-26, B-27, F-8…F-10, F-13, F-15…F-20, версия (Q-1), Scriban (Q-22) → Task 1b, 13, 15–32. Без изменений по решению: Q-5 (плоская раскладка), Q-14 (`UserId`), Q-19 (не воспроизводится), Q-20b (ref-таблицы как есть).
 
-**Известные ограничения после плана (не регрессия, фиксируются):** у таблиц с `is_active` И `is_deleted` удаление = `Deactivate()`, `is_deleted` не выставляется (прямое следствие Q-6a, как эталон `CompanyService`); физический `DELETE` при ссылающихся записях → PostgreSQL 23503 → 500 (маппинга в 409 нет); Domain-файл конфликтного имени называется `Task.cs`, класс внутри — `TaskEntity` (Q-18a); генерация сущности, уже существующей в целевом проекте (напр. `Task`, `BankAccount` в эталоне), даёт коллизии имён — не поддерживается (Q-26); вкладка родителя фильтрует по ПЕРВОМУ подходящему FK ребёнка (несколько FK на одного родителя, напр. `from_account_id`/`to_account_id`, — только первый; ревью T24); создание из вкладки в режиме `editMode='page'` не переносит контекст родителя (сейчас недостижимо — вкладки рендерятся в popup); гонка `loadEntity` в popupForm (поздний ответ после закрытия/открытия) — существовала до плана; T24 выпускается только вместе с T25 (выбор ключа без системных FK); `created_by/updated_by/deleted_by` заполняются `UserId` (решение Q-14 B) — на DDL эталона с FK на `org.employee` возможно FK-нарушение; таблицы без `tenant_id` не поддерживаются — `#error` (Q-18b); длина строк не валидируется, её ограничивает БД (Q-17 B); раскладка по модулям — ручная (Q-5 C); таблица без единой не-системной колонки даст `SET` без полей (B-6 edge); таблица с `deleted_at` без `is_deleted` (B-18-класс); LLM-путь с `csharp_type` вида `int?` (D-22); парсер склеивает многословные типы до снятия скобок — `timestamp(3) with time zone` → `DateTime` (а не `DateTimeOffset`), `character varying(100)` → `sql_type=character` (существовало до плана; правка меняет `CSharpType` и вывод `default` — вне скоупа, ревью T21); схемы из LLM/агентского разбора без `SqlType` → `sql_type=""` → `date` остаётся `DateTime` (T21); пресет `default`: `fk.references_table | to_pascal_case` без отрезания схемы (`store.tsx.sbn:35,40`) — `fin.ref_currency` → `FinRefCurrency` при EntityName `RefCurrency` (существовало до плана, ревью T17); FK без схемы (`REFERENCES account(id)`) при родителе `demo.account` не распознаётся как связь для вкладок (буквальное сравнение `references_table`, ревью T25); парсер не ставит `is_nullable=false` колонкам table-level PK (Q-36).
+**Известные ограничения после плана (не регрессия, фиксируются):** у таблиц с `is_active` И `is_deleted` удаление = `Deactivate()`, `is_deleted` не выставляется (прямое следствие Q-6a, как эталон `CompanyService`); физический `DELETE` при ссылающихся записях → PostgreSQL 23503 → 500 (маппинга в 409 нет); Domain-файл конфликтного имени называется `Task.cs`, класс внутри — `TaskEntity` (Q-18a); генерация сущности, уже существующей в целевом проекте (напр. `Task`, `BankAccount` в эталоне), даёт коллизии имён — не поддерживается (Q-26); вкладка родителя фильтрует по ПЕРВОМУ подходящему FK ребёнка (несколько FK на одного родителя, напр. `from_account_id`/`to_account_id`, — только первый; ревью T24); создание из вкладки в режиме `editMode='page'` не переносит контекст родителя (сейчас недостижимо — вкладки рендерятся в popup); гонка `loadEntity` в popupForm (поздний ответ после закрытия/открытия) — существовала до плана; T24 выпускается только вместе с T25 (выбор ключа без системных FK); `created_by/updated_by/deleted_by` заполняются `UserId` (решение Q-14 B) — на DDL эталона с FK на `org.employee` возможно FK-нарушение; таблицы без `tenant_id` не поддерживаются — `#error` (Q-18b); длина строк не валидируется, её ограничивает БД (Q-17 B); раскладка по модулям — ручная (Q-5 C); таблица без единой не-системной колонки даст `SET` без полей (B-6 edge); таблица с `deleted_at` без `is_deleted` (B-18-класс); LLM-путь с `csharp_type` вида `int?` (D-22); парсер склеивает многословные типы до снятия скобок — `timestamp(3) with time zone` → `DateTime` (а не `DateTimeOffset`), `character varying(100)` → `sql_type=character` (существовало до плана; правка меняет `CSharpType` и вывод `default` — вне скоупа, ревью T21); схемы из LLM/агентского разбора без `SqlType` → `sql_type=""` → `date` остаётся `DateTime` (T21); пресет `default`: `fk.references_table | to_pascal_case` без отрезания схемы (`store.tsx.sbn:35,40`) — `fin.ref_currency` → `FinRefCurrency` при EntityName `RefCurrency` (существовало до плана, ревью T17); FK без схемы (`REFERENCES account(id)`) при родителе `demo.account` не распознаётся как связь для вкладок (буквальное сравнение `references_table`, ревью T25); парсер не ставит `is_nullable=false` колонкам table-level PK (Q-36); имена таблиц — в единственном числе: `pluralize` к уже plural-имени даёт `settingses`, `newses` (ревью T15); одноимённые таблицы в разных схемах (`org.bank_account` + `fin.bank_account`) не поддерживаются — одна сущность/папка/маршрут.
 
 ## Порядок выполнения
 
@@ -1602,7 +1602,7 @@ Expected: `7`.
 ```bash
 cd "/d/Practice/sqlGenerator/templates/clean-arch/\$table\$"
 grep -rl 'route_name' . | while read -r f; do
-  perl -i -pe 's/route_name = entity_name \| to_snake_case/route_name = entity_name | to_kebab_case | pluralize/; s/\{\{ route_name \}\}s/{{ route_name }}/g' "$f"
+  perl -i -pe 's/route_name = entity_name \| to_snake_case/route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize/; s/\{\{ route_name \}\}s/{{ route_name }}/g' "$f"
 done
 grep -rn '{{ route_name }}s' . ; grep -rc 'to_kebab_case | pluralize' . | grep -v ':0' | wc -l
 ```
@@ -2565,7 +2565,7 @@ services.AddScoped<I{{ entity_name }}Service, {{ entity_name }}Service>();
 - [ ] **Step 2: `$table$_migration.sql.sbn`**
 ```
 {{~
-  route_name = entity_name | to_kebab_case | pluralize
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize  # Q-38: как в Task 15
 ~}}
 -- ═══════════════════════════════════════════════════════════════════════════
 -- {{ entity_name }}: права (коды = маршрут, Q-4) и аудит-триггер.
@@ -2586,7 +2586,7 @@ CREATE TRIGGER trg_audit_{{ table_name | string.replace "." "_" }}
 - [ ] **Step 3: `$table$_frontend.tsx.txt.sbn`**
 ```
 {{~
-  route_name = entity_name | to_kebab_case | pluralize
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize  # Q-38: как в Task 15
   entity_camel = entity_name | to_camel_case
 ~}}
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3316,6 +3316,7 @@ Expected: для `default` — `rc=0` (вывод не изменился) **и�
 | Q-35 | 🤖 Ревью T27: ключи колонок делят namespace `label:<entity>.*` со служебными (`title`, `new<E>`, `edit<E>`, `deleteConfirm`) — колонка `title` перетирает заголовок списка; дубли FK `kind_id`→`kind` с колонкой `kind` | Плоский контракт эталона сохраняется (в эталоне `label.json` тот же namespace: `docTemplate.title` + колонки); ключ колонки, совпавший со служебным, получает суффикс `Field` (`titleField`) — единым сниппетом во фрагменте, ListView и AddEdit; фрагмент дедуплицирует оставшиеся совпадения (первый выигрывает) + JSON-экранирование значений; битый `preset.json` → предупреждение в консоль (Task 27b) | Эталон разруливает коллизии вручную; генератор должен давать валидный JSON и верный заголовок без ручной правки |
 | Q-36 | 🤖 Ревью T25: junction-таблица с составным PK (`PRIMARY KEY (a_id, b_id)` на уровне таблицы) не даёт вкладку — парсер не выставляет `is_nullable=false` колонкам table-level PK | (a) в шаблоне: `(!tc.is_nullable \|\| tc.is_primary_key)`; движок не меняется | (b) правка парсера меняет вывод `default` (E0) — вне скоупа; известное ограничение парсера |
 | Q-37 | 🤖 Ревью T23: правило 1 — `Field()` при `name_kg` ИЛИ `name_en` (план) | Только при наличии ОБЕИХ (`&&`) | Эталонный `SqlI18n.Field` читает `{column}_kg` и `{column}_en` — при одной колонке SQL упадёт |
+| Q-38 | 🤖 Ревью T15/T16: источник маршрута; рассинхрон копий выражения в 10+ шаблонах не ловится сборкой | Маршрут = `table_name \| string.split "." \| array.last \| to_kebab_case \| pluralize` (не `entity_name`: `address_line_1` → `address-line-1s`, а `AddressLine1` → `address-line1s`) — во всех шаблонах, включая `Integration/` (Task 26); харнесс проверяет согласованность маршрута контроллера, фронтовых `/api/`, `/user/`, кодов прав и сида прав; фикстура — краевые имена (`address_line_1`, `order_status`, вторая схема) | Строковые литералы не проверяются компилятором; расхождение = 403/404 в рантайме |
 
 | Q | Находки | Вопрос | Движок? | Статус |
 |---|---|---|---|---|
