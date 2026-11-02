@@ -42,8 +42,10 @@ namespace SQLFileGenerator
             // `users`, `public.users`, `"User"`, `public."User"`, `"schema"."table"`.
             var tableRegex = new Regex(@"CREATE\s+TABLE\s+([\w.""]+)\s*\((.+?)\);", RegexOptions.IgnoreCase | RegexOptions.Singleline);
 
-            // Регулярное выражение для ALTER TABLE FK (имена таблиц/колонок допускают кавычки)
-            var alterTableFkRegex = new Regex(@"ALTER\s+TABLE\s+([\w.""]+)\s+ADD\s+CONSTRAINT\s+([\w.""]+)\s+FOREIGN\s+KEY\s+\(\s*""?(\w+)""?\s*\)\s+REFERENCES\s+([\w.""]+)(?:\s*\(\s*""?(\w+)""?\s*\))?;",
+            // Регулярное выражение для оператора ALTER TABLE целиком (Q-43): имя таблицы (допускает
+            // кавычки и `ONLY`) + тело до `;` вне строковых литералов/quoted-идентификаторов.
+            // FK-клаузы из тела разбирает ProcessAlterTableForeignKeys — их может быть несколько через запятую.
+            var alterTableFkRegex = new Regex(@"ALTER\s+TABLE\s+(?:ONLY\s+)?([\w.""]+)\s+((?:'[^']*'|""[^""]*""|[^;'""])*);",
                                            RegexOptions.IgnoreCase | RegexOptions.Singleline);
 
             // Регулярное выражение для ALTER TABLE ADD [CONSTRAINT ...] PRIMARY KEY (cols)
@@ -321,43 +323,66 @@ namespace SQLFileGenerator
             return (column, foreignKey);
         }
 
+        /// <summary>
+        /// Одна FK-клауза тела ALTER TABLE (после нормализации пробелов):
+        /// `ADD [CONSTRAINT name] FOREIGN KEY (col) REFERENCES table[(col)] [ON DELETE …/ON UPDATE …/…]`.
+        /// Композитные FK (`(a, b)`) не распознаются — как и раньше.
+        /// </summary>
+        private static readonly Regex AlterFkClauseRegex = new(
+            @"^ADD\s+(?:CONSTRAINT\s+([\w.""]+)\s+)?FOREIGN\s+KEY\s*\(\s*""?(\w+)""?\s*\)\s*REFERENCES\s+([\w.""]+)(?:\s*\(\s*""?(\w+)""?\s*\))?(?:\s.*)?$",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+        /// <summary>
+        /// Обрабатывает FK из `ALTER TABLE`. Q-43: один оператор может содержать несколько клауз через
+        /// запятую (`ADD CONSTRAINT fk_a FOREIGN KEY …, ADD CONSTRAINT fk_b FOREIGN KEY …;`) — тело
+        /// делится по запятым верхнего уровня, каждая FK-клауза даёт свой FK; не-FK клаузы
+        /// (`UNIQUE`/`CHECK`/…) пропускаются.
+        /// </summary>
         private static void ProcessAlterTableForeignKeys(string sqlScript, Dictionary<string, TableSchema> tableDict, Regex alterTableFkRegex)
         {
-            var alterTableMatches = alterTableFkRegex.Matches(sqlScript);
-            foreach (Match alterMatch in alterTableMatches)
+            foreach (Match alterMatch in alterTableFkRegex.Matches(sqlScript))
             {
                 var tableName = StripQuotes(alterMatch.Groups[1].Value);
-                var constraintName = StripQuotes(alterMatch.Groups[2].Value);
-                var columnName = alterMatch.Groups[3].Value;
-                var referencedTable = StripQuotes(alterMatch.Groups[4].Value);
-                var referencedColumn = alterMatch.Groups[5].Success ? alterMatch.Groups[5].Value : "id";
+                if (!tableDict.TryGetValue(tableName, out var tableSchema))
+                    continue;
 
-                if (tableDict.TryGetValue(tableName, out var tableSchema))
+                var body = Regex.Replace(alterMatch.Groups[2].Value, @"\s+", " ").Trim();
+                foreach (var clause in SplitColumnsDefinition(body))
                 {
-                    var column = tableSchema.Columns.FirstOrDefault(c =>
-                        c.Name.Equals(columnName, StringComparison.OrdinalIgnoreCase));
-
-                    if (column != null)
-                    {
-                        column.IsForeignKey = true;
-
-                        var existingFk = tableSchema.ForeignKeys.FirstOrDefault(fk =>
-                            fk.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
-
-                        if (existingFk == null)
-                        {
-                            tableSchema.ForeignKeys.Add(new ForeignKeyInfo
-                            {
-                                ColumnName = columnName,
-                                CSharpType = column.CSharpType,
-                                ReferencesTable = referencedTable,
-                                ReferencesColumn = referencedColumn,
-                                ConstraintName = constraintName
-                            });
-                        }
-                    }
+                    var clauseMatch = AlterFkClauseRegex.Match(clause);
+                    if (clauseMatch.Success)
+                        AddAlterTableForeignKey(tableSchema, clauseMatch);
                 }
             }
+        }
+
+        private static void AddAlterTableForeignKey(TableSchema tableSchema, Match clauseMatch)
+        {
+            var constraintName = clauseMatch.Groups[1].Success ? StripQuotes(clauseMatch.Groups[1].Value) : null;
+            var columnName = clauseMatch.Groups[2].Value;
+            var referencedTable = StripQuotes(clauseMatch.Groups[3].Value);
+            var referencedColumn = clauseMatch.Groups[4].Success ? clauseMatch.Groups[4].Value : "id";
+
+            var column = tableSchema.Columns.FirstOrDefault(c =>
+                c.Name.Equals(columnName, StringComparison.OrdinalIgnoreCase));
+            if (column == null)
+                return;
+
+            column.IsForeignKey = true;
+
+            var existingFk = tableSchema.ForeignKeys.FirstOrDefault(fk =>
+                fk.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
+            if (existingFk != null)
+                return;
+
+            tableSchema.ForeignKeys.Add(new ForeignKeyInfo
+            {
+                ColumnName = columnName,
+                CSharpType = column.CSharpType,
+                ReferencesTable = referencedTable,
+                ReferencesColumn = referencedColumn,
+                ConstraintName = constraintName
+            });
         }
 
         /// <summary>
