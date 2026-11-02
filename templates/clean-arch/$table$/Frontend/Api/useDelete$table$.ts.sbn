@@ -1,8 +1,8 @@
 {{~
-  route_name = entity_name | to_snake_case
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
 ~}}
 import http from '@api/https';
 
 export const delete{{ entity_name }} = async (id: number): Promise<void> => {
-  await http.http.delete(`/api/{{ route_name }}s/${id}`);
+  await http.http.delete(`/api/{{ route_name }}/${id}`);
 };

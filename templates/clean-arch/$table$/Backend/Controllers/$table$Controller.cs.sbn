@@ -1,5 +1,6 @@
 {{~
-  route_name = entity_name | to_snake_case
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
+  perm_name = entity_name | to_snake_case
 ~}}
 using Template_v1.API.Filters;
 using Template_v1.Application.DTOs;
@@ -8,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Template_v1.API.Controllers;
 
-[Route("api/{{ route_name }}s")]
+[Route("api/{{ route_name }}")]
 [RequireModule("TODO_module_code")] // TODO: Укажите код модуля
 public class {{ entity_name }}Controller : BaseController
 {
@@ -20,17 +21,17 @@ public class {{ entity_name }}Controller : BaseController
     }
 
     [HttpGet]
-    [RequirePermission("{{ route_name }}.read")]
+    [RequirePermission("{{ perm_name }}.read")]
     public async Task<IActionResult> GetList([FromQuery] {{ entity_name }}ListFilter filter)
         => Ok(await _service.GetList(filter, TenantId, Lang));
 
     [HttpGet("{id:int}")]
-    [RequirePermission("{{ route_name }}.read")]
+    [RequirePermission("{{ perm_name }}.read")]
     public async Task<IActionResult> GetById(int id)
         => Ok(await _service.GetById(id, TenantId, Lang));
 
     [HttpPost]
-    [RequirePermission("{{ route_name }}.create")]
+    [RequirePermission("{{ perm_name }}.create")]
     public async Task<IActionResult> Create([FromBody] Create{{ entity_name }}Dto dto)
     {
         var result = await _service.Create(dto, TenantId, UserId, Lang);
@@ -38,12 +39,12 @@ public class {{ entity_name }}Controller : BaseController
     }
 
     [HttpPut("{id:int}")]
-    [RequirePermission("{{ route_name }}.update")]
+    [RequirePermission("{{ perm_name }}.update")]
     public async Task<IActionResult> Update(int id, [FromBody] Update{{ entity_name }}Dto dto)
         => Ok(await _service.Update(id, dto, TenantId, UserId, Lang));
 
     [HttpDelete("{id:int}")]
-    [RequirePermission("{{ route_name }}.delete")]
+    [RequirePermission("{{ perm_name }}.delete")]
     public async Task<IActionResult> Delete(int id)
     {
         await _service.Delete(id, TenantId, UserId);
@@ -51,7 +52,7 @@ public class {{ entity_name }}Controller : BaseController
     }
 
     [HttpGet("lookup")]
-    [RequirePermission("{{ route_name }}.read")]
+    [RequirePermission("{{ perm_name }}.read")]
     public async Task<IActionResult> Lookup([FromQuery] string? search)
         => Ok(await _service.Lookup(search, TenantId));
 }

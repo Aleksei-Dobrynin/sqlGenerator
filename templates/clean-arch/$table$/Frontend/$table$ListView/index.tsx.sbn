@@ -22,7 +22,7 @@
     vfk_col_names = vfk_col_names | array.add vfk.column_name
   end
 
-  route_name = entity_name | to_snake_case
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 
   first_display_col = null
@@ -70,12 +70,12 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
   }, [store{{ if has_fk || has_vfk }}, parentKey, parentValue{{ end }}]);
 
   const handleCreate = () => {
-    if (editMode === 'page') navigate('/user/{{ route_name }}s/create');
+    if (editMode === 'page') navigate('/user/{{ route_name }}/create');
     else store.openCreatePanel();
   };
 
   const handleEdit = (id: number) => {
-    if (editMode === 'page') navigate(`/user/{{ route_name }}s/${id}/edit`);
+    if (editMode === 'page') navigate(`/user/{{ route_name }}/${id}/edit`);
     else store.openEditPanel(id);
   };
 

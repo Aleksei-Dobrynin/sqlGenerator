@@ -1,5 +1,5 @@
 {{~
-  route_name = entity_name | to_snake_case
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 ~}}
 import { useEffect, useState } from 'react';
@@ -32,12 +32,12 @@ const {{ entity_name }}AddEditView = observer(function {{ entity_name }}AddEditV
         <{{ entity_name }}AddEditBase store={store} />
       </Paper>
       <Box sx={{ '{{' }} display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 2 {{ '}}' }}>
-        <MuiButton onClick={() => navigate('/user/{{ route_name }}s')} data-cy="{{ entity_camel }}-page-cancel-btn">
+        <MuiButton onClick={() => navigate('/user/{{ route_name }}')} data-cy="{{ entity_camel }}-page-cancel-btn">
           {t('common:cancel')}
         </MuiButton>
         <MuiButton
           variant="contained"
-          onClick={() => store.onSaveClick(() => navigate('/user/{{ route_name }}s'))}
+          onClick={() => store.onSaveClick(() => navigate('/user/{{ route_name }}'))}
           disabled={store.isSaving}
           data-cy="{{ entity_camel }}-page-save-btn"
         >

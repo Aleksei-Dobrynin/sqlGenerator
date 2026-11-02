@@ -1,10 +1,10 @@
 {{~
-  route_name = entity_name | to_snake_case
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
 ~}}
 import http from '@api/https';
 import type { I{{ entity_name }}DetailDto } from '@constants/DataModels/{{ entity_name }}/{{ entity_name }}Types';
 
 export const get{{ entity_name }} = async (id: number): Promise<I{{ entity_name }}DetailDto> => {
-  const response = await http.http.get<I{{ entity_name }}DetailDto>(`/api/{{ route_name }}s/${id}`);
+  const response = await http.http.get<I{{ entity_name }}DetailDto>(`/api/{{ route_name }}/${id}`);
   return response.data;
 };

@@ -39,7 +39,7 @@
     vfk_col_names = vfk_col_names | array.add vfk.column_name
   end
 
-  route_name = entity_name | to_snake_case
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 
   # Сущность-цель lookup по FK/VFK (F-2): EntityName целевой таблицы, а не имя колонки

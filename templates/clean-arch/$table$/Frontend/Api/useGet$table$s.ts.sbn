@@ -16,7 +16,7 @@
     if col.is_foreign_key; has_fk = true; end
   end
 
-  route_name = entity_name | to_snake_case
+  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 ~}}
 import http from '@api/https';
@@ -39,6 +39,6 @@ export const get{{ entity_name }}s = async (params: {
   {{ vfk.column_name | to_camel_case }}?: number;
 {{~ end ~}}
 }): Promise<IPagedResult<I{{ entity_name }}ListDto>> => {
-  const response = await http.http.get<IPagedResult<I{{ entity_name }}ListDto>>('/api/{{ route_name }}s', { params });
+  const response = await http.http.get<IPagedResult<I{{ entity_name }}ListDto>>('/api/{{ route_name }}', { params });
   return response.data;
 };
