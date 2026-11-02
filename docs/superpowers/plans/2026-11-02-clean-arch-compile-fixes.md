@@ -321,6 +321,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 5:** `verify.ps1` → те же ошибки, что в RED-baseline Task 1 Step 3 (обновление не должно ни чинить, ни ломать сген-код).
 - [ ] **Step 6: Коммит** — `SQLFileGenerator.csproj` (+ `Generator.cs`, если правился); `build(deps): Scriban 6.0.0 → 7.5.3, closes GHSA-5wr9-m6jw-xx44 et al. (Q-22)` + `Co-Authored-By`.
 
+- [ ] **Step 7 (решение Q-22b ✅ B):** в `Generator.cs` (`new TemplateContext()`) превышение лимитов вывода/строк → исключение (`OnOutputLimit`/`OnStringLimit` = Throw; числовые лимиты 7.x не менять); тест в `SqlGenerator.Tests`: вывод > 1 МБ даёт ошибку, а не обрезку + генерация большой схемы без ошибок/обрезки; E0 повторно rc=0; отдельный коммит `fix(engine): Scriban 7 limits throw instead of silent truncation (Q-22b)`.
+
 > Конструкции Scriban, на которых держится план (словарь `{}` с индексной записью, `array.join ",\n"` с auto-indent, `string.split | array.last`, `continue`, иммутабельный `array.add`, объект-литерал), проверены probe'ом на 6.0.0; на 7.5.3 их подтверждают прогоны харнесса в последующих задачах. При расхождении — остановиться и показать оператору.
 
 ---
@@ -3183,6 +3185,18 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Wr
 
 ---
 
+### Task 33: Пропуск системных FK в `GetBy*` и FK/VFK-фильтрах (решение Q-23)
+
+**Решение Q-23 (✅ 2026-11-02, вариант A):** в тех же местах, что Task 4 (+ его VFK-фикс по ревью), вместо проверки только `tenant_id` пропускать список системных колонок `["tenant_id", "created_by", "updated_by", "deleted_by"]` (тот же список, что в Q-9b/Task 25): интерфейс репо `GetBy*` (FK и VFK), репозиторий `GetBy*` (FK и VFK) и `.When(filter.<FK/VFK>…)` в `GetList`, DTO `ListFilter` (FK и VFK). Эталон таких методов/фильтров не имеет.
+
+**Files:** `Backend/Interfaces/I$table$Repository.cs.sbn`, `Backend/Repositories/$table$Repository.cs.sbn`, `Backend/DTOs/$table$Dto.cs.sbn`
+
+- [ ] **Step 1:** в header каждого из 3 файлов: `system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]`; во всех 8 guard-строках `if fk.column_name == "tenant_id"; continue; end` / `if vfk.column_name == "tenant_id"; continue; end` → `if system_fk_cols | array.contains fk.column_name; continue; end` (и `vfk.column_name`).
+- [ ] **Step 2: Проверка** — харнесс → BACKEND OK; в `out\Widget\Backend\**` нет `GetByCreatedBy/UpdatedBy/DeletedBy/Tenant` и фильтров `CreatedBy/UpdatedBy/DeletedBy/TenantId`; `GetByKind` остался.
+- [ ] **Step 3: Коммит** — `fix(clean-arch): skip system FKs (tenant/audit) in GetBy*/filters (Q-23)` + `Co-Authored-By`.
+
+---
+
 ### Task E0: Аудит влияния движковых правок на все пресеты (условие Q-0)
 
 Выполняется **в каждой** задаче, меняющей `*.cs` движка (`Generator.cs`, `Parser.cs`, `LocaleGenerator.cs`, `StringExtensions`). Решение Q-0 (✅ 2026-11-02): ломающие правки движка разрешены при условии diff-аудита вывода всех пресетов.
@@ -3247,5 +3261,7 @@ Expected: для `default` — `rc=0` (вывод не изменился) **и�
 | Q-18 | B-16, B-27 | таблицы без `tenant_id` (шаблон безусловно пишет `TenantId`); имя сущности `Task` конфликтует с `System.Threading.Tasks.Task` | возможно | ✅ 2026-11-02 (Q-18a, имена): вариант A — Domain-класс `<Entity>Entity` по списку-исключению → Task 30. ✅ 2026-11-02 (Q-18b): вариант B — не поддерживаются, явный `#error` в Domain → Task 31 |
 | Q-19 | — | дефект парсера (вне шаблонов): `UNIQUE (...)` распознаётся как колонка `unique` (см. `verify_regex/*Repository.cs:15`) — документировать в реестре / чинить | да | ❌ 2026-11-02: **не воспроизводится** — probe на текущем движке: `UNIQUE (tenant_id, code)`, `CONSTRAINT … UNIQUE`, `CHECK` пропускаются корректно (колонки `id, tenant_id, code, name`); `verify_regex/` — устаревший вывод старого парсера |
 | Q-22 | — | **(новое, вне аудита)** `Scriban 6.0.0` с известными уязвимостями: NU1904 critical GHSA-5wr9-m6jw-xx44, NU1903 high GHSA-24c8-4792-22hx / GHSA-7jvp-hj45-2f2m / GHSA-c875-h985-hvrc, NU1902 moderate GHSA-5rpf-x9jg-8j5p (вывод `dotnet run` 2026-11-02). Обновлять ли пакет (затронет рендер всех пресетов → E0) | да | ✅ 2026-11-02: вариант A — `7.5.3` (проверено: без известных уязвимостей; `6.6.0` всё ещё уязвима) **первой движковой задачей** → Task 1b |
+| Q-23 | B-2 (расшир.) | **(из исполнения T4)** `GetBy*` и FK-фильтры `ListFilter`/`GetList` для audit-FK `created_by`/`updated_by`/`deleted_by` | нет | ✅ 2026-11-02: вариант A — пропускать все системные FK (`tenant_id`, `created_by`, `updated_by`, `deleted_by`) в `GetBy*` и FK/VFK-фильтрах (тот же список, что Q-9b) → Task 33 |
+| Q-22b | — | **(из ревью Task 1b)** Scriban 7.5.3 сменил дефолты `TemplateContext`: `LimitToString` 0 → 1 МБ, `ObjectRecursionLimit` 0 → 20, `OnOutputLimit/OnStringLimit = Truncate` — вывод > 1 МБ **молча обрезается** (`TemplateContext.cs:804-822` исходников 7.5.3) | да | ✅ 2026-11-02: вариант B — **лимиты 7.x оставить, превышение → Throw** (явная ошибка рендера) + тест на большую схему → Task 1b (доп. коммит). Отклонены: A (вернуть 6.0: без лимитов), C (тихая обрезка) |
 | Q-20 | — | фронт: генерировать ли тесты store (`FRONTEND_TESTING.md` 90/80%; в эталоне фичевых тестов нет); ref-таблицы — полный CRUD vs `/api/refs/{table}` (`FRONTEND_API_PATTERN.md:24-25`) | нет | ✅ 2026-11-02 (Q-20a, тесты): вариант A — генерировать `__tests__/store.test.ts` для FormStore/ListStore + этап vitest в харнессе → Task 32. ✅ 2026-11-02 (Q-20b): вариант A — **как сейчас**: полный CRUD + собственный `/lookup` для `ref_*`; общий `/api/refs` эталона (белые списки `RefService.cs:11-16`, `RefRepository.cs:13-32`) не используется — изменений нет |
 | Q-21 | — | `Specs/template-authoring-guide.md` эталона не описывает `quote_ident`, `map_type`, `virtual_foreign_keys`, `virtual_all_tables` (`Generator.cs:353-367`) — обновлять ли (другой репо) | нет | ✅ 2026-11-02: вариант B — **оба гайда синхронно** (sqlGenerator + эталон) → Task 14 (тексты на согласование) |
