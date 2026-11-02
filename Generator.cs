@@ -129,6 +129,22 @@ namespace SQLFileGenerator
         }
 
         /// <summary>
+        /// Создаёт контекст рендера Scriban, общий для всех шаблонов движка.
+        /// Решение Q-22b: числовые лимиты Scriban 7.x (LimitToString = 1 048 576, OutputLimit = null →
+        /// LimitToString, ObjectRecursionLimit = 20) оставлены по умолчанию, но их превышение должно быть
+        /// ЯВНОЙ ошибкой рендера (ScriptRuntimeException), а не тихой обрезкой с "..." (дефолт 7.x —
+        /// ScriptLimitBehavior.Truncate): обрезанный сгенерированный код недопустим.
+        /// </summary>
+        public static TemplateContext CreateTemplateContext()
+        {
+            return new TemplateContext
+            {
+                OnOutputLimit = ScriptLimitBehavior.Throw,
+                OnStringLimit = ScriptLimitBehavior.Throw
+            };
+        }
+
+        /// <summary>
         /// Преобразует тип SQL в соответствующий тип C#.
         /// </summary>
         /// <param name="sqlType">Тип данных SQL</param>
@@ -366,7 +382,7 @@ namespace SQLFileGenerator
                 scriptObject.Import("remove_id_suffix", new Func<string, string>(StringExtensions.RemoveIdSuffix));
                 scriptObject.Import("quote_ident", new Func<string, string>(StringExtensions.QuoteIdent));
 
-                var context = new TemplateContext();
+                var context = CreateTemplateContext();
                 context.PushGlobal(scriptObject);
 
                 try
