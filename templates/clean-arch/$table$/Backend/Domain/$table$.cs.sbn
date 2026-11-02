@@ -129,7 +129,7 @@ public class {{ entity_name }}
 {{~ for col in columns ~}}
 {{~   if col.name == "deleted_at" ~}}
         DateTimeOffset? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
-{{~   else if col.is_nullable && col.csharp_type != "string" ~}}
+{{~   else if col.is_nullable && !col.is_primary_key && col.csharp_type != "string" ~}}
         {{ col.csharp_type }}? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
 {{~   else if col.csharp_type == "string" && col.is_nullable ~}}
         string? {{ col.name | to_camel_case }}{{ if !for.last }},{{ end }}
