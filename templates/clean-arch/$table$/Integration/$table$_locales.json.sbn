@@ -26,6 +26,7 @@
   end
   entity_camel = entity_name | to_camel_case
 
+  # BEGIN snippet label_key
   # Ключ локали колонки (Q-35): label:<entityCamel>.<ключ>; FK/VFK — после remove_id_suffix.
   # Совпадение со служебным ключом сущности (title, new<Entity>, edit<Entity>, deleteConfirm, isActive) → суффикс Field.
   # Сниппет продублирован в Integration/_locales.json, ListView/index.tsx, AddEditView/base.tsx — держать одинаковым.
@@ -48,6 +49,7 @@
     end
     label_key[col.name] = col_key
   end
+  # END snippet label_key
 
   # Ключи label:<entityCamel>.* — те же, что используют шаблоны ListView/AddEditView (Q-13).
   # Q-35: повторяющийся ключ (FK kind_id и колонка kind → kind) выдаётся один раз — первое вхождение;

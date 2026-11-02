@@ -8,6 +8,7 @@
 
   # TS-вид колонки (F-3, Q-7b): number | bool | date | datetime | string (fallback)
   # ts_wall (Q-42): datetime без зоны (timestamp) — «время на стене», шлётся без offset; timestamptz — момент (toISOString)
+  # BEGIN snippet ts_kind
   ts_kind = {}
   ts_wall = {}
   for col in dto_columns
@@ -27,6 +28,7 @@
       ts_kind[col.name] = "string"
     end
   end
+  # END snippet ts_kind
 
   has_is_active = false
   for col in columns

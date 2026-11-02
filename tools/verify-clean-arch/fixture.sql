@@ -123,3 +123,11 @@ CREATE TABLE fin.ref_currency (
     tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
     name        VARCHAR(200) NOT NULL
 );
+
+-- Task 54 (Q-51): FK без схемы (REFERENCES ref_widget_kind(id) при demo.ref_widget_kind) — фронт резолвит цель как бэк
+CREATE TABLE demo.widget_badge (
+    id          SERIAL PRIMARY KEY,
+    tenant_id   INT          NOT NULL REFERENCES sys.tenant(id),
+    label       VARCHAR(100) NOT NULL,
+    kind_id     INT          NOT NULL REFERENCES ref_widget_kind(id)
+);

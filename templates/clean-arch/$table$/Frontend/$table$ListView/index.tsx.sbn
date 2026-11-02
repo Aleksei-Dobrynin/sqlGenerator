@@ -37,6 +37,7 @@
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 
+  # BEGIN snippet label_key
   # Ключ локали колонки (Q-35): label:<entityCamel>.<ключ>; FK/VFK — после remove_id_suffix.
   # Совпадение со служебным ключом сущности (title, new<Entity>, edit<Entity>, deleteConfirm, isActive) → суффикс Field.
   # Сниппет продублирован в Integration/_locales.json, ListView/index.tsx, AddEditView/base.tsx — держать одинаковым.
@@ -59,6 +60,7 @@
     end
     label_key[col.name] = col_key
   end
+  # END snippet label_key
 
   # Имя в диалоге удаления — та же цепочка, что display собственной строки на бэке (Lookup, T23 review):
   # name → title → ФИО → первая NOT NULL строковая колонка (не PK/FK/системная) → String(row.id)

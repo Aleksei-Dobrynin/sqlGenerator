@@ -31,6 +31,7 @@
     filters = filters | array.add { key: (vfk.column_name | to_camel_case), setter: "set" + (vfk.column_name | remove_id_suffix | to_pascal_case) + "Filter" }
   end
 
+  # BEGIN snippet fk_target
   # Резолвер цели FK/VFK — держать одинаковым с Repository (Q-40/Q-51): references_table без учёта регистра;
   # иначе — по имени после последней «.», если у одной из сторон нет схемы и такая таблица ровно одна.
   # Индексы — словари (LoopLimit); all_tables общие для всех шаблонов — только чтение.
@@ -74,6 +75,7 @@
     end
     ret null
   end
+  # END snippet fk_target
 
   # Lookup-модули — как в store.ts (F-2, Q-24, Q-51): мокаются только цели внутри генерации;
   # для цели вне генерации store вызывает заглушку Promise.resolve([]) — мок не нужен

@@ -20,6 +20,7 @@
 
   # TS-вид колонки (F-3, Q-7b): number | bool | date | datetime | string (fallback)
   # ts_wall (Q-42): datetime без зоны (timestamp) — «время на стене», шлётся без offset; timestamptz — момент (toISOString)
+  # BEGIN snippet ts_kind
   ts_kind = {}
   ts_wall = {}
   for col in dto_columns
@@ -39,6 +40,7 @@
       ts_kind[col.name] = "string"
     end
   end
+  # END snippet ts_kind
 
   has_datetime = false
   has_fk = false
@@ -66,6 +68,7 @@
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 
+  # BEGIN snippet fk_target
   # Резолвер цели FK/VFK — держать одинаковым с Repository (Q-40/Q-51): references_table без учёта регистра;
   # иначе — по имени после последней «.», если у одной из сторон нет схемы и такая таблица ровно одна.
   # Индексы — словари (LoopLimit); all_tables общие для всех шаблонов — только чтение.
@@ -109,6 +112,7 @@
     end
     ret null
   end
+  # END snippet fk_target
 
   # Сущность-цель lookup по FK/VFK (F-2): EntityName целевой таблицы, а не имя колонки
   # Q-24: lookup-хук импортируется только для целей, чья таблица входит в генерацию (резолвер Q-51)

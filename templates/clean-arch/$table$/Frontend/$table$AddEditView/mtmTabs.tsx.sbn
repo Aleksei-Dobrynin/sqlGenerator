@@ -5,6 +5,7 @@
   # Свой список, а не tc.is_system: движковый SystemColumns не содержит tenant_id и deleted_by
   system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]
 
+  # BEGIN snippet fk_target
   # Резолвер цели FK/VFK — держать одинаковым с Repository (Q-40/Q-51): references_table без учёта регистра;
   # иначе — по имени после последней «.», если у одной из сторон нет схемы и такая таблица ровно одна.
   # Индексы — словари (LoopLimit); all_tables общие для всех шаблонов — только чтение.
@@ -48,6 +49,7 @@
     end
     ret null
   end
+  # END snippet fk_target
 
   # Q-53: вкладка только для ребёнка с поддерживаемым PK — ровно одна PK-колонка id типа int/long
   # (то же условие, что #error в Backend/Domain, Q-39); junction с составным PK вкладку не даёт

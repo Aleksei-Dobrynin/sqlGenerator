@@ -30,6 +30,7 @@
   end
 
   # TS-вид колонки — как в store.ts (F-3, Q-7b, Q-42)
+  # BEGIN snippet ts_kind
   ts_kind = {}
   ts_wall = {}
   for col in dto_columns
@@ -49,7 +50,9 @@
       ts_kind[col.name] = "string"
     end
   end
+  # END snippet ts_kind
 
+  # BEGIN snippet fk_target
   # Резолвер цели FK/VFK — держать одинаковым с Repository (Q-40/Q-51): references_table без учёта регистра;
   # иначе — по имени после последней «.», если у одной из сторон нет схемы и такая таблица ровно одна.
   # Индексы — словари (LoopLimit); all_tables общие для всех шаблонов — только чтение.
@@ -93,6 +96,7 @@
     end
     ret null
   end
+  # END snippet fk_target
 
   # Lookup-модули — как в store.ts (F-2, Q-24, Q-51): мокаются только цели внутри генерации;
   # для цели вне генерации store вызывает заглушку Promise.resolve([]) — мок не нужен
