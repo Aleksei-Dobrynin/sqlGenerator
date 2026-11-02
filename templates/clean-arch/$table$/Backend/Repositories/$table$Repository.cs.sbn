@@ -78,77 +78,145 @@
     update_set = update_set | array.add "updated_by = @UpdatedBy"
   end
 
-  # Display-имя FK/VFK (Q-8, B-5): выражение по колонкам целевой таблицы из all_tables
-  #   name (+ name_kg и name_en → {Field()} i18n по @Lang) → title → last_name + first_name (+ middle_name)
-  #   → первая NOT NULL строковая колонка цели (не PK/FK/системная/служебная);
-  #   nullable name/title → COALESCE(…, id::text), как Lookup цели (B-25);
-  #   цель вне генерации / ничего не подошло → NULL::text без JOIN.
+  # Display-имя и поиск (Q-8, B-5, B-17, B-25, Q-40): ОДИН построитель выражения по колонкам таблицы —
+  # для Lookup/поиска текущей таблицы (алиас t) и для FK/VFK-display в списке (алиасы fk_*/vfk_*):
+  #   name (FK/VFK при name_kg И name_en → {Field()} i18n по @Lang; Lookup без lang — базовая name)
+  #   → title → ФИО concat_ws(' ', last_name, first_name[, middle_name])
+  #   → первая NOT NULL строковая колонка (не PK/FK/is_system/служебная) → <ref_col>::text;
+  #   nullable name/title и ФИО (NULLIF '') → COALESCE(…, <alias>.<ref_col>::text) — одинаково с Lookup цели.
+  #   FK/VFK на таблицу вне генерации → NULL::text без JOIN.
   # Словари all_tables общие для всех шаблонов — только чтение.
-  display_targets = []
+  display_skip_cols = ["tenant_id", "is_active", "is_deleted", "deleted_at", "deleted_by"]
+  dsp_self_ref = "id"
+  if primary_key && primary_key.name != null && primary_key.name != ""
+    dsp_self_ref = primary_key.name
+  end
+  dsp_requests = [{ key: "@self", alias: "t", ref_col: dsp_self_ref, i18n: false, cols: columns }]
+
+  # Цели FK/VFK: FK из dto_columns + все VFK
+  dsp_targets = []
   for col in dto_columns
     if col.is_foreign_key
-      fk_target = null
+      dsp_fk = null
       for fk in foreign_keys
-        if fk_target == null && fk.column_name == col.name
-          fk_target = fk.references_table
+        if fk.column_name == col.name
+          dsp_fk = fk
+          break
         end
       end
-      display_targets = display_targets | array.add { col_name: col.name, alias: "fk_" + (col.name | to_snake_case), target_table: fk_target }
+      dsp_targets = dsp_targets | array.add { col_name: col.name, alias: "fk_" + (col.name | to_snake_case), fk: dsp_fk }
     end
   end
   for vfk in virtual_foreign_keys
-    display_targets = display_targets | array.add { col_name: vfk.column_name, alias: "vfk_" + (vfk.column_name | to_snake_case), target_table: vfk.references_table }
+    dsp_targets = dsp_targets | array.add { col_name: vfk.column_name, alias: "vfk_" + (vfk.column_name | to_snake_case), fk: vfk }
   end
 
-  display_skip_cols = ["tenant_id", "is_active", "is_deleted", "deleted_at", "deleted_by"]
+  # Поиск цели в all_tables: references_table без учёта регистра; иначе — по имени после последней «.»,
+  # если такая таблица ровно одна. В JOIN остаётся references_table как в DDL.
   fk_display = {}
+  dsp_ref_cols = {}
   display_fk_names = []
-  for dt in display_targets
-    expr = null
-    for tbl in all_tables
-      if tbl.table_name != dt.target_table; continue; end
-      a = dt.alias
-      tcols = {}
-      for tc in tbl.columns
-        tcols[tc.name] = tc
+  for dt in dsp_targets
+    dsp_tbl = null
+    if dt.fk != null && dt.fk.references_table != null && dt.fk.references_table != ""
+      dsp_ref_tbl = dt.fk.references_table | string.downcase
+      for tbl in all_tables
+        if (tbl.table_name | string.downcase) == dsp_ref_tbl
+          dsp_tbl = tbl
+          break
+        end
       end
-      c_name = tcols["name"]
-      c_title = tcols["title"]
-      if c_name != null && c_name.csharp_type != "string"; c_name = null; end
-      if c_title != null && c_title.csharp_type != "string"; c_title = null; end
-      if c_name != null
-        if tcols["name_kg"] != null && tcols["name_en"] != null
-          expr = "{Field(\"" + a + "\")}"
-        else
-          expr = a + ".name"
-        end
-        if c_name.is_nullable
-          expr = "COALESCE(" + expr + ", " + a + ".id::text)"
-        end
-      else if c_title != null
-        expr = a + ".title"
-        if c_title.is_nullable
-          expr = "COALESCE(" + expr + ", " + a + ".id::text)"
-        end
-      else if tcols["last_name"] != null && tcols["first_name"] != null
-        expr = "concat_ws(' ', " + a + ".last_name, " + a + ".first_name"
-        if tcols["middle_name"] != null
-          expr = expr + ", " + a + ".middle_name"
-        end
-        expr = expr + ")"
-      else
-        for tc in tbl.columns
-          if expr == null && tc.csharp_type == "string" && !tc.is_nullable && !tc.is_primary_key && !tc.is_foreign_key && !tc.is_system && !(display_skip_cols | array.contains tc.name)
-            expr = a + "." + tc.name
+      if dsp_tbl == null
+        dsp_short = dsp_ref_tbl | string.split "." | array.last
+        dsp_matches = 0
+        dsp_cand = null
+        for tbl in all_tables
+          if (tbl.table_name | string.downcase | string.split "." | array.last) == dsp_short
+            dsp_matches = dsp_matches + 1
+            dsp_cand = tbl
           end
+        end
+        if dsp_matches == 1
+          dsp_tbl = dsp_cand
         end
       end
     end
-    if expr == null
-      fk_display[dt.col_name] = "NULL::text /* TODO: display-имя */"
+    if dsp_tbl == null
+      fk_display[dt.col_name] = "NULL::text /* TODO: display-имя (цель вне генерации) */"
     else
-      fk_display[dt.col_name] = expr
+      # колонка ссылки — references_column FK/VFK (VFK-резолвер ставит "id"); пусто → id
+      dsp_ref_col = dt.fk.references_column
+      if dsp_ref_col == null || dsp_ref_col == ""
+        dsp_ref_col = "id"
+      end
+      dsp_ref_cols[dt.col_name] = dsp_ref_col
       display_fk_names = display_fk_names | array.add dt.col_name
+      dsp_requests = dsp_requests | array.add { key: dt.col_name, alias: dt.alias, ref_col: dsp_ref_col, i18n: true, cols: dsp_tbl.columns }
+    end
+  end
+
+  # Построитель: dsp_display[key] — выражение отображения, dsp_search[key] — выражение поиска,
+  # dsp_has_col[key] — найдена ли колонка отображения (иначе <ref_col>::text)
+  dsp_display = {}
+  dsp_search = {}
+  dsp_has_col = {}
+  for dsp_rq in dsp_requests
+    dsp_alias = dsp_rq.alias
+    dsp_ref = dsp_alias + "." + dsp_rq.ref_col + "::text"
+    dsp_tcols = {}
+    for tc in dsp_rq.cols
+      dsp_tcols[tc.name] = tc
+    end
+    dsp_c_name = dsp_tcols["name"]
+    dsp_c_title = dsp_tcols["title"]
+    if dsp_c_name != null && dsp_c_name.csharp_type != "string"
+      dsp_c_name = null
+    end
+    if dsp_c_title != null && dsp_c_title.csharp_type != "string"
+      dsp_c_title = null
+    end
+    dsp_expr = null
+    dsp_srch = null
+    if dsp_c_name != null
+      dsp_srch = dsp_alias + ".name"
+      dsp_expr = dsp_srch
+      if dsp_rq.i18n && dsp_tcols["name_kg"] != null && dsp_tcols["name_en"] != null
+        dsp_expr = "{Field(\"" + dsp_alias + "\")}"
+      end
+      if dsp_c_name.is_nullable
+        dsp_expr = "COALESCE(" + dsp_expr + ", " + dsp_ref + ")"
+      end
+    else if dsp_c_title != null
+      dsp_srch = dsp_alias + ".title"
+      dsp_expr = dsp_srch
+      if dsp_c_title.is_nullable
+        dsp_expr = "COALESCE(" + dsp_expr + ", " + dsp_ref + ")"
+      end
+    else if dsp_tcols["last_name"] != null && dsp_tcols["first_name"] != null
+      dsp_srch = "concat_ws(' ', " + dsp_alias + ".last_name, " + dsp_alias + ".first_name"
+      if dsp_tcols["middle_name"] != null
+        dsp_srch = dsp_srch + ", " + dsp_alias + ".middle_name"
+      end
+      dsp_srch = dsp_srch + ")"
+      dsp_expr = "COALESCE(NULLIF(" + dsp_srch + ", ''), " + dsp_ref + ")"
+    else
+      for tc in dsp_rq.cols
+        if tc.csharp_type == "string" && !tc.is_nullable && !tc.is_primary_key && !tc.is_foreign_key && !tc.is_system && !(display_skip_cols | array.contains tc.name)
+          dsp_srch = dsp_alias + "." + tc.name
+          break
+        end
+      end
+      dsp_expr = dsp_srch
+    end
+    dsp_has_col[dsp_rq.key] = dsp_srch != null
+    if dsp_srch == null
+      dsp_srch = dsp_ref
+      dsp_expr = dsp_ref
+    end
+    dsp_display[dsp_rq.key] = dsp_expr
+    dsp_search[dsp_rq.key] = dsp_srch
+    if dsp_rq.key != "@self"
+      fk_display[dsp_rq.key] = dsp_expr
     end
   end
 
@@ -181,24 +249,6 @@
   if has_audit
     detail_select = detail_select | array.add "t.created_at AS CreatedAt"
     detail_select = detail_select | array.add "t.updated_at AS UpdatedAt"
-  end
-
-  # Колонка отображения/поиска (B-17, B-25): name → title → первая NOT NULL строка не-FK
-  display_col = null
-  for col in dto_columns
-    if col.name == "name" && col.csharp_type == "string"; display_col = col; end
-  end
-  if display_col == null
-    for col in dto_columns
-      if col.name == "title" && col.csharp_type == "string"; display_col = col; end
-    end
-  end
-  if display_col == null
-    for col in dto_columns
-      if display_col == null && col.csharp_type == "string" && !col.is_foreign_key && !col.is_nullable
-        display_col = col
-      end
-    end
   end
 
   # SortFields (B-24)
@@ -362,11 +412,11 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
               FROM {{ table_name }} t
 {{~ for fk in foreign_keys ~}}
 {{~   if !(display_fk_names | array.contains fk.column_name); continue; end ~}}
-              LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.id = t.{{ fk.column_name | to_snake_case }}
+              LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.{{ dsp_ref_cols[fk.column_name] }} = t.{{ fk.column_name | to_snake_case }}
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
 {{~   if !(display_fk_names | array.contains vfk.column_name); continue; end ~}}
-              LEFT JOIN {{ vfk.references_table }} vfk_{{ vfk.column_name | to_snake_case }} ON vfk_{{ vfk.column_name | to_snake_case }}.id = t.{{ vfk.column_name | to_snake_case }}
+              LEFT JOIN {{ vfk.references_table }} vfk_{{ vfk.column_name | to_snake_case }} ON vfk_{{ vfk.column_name | to_snake_case }}.{{ dsp_ref_cols[vfk.column_name] }} = t.{{ vfk.column_name | to_snake_case }}
 {{~ end ~}}
               WHERE t.id = @Id AND t.tenant_id = @TenantId{{ if has_is_deleted }} AND NOT t.is_deleted{{ end }}",
             new { Id = id, TenantId = tenantId, Lang = lang },
@@ -380,8 +430,8 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {{~ if has_is_deleted ~}}
             .Must("t.is_deleted = @IsDeletedFilter", "IsDeletedFilter", false)
 {{~ end ~}}
-{{~ if display_col ~}}
-            .When(filter.Search, "t.{{ display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search")
+{{~ if dsp_has_col["@self"] ~}}
+            .When(filter.Search, "{{ dsp_search["@self"] }} ILIKE '%' || @Search || '%'", "Search")
 {{~ else ~}}
             // Search: нет строковой колонки для поиска
 {{~ end ~}}
@@ -415,11 +465,11 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
               FROM {{ table_name }} t
 {{~ for fk in foreign_keys ~}}
 {{~   if !(display_fk_names | array.contains fk.column_name); continue; end ~}}
-              LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.id = t.{{ fk.column_name | to_snake_case }}
+              LEFT JOIN {{ fk.references_table }} fk_{{ fk.column_name | to_snake_case }} ON fk_{{ fk.column_name | to_snake_case }}.{{ dsp_ref_cols[fk.column_name] }} = t.{{ fk.column_name | to_snake_case }}
 {{~ end ~}}
 {{~ for vfk in virtual_foreign_keys ~}}
 {{~   if !(display_fk_names | array.contains vfk.column_name); continue; end ~}}
-              LEFT JOIN {{ vfk.references_table }} vfk_{{ vfk.column_name | to_snake_case }} ON vfk_{{ vfk.column_name | to_snake_case }}.id = t.{{ vfk.column_name | to_snake_case }}
+              LEFT JOIN {{ vfk.references_table }} vfk_{{ vfk.column_name | to_snake_case }} ON vfk_{{ vfk.column_name | to_snake_case }}.{{ dsp_ref_cols[vfk.column_name] }} = t.{{ vfk.column_name | to_snake_case }}
 {{~ end ~}}
               {where}
               {orderBy}
@@ -493,10 +543,10 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {{~ if has_is_active ~}}
             .Must("t.is_active = @IsActiveFilter", "IsActiveFilter", true)
 {{~ end ~}}
-{{~ if display_col ~}}
-            .When(search, "t.{{ display_col.name | to_snake_case }} ILIKE '%' || @Search || '%'", "Search");
+{{~ if dsp_has_col["@self"] ~}}
+            .When(search, "{{ dsp_search["@self"] }} ILIKE '%' || @Search || '%'", "Search");
 {{~ else ~}}
-            .When(search, "t.id::text ILIKE '%' || @Search || '%'", "Search"); // TODO: Настройте поля для поиска
+            .When(search, "{{ dsp_search["@self"] }} ILIKE '%' || @Search || '%'", "Search"); // TODO: Настройте поля для поиска
 {{~ end ~}}
 
         var where = wb.Build();
@@ -504,12 +554,10 @@ public class {{ entity_name }}Repository : I{{ entity_name }}Repository
         return await uow.Connection.QueryAsync<{{ entity_name }}LookupDto>(
             $@"SELECT
                 t.id AS Id,
-{{~ if display_col && display_col.is_nullable ~}}
-                COALESCE(t.{{ display_col.name | to_snake_case }}, t.id::text) AS DisplayName
-{{~ else if display_col ~}}
-                t.{{ display_col.name | to_snake_case }} AS DisplayName
+{{~ if dsp_has_col["@self"] ~}}
+                {{ dsp_display["@self"] }} AS DisplayName
 {{~ else ~}}
-                t.id::text AS DisplayName -- TODO: Замените на нужное поле
+                {{ dsp_display["@self"] }} AS DisplayName -- TODO: Замените на нужное поле
 {{~ end ~}}
               FROM {{ table_name }} t
               {where}
