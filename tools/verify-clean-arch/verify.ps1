@@ -35,6 +35,10 @@ if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\types
 if (-not (Test-Path (Join-Path $Ref 'new_backend_boilerplate'))) { Stop-Infra "Reference not found: $Ref" }
 if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\vitest\vitest.mjs'))) { Stop-Infra "vitest not found in reference: $Ref" }
 if (-not (Test-Path (Join-Path $Ref 'new_frontend_boilerplate\node_modules\eslint\bin\eslint.js'))) { Stop-Infra "eslint not found in reference: $Ref" }
+# Node >= 20.11: the vitest config copy uses import.meta.dirname (stage 6)
+$nodeVer = "$(& node --version)".Trim()
+if ($nodeVer -notmatch '^v(\d+)\.(\d+)\.') { Stop-Infra "cannot read node version: '$nodeVer'" }
+if ([int]$Matches[1] -lt 20 -or ([int]$Matches[1] -eq 20 -and [int]$Matches[2] -lt 11)) { Stop-Infra "node >= 20.11 required, found $nodeVer" }
 
 $out   = Join-Path $Work 'out'
 $be    = Join-Path $Work 'backend'
@@ -45,12 +49,16 @@ $fail  = 0
 
 # frontend-run\node_modules is a junction to the reference node_modules: remove the link FIRST (rmdir without /s
 # deletes only the link). Remove-Item -Recurse in PS 5.1 may walk into a junction and wipe the reference.
-if (Test-Path $feRun) {
+# Called here (leftover of an older run) and in the finally of stages 6-7 (no junction is left in $Work after a run).
+function Remove-FeRunJunction {
     $nm = Join-Path $feRun 'node_modules'
     if (Test-Path $nm) {
         cmd /c rmdir "$nm"
         if (Test-Path $nm) { Stop-Infra "cannot remove junction $nm" }
     }
+}
+if (Test-Path $feRun) {
+    Remove-FeRunJunction
     Remove-Item -Recurse -Force $feRun
 }
 foreach ($d in @($out, $be, $fe)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
@@ -329,77 +337,87 @@ if ($conBad.Count -gt 0) {
 # Nothing may be written into the reference node_modules (reachable through the junction): --no-cache (results
 # cache) and --configLoader runner (the default 'bundle' loader writes node_modules/.vite-temp). The runner loader
 # has no __dirname, so the COPY of vitest.config.ts uses import.meta.dirname instead.
-robocopy $refFe $feRun /E /XD node_modules dist coverage .git /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { Stop-Infra 'robocopy frontend failed' }
-New-Item -ItemType Junction -Path (Join-Path $feRun 'node_modules') -Target (Join-Path $refFe 'node_modules') | Out-Null
-$vitestCfg = Join-Path $feRun 'vitest.config.ts'
-if (-not (Test-Path $vitestCfg)) { Stop-Infra "vitest.config.ts not found in $refFe" }
-[System.IO.File]::WriteAllText($vitestCfg, ((Get-Content -Raw $vitestCfg) -replace '\b__dirname\b', 'import.meta.dirname'), (New-Object System.Text.UTF8Encoding($false)))
-# Isolation: in the COPY, the target folders of every generated entity are removed before the generated code is
-# copied in, so a reference file with the same entity name never gets into eslint or the vitest filter.
-# Guard: only a strict subfolder of frontend-run\src is ever removed (never frontend-run itself or node_modules).
-$feRunSrc = [System.IO.Path]::GetFullPath((Join-Path $feRun 'src')).TrimEnd('\') + '\'
-function Remove-FeRunDir([string]$rel) {
-    $p = [System.IO.Path]::GetFullPath((Join-Path $feRun $rel)).TrimEnd('\')
-    if (-not ($p + '\').StartsWith($feRunSrc, [System.StringComparison]::OrdinalIgnoreCase) -or ($p + '\').Length -le $feRunSrc.Length) {
-        Stop-Infra "refusing to remove '$p': not inside '$feRunSrc'"
+# Stages 6-7 run inside try/finally: the junction is removed in any case (stage failure, Stop-Infra/exit 100,
+# trapped terminating error), so no junction to the reference is left in $Work after the run.
+try {
+    robocopy $refFe $feRun /E /XD node_modules dist coverage .git /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { Stop-Infra 'robocopy frontend failed' }
+    New-Item -ItemType Junction -Path (Join-Path $feRun 'node_modules') -Target (Join-Path $refFe 'node_modules') | Out-Null
+    $vitestCfg = Join-Path $feRun 'vitest.config.ts'
+    if (-not (Test-Path $vitestCfg)) { Stop-Infra "vitest.config.ts not found in $refFe" }
+    [System.IO.File]::WriteAllText($vitestCfg, ((Get-Content -Raw $vitestCfg) -replace '\b__dirname\b', 'import.meta.dirname'), (New-Object System.Text.UTF8Encoding($false)))
+    # Isolation: in the COPY, the target folders of every generated entity are removed before the generated code is
+    # copied in, so a reference file with the same entity name never gets into eslint or the vitest filter.
+    # Guard: only a strict subfolder of frontend-run\src is ever removed (never frontend-run itself or node_modules).
+    $feRunSrc = [System.IO.Path]::GetFullPath((Join-Path $feRun 'src')).TrimEnd('\') + '\'
+    function Remove-FeRunDir([string]$rel) {
+        $p = [System.IO.Path]::GetFullPath((Join-Path $feRun $rel)).TrimEnd('\')
+        if (-not ($p + '\').StartsWith($feRunSrc, [System.StringComparison]::OrdinalIgnoreCase) -or ($p + '\').Length -le $feRunSrc.Length) {
+            Stop-Infra "refusing to remove '$p': not inside '$feRunSrc'"
+        }
+        if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
     }
-    if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
-}
-foreach ($e in $entities) {
-    $n = $e.Name
-    foreach ($rel in @("src\features\$n", "src\api\$n", "src\constants\DataModels\$n")) { Remove-FeRunDir $rel }
-}
-foreach ($e in $entities) {
-    $n = $e.Name
-    $f = Join-Path $e.FullName 'Frontend'
-    if (-not (Test-Path $f)) { continue }
-    $pairs = @(
-        @('Api',              "src\api\$n"),
-        @('Types',            "src\constants\DataModels\$n"),
-        @("${n}ListView",     "src\features\$n\${n}ListView"),
-        @("${n}AddEditView",  "src\features\$n\${n}AddEditView")
-    )
-    foreach ($p in $pairs) {
-        $src = Join-Path $f $p[0]
-        if (Test-Path $src) {
-            $dst = Join-Path $feRun $p[1]
-            New-Item -ItemType Directory -Force $dst | Out-Null
-            Copy-Item (Join-Path $src '*') $dst -Recurse -Force
+    foreach ($e in $entities) {
+        $n = $e.Name
+        foreach ($rel in @("src\features\$n", "src\api\$n", "src\constants\DataModels\$n")) { Remove-FeRunDir $rel }
+    }
+    foreach ($e in $entities) {
+        $n = $e.Name
+        $f = Join-Path $e.FullName 'Frontend'
+        if (-not (Test-Path $f)) { continue }
+        $pairs = @(
+            @('Api',              "src\api\$n"),
+            @('Types',            "src\constants\DataModels\$n"),
+            @("${n}ListView",     "src\features\$n\${n}ListView"),
+            @("${n}AddEditView",  "src\features\$n\${n}AddEditView")
+        )
+        foreach ($p in $pairs) {
+            $src = Join-Path $f $p[0]
+            if (Test-Path $src) {
+                $dst = Join-Path $feRun $p[1]
+                New-Item -ItemType Directory -Force $dst | Out-Null
+                Copy-Item (Join-Path $src '*') $dst -Recurse -Force
+            }
         }
     }
-}
-$testFiles = @(Get-ChildItem (Join-Path $feRun 'src\features') -Recurse -File -Filter '*.test.ts' |
-    Where-Object { $entities.Name -contains $_.Directory.Parent.Parent.Name })
-$expectedTests = 2 * $entities.Count
-if ($testFiles.Count -ne $expectedTests) {
-    Write-Host "FRONTEND TESTS FAIL: expected $expectedTests generated store tests, found $($testFiles.Count)"
-    $fail++
-} else {
-    $filters = @($entities | ForEach-Object { "src/features/$($_.Name)/" })
-    Push-Location $feRun
-    try { node (Join-Path $feRun 'node_modules\vitest\vitest.mjs') run --no-cache --configLoader runner @filters } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Write-Host "FRONTEND TESTS OK ($($testFiles.Count) files)" }
-}
-
-# --- 7. eslint with the reference config (new_frontend_boilerplate/eslint.config.js) over the generated code ---
-# Warnings fail the stage (--max-warnings 0). The reference rules are not relaxed here.
-$lintTargets = @()
-foreach ($e in $entities) {
-    $n = $e.Name
-    foreach ($rel in @("src\features\$n", "src\api\$n", "src\constants\DataModels\$n")) {
-        if (Test-Path (Join-Path $feRun $rel)) { $lintTargets += $rel }
+    $testFiles = @(Get-ChildItem (Join-Path $feRun 'src\features') -Recurse -File -Filter '*.test.ts' |
+        Where-Object { $entities.Name -contains $_.Directory.Parent.Parent.Name })
+    $expectedTests = 2 * $entities.Count
+    if ($testFiles.Count -ne $expectedTests) {
+        Write-Host "FRONTEND TESTS FAIL: expected $expectedTests generated store tests, found $($testFiles.Count)"
+        $fail++
+    } else {
+        $filters = @($entities | ForEach-Object { "src/features/$($_.Name)/" })
+        # TZ pinned to a non-zero offset (Q-48): date/wall/timestamptz expectations must not pass only on a UTC machine
+        $prevTz = $env:TZ
+        $env:TZ = 'Asia/Bishkek'
+        Push-Location $feRun
+        try { node (Join-Path $feRun 'node_modules\vitest\vitest.mjs') run --no-cache --configLoader runner @filters; $testExit = $LASTEXITCODE }
+        finally { Pop-Location; $env:TZ = $prevTz }
+        if ($testExit -ne 0) { Write-Host 'FRONTEND TESTS FAIL'; $fail++ } else { Write-Host "FRONTEND TESTS OK ($($testFiles.Count) files, TZ=Asia/Bishkek)" }
     }
+
+    # --- 7. eslint with the reference config (new_frontend_boilerplate/eslint.config.js) over the generated code ---
+    # Warnings fail the stage (--max-warnings 0). The reference rules are not relaxed here.
+    $lintTargets = @()
+    foreach ($e in $entities) {
+        $n = $e.Name
+        foreach ($rel in @("src\features\$n", "src\api\$n", "src\constants\DataModels\$n")) {
+            if (Test-Path (Join-Path $feRun $rel)) { $lintTargets += $rel }
+        }
+    }
+    if ($lintTargets.Count -eq 0) { Stop-Infra 'no generated frontend folders to lint' }
+    # eslint runs without --cache and without typed linting: it writes nothing into node_modules (the reference, through
+    # the junction). Do not add --cache. Exit codes: 0 = clean, 1 = lint problems (stage failure),
+    # >= 2 = eslint itself failed (config/plugin error, 'Oops', no files matched) -> INFRA.
+    Push-Location $feRun
+    try { node (Join-Path $feRun 'node_modules\eslint\bin\eslint.js') --max-warnings 0 @lintTargets; $lintExit = $LASTEXITCODE }
+    finally { Pop-Location }
+    if ($lintExit -ge 2) { Stop-Infra "eslint failed to run (exit=$lintExit)" }
+    if ($lintExit -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Write-Host "FRONTEND LINT OK ($($lintTargets.Count) folders)" }
+} finally {
+    Remove-FeRunJunction
 }
-if ($lintTargets.Count -eq 0) { Stop-Infra 'no generated frontend folders to lint' }
-# eslint runs without --cache and without typed linting: it writes nothing into node_modules (the reference, through
-# the junction). Do not add --cache. Exit codes: 0 = clean, 1 = lint problems (stage failure),
-# >= 2 = eslint itself failed (config/plugin error, 'Oops', no files matched) -> INFRA.
-Push-Location $feRun
-try { node (Join-Path $feRun 'node_modules\eslint\bin\eslint.js') --max-warnings 0 @lintTargets; $lintExit = $LASTEXITCODE }
-finally { Pop-Location }
-if ($lintExit -ge 2) { Stop-Infra "eslint failed to run (exit=$lintExit)" }
-if ($lintExit -ne 0) { Write-Host 'FRONTEND LINT FAIL'; $fail++ } else { Write-Host "FRONTEND LINT OK ($($lintTargets.Count) folders)" }
 
 Write-Host "TOTAL FAILURES: $fail"
 exit $fail
