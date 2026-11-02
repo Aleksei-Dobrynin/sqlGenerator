@@ -15,6 +15,7 @@ CREATE TABLE demo.widget (
     ext_uid     UUID,
     ratio       DOUBLE PRECISION,
     valid_from  DATE,
+    icon_id     INT          REFERENCES sys.custom_icon(id),
     is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
     is_deleted  BOOLEAN      NOT NULL DEFAULT FALSE,
     deleted_at  TIMESTAMPTZ,
