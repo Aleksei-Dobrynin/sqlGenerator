@@ -57,18 +57,16 @@ public class ScribanLimitsTests
     {
         // Каждая строка < LimitToString, но суммарный вывод 1.2 МБ > OutputLimit (= LimitToString).
         var half = new string('x', 600_000);
-        var ex = Assert.Throws<ScriptRuntimeException>(() =>
+        Assert.Throws<ScriptRuntimeException>(() =>
             Render(FileGenerator.CreateTemplateContext(), "{{ big }}{{ big }}", ("big", half)));
-        Assert.Contains("OutputLimit", ex.Message);
     }
 
     [Fact]
     public void EngineContext_StringConversionOverLimit_Throws()
     {
         var huge = new string('x', DefaultLimit + 10);
-        var ex = Assert.Throws<ScriptRuntimeException>(() =>
+        Assert.Throws<ScriptRuntimeException>(() =>
             Render(FileGenerator.CreateTemplateContext(), "{{ huge }}", ("huge", huge)));
-        Assert.Contains("Limit", ex.Message);
     }
 
     [Fact]
@@ -95,8 +93,8 @@ public class ScribanLimitsTests
                 FileGenerator.ProcessTemplatesDirectory(templatesDir, resultDir, table, new List<TableSchema> { table }));
             _output.WriteLine(console);
 
+            // Маркер движка (Generator.cs), не текст Scriban.
             Assert.Contains("Error rendering template", console);
-            Assert.Contains("OutputLimit", console);
             Assert.False(File.Exists(Path.Combine(resultDir, "BigOut.txt")),
                 "Превышение лимита не должно оставлять (обрезанный) файл");
         }
@@ -122,11 +120,11 @@ public class ScribanLimitsTests
             sw.Stop();
 
             var files = Directory.GetFiles(resultDir, "*", SearchOption.AllDirectories);
+            Assert.NotEmpty(files);
             _output.WriteLine($"{preset}: {files.Length} files, {sw.Elapsed.TotalSeconds:F1}s, max {files.Max(f => new FileInfo(f).Length)} bytes");
 
             Assert.DoesNotContain("Error rendering template", console);
             Assert.DoesNotContain("Error in template", console);
-            Assert.NotEmpty(files);
             var truncated = files.Where(f => File.ReadAllText(f).TrimEnd().EndsWith("...")).ToList();
             Assert.True(truncated.Count == 0, "Обрезанные файлы: " + string.Join(", ", truncated.Take(5)));
         }
