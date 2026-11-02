@@ -1,11 +1,35 @@
+# Clean-arch verification harness: generate -> SQL check -> dotnet build -> tsc.
+# Exit code: 0 = all green, 1..N = number of failed stages, 100 = infrastructure failure
+# (generator crashed / incomplete output / bad paths).
+# NOTE: parallel runs need unique -Gen (separate git worktree: dotnet run builds into its bin/obj)
+# and unique -Work (temp dir that is wiped on every run).
 param(
-    [string]$Gen          = 'D:\Practice\sqlGenerator',
+    [string]$Gen          = (Split-Path (Split-Path $PSScriptRoot)),
     [string]$Ref          = 'D:\Practice\core_clean_arch_template',
     [string]$Sql          = (Join-Path $PSScriptRoot 'fixture.sql'),
     [string]$Work         = (Join-Path $env:TEMP 'sqlgen-clean-arch-verify'),
     [string]$TemplatesRef = ''
 )
 $ErrorActionPreference = 'Stop'
+
+# Make all paths absolute (relative paths would break after Push-Location)
+$Gen  = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Gen)
+$Ref  = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Ref)
+$Work = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Work)
+$Sql  = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Sql)
+
+function Stop-Infra([string]$msg) { Write-Host "INFRA FAIL: $msg"; exit 100 }
+
+# Safety: $Work is wiped on every run, never let it point into the reference or generator repo
+foreach ($protected in @($Ref, $Gen)) {
+    $p = $protected.TrimEnd('\') + '\'
+    if (($Work.TrimEnd('\') + '\').StartsWith($p, [System.StringComparison]::OrdinalIgnoreCase)) {
+        Stop-Infra "Work dir '$Work' is inside '$protected'"
+    }
+}
+if (-not (Test-Path $Sql)) { Stop-Infra "SQL file not found: $Sql" }
+if (-not (Test-Path (Join-Path $Ref 'new_backend_boilerplate'))) { Stop-Infra "Reference not found: $Ref" }
+
 $out   = Join-Path $Work 'out'
 $be    = Join-Path $Work 'backend'
 $fe    = Join-Path $Work 'frontend'
@@ -19,23 +43,34 @@ $genArgs = @('run', '--project', (Join-Path $Gen 'SQLFileGenerator.csproj'), '--
              '--sql', $sql, '--output', $out, '--preset', 'clean-arch')
 if ($TemplatesRef) { $genArgs += @('--templates-ref', $TemplatesRef) }
 Push-Location $Gen
-try { & dotnet @genArgs | Out-Null } finally { Pop-Location }
-if ($LASTEXITCODE -ne 0) { throw 'Generator failed' }
-$entities = @(Get-ChildItem $out -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Backend') })
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'   # PS 5.1: stderr of native exe under 2>&1 must not throw
+try { $genOut = (& dotnet @genArgs 2>&1 | ForEach-Object { "$_" }) -join "`n"; $genExit = $LASTEXITCODE }
+finally { $ErrorActionPreference = $prevEap; Pop-Location }
+$entities = @()
+if (Test-Path $out) { $entities = @(Get-ChildItem $out -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Backend') }) }
+$tableCount = ([regex]::Matches((Get-Content -Raw $Sql), '(?im)^\s*CREATE\s+TABLE')).Count
+if ($genExit -ne 0 -or $genOut -cmatch 'An error occurred|not found|No tables' -or $entities.Count -ne $tableCount) {
+    Write-Host $genOut
+    Stop-Infra "generator failed or incomplete output (exit=$genExit, entities=$($entities.Count), CREATE TABLE=$tableCount)"
+}
+$genOut -split "`n" | Where-Object { $_ -like 'Templates:*' } | ForEach-Object { Write-Host $_ }
 Write-Host ('Entities: ' + (($entities | ForEach-Object { $_.Name }) -join ', '))
 
-# --- 2. SQL: dangling commas (B-6) ---
+# --- 2. SQL: dangling commas (B-6); the whole stage counts as ONE failure ---
+$sqlBad = 0
 Get-ChildItem $out -Recurse -Filter '*Repository.cs' | ForEach-Object {
     $text = Get-Content -Raw $_.FullName
-    if ($text -match ',\s*\r?\n\s*(WHERE|FROM)\b') {
+    if ($text -cmatch ',\s*\r?\n\s*(WHERE|FROM)\b') {
         Write-Host "SQL FAIL: dangling comma in $($_.Name)"
-        $fail++
+        $sqlBad++
     }
 }
+if ($sqlBad -gt 0) { $fail++ } else { Write-Host 'SQL OK' }
 
 # --- 3. Backend: copy of the reference + generated code + dotnet build ---
 robocopy (Join-Path $Ref 'new_backend_boilerplate') $be /E /XD bin obj tests .git /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw 'robocopy failed' }
+if ($LASTEXITCODE -ge 8) { Stop-Infra 'robocopy failed' }
 $map = [ordered]@{
     'Domain'       = 'src\Template_v1.Domain\Entities\Generated'
     'DTOs'         = 'src\Template_v1.Application\DTOs\Generated'
@@ -51,7 +86,7 @@ foreach ($e in $entities) {
         if (Test-Path $src) {
             $dst = Join-Path $be $map[$k]
             New-Item -ItemType Directory -Force $dst | Out-Null
-            Copy-Item (Join-Path $src '*') $dst -Force
+            Copy-Item (Join-Path $src '*') $dst -Force -Recurse
         }
     }
 }
@@ -74,7 +109,7 @@ foreach ($e in $entities) {
         if (Test-Path $src) {
             $dst = Join-Path $fe $p[1]
             New-Item -ItemType Directory -Force $dst | Out-Null
-            Copy-Item (Join-Path $src '*') $dst -Force
+            Copy-Item (Join-Path $src '*') $dst -Force -Recurse
         }
     }
 }
@@ -89,7 +124,7 @@ $tsconfig = @"
     "moduleResolution": "bundler", "allowImportingTsExtensions": true, "verbatimModuleSyntax": true,
     "moduleDetection": "force", "noEmit": true, "jsx": "react-jsx",
     "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true,
+    "noFallthroughCasesInSwitch": true, "noUncheckedSideEffectImports": true,
     "baseUrl": "$refU/src",
     "paths": {
       "@/*": ["./*"],
