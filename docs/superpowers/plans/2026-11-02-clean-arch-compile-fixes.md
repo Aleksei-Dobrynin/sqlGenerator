@@ -39,7 +39,7 @@
 | 11f | `TabSection`, `FormSplitLayout` (F-11, F-12) | ✅ | `e3c3949` |
 | 11g | Cancel, обёртка SearchBar (F-14, F-20) | ✅ | `c825fac` |
 | 12 | полная проверка (GREEN) | ✅ 2026-11-03: `verify.ps1` — 7 стадий OK на `fixture.sql` (16 сущностей) и `fixture_real.sql` (6); `dotnet test` 97/97; итоговый E0 против `master` — только ожидаемые отличия (`default`: camelCase Q-3/Q-25 и новые FK Q-43; `clean-arch`: −3 `public/locales/**`, +`Integration/`, +`__tests__/`) | `8c6e2aa`, `68220b7` |
-| 13 | версия `clean-arch-v2.0` | ✅ `preset.json` 2.0; тег — после merge, по команде оператора | `57dc89b` |
+| 13 | версия `clean-arch-v2.0` | ✅ `preset.json` 2.0; merge в `master` и тег `clean-arch-v2.0` (`c2fdbad`) — 2026-11-09 | `57dc89b` |
 | 14 | документация | ✅ гайд sqlGenerator, статусы аудита, статус плана; `AGENTS.md`/`SQL_GENERATOR_TEMPLATE_DEFECTS.md` — правки в рабочей копии без коммита (там чужие незакоммиченные правки); гайд эталона 📋 (Q-50) | `cc26c2e` … `8023657` |
 | 15 | маршруты kebab-plural (Q-2) | ✅ | `b282d29` … `9cae65b` |
 | 16 | коды прав = маршрут (Q-4, Q-4b) | ✅ | `874e230` … `eb41a17` |
@@ -71,7 +71,7 @@
 | — | Q-41 LoopLimit (регрессия ветки) | ✅ | `282c2f4` |
 | — | финальное ревью ветки: единый резолвер цели FK на фронте (Q-51), `SqlType` в подсказках MCP/LLM (Q-52), вкладки только у поддерживаемых детей (Q-53, Q-55), рендер-регрессии и идентичность копий сниппетов (Q-54), защита `-Work` | ✅ | `1e9bbc7` … `68220b7` |
 
-Открытые темы вне скоупа — OT-1 и OT-2 (§ «Скоуп», «Известные ограничения»). Отложено: синхронизация гайда эталона (Q-50).
+Открытые темы вне скоупа — OT-1 и OT-2 (§ «Скоуп», «Известные ограничения»). Синхронизация гайда эталона (Q-50) — закрыта 2026-11-09 (эталон `6cd8991`).
 
 ---
 
@@ -1542,7 +1542,7 @@ Expected: пустой diff по шаблонам `default` (меняться м
 - [ ] **Step 1:** `templates/clean-arch/preset.json` → `{ "name": "clean-arch", "version": "2.0", "localeSkeleton": false }` (поле `localeSkeleton` — из Task 27).
 - [ ] **Step 2:** финальный прогон Task 12 (Steps 1-3) на итоговом состоянии ветки.
 - [ ] **Step 3: Коммит** — `chore(clean-arch): preset version 2.0` + `Co-Authored-By`.
-- [ ] **Step 4:** после merge в `master` — `git tag clean-arch-v2.0` на merge-коммите. Merge и пуш тега — только по явной команде оператора.
+- [x] **Step 4:** после merge в `master` — `git tag clean-arch-v2.0` на merge-коммите. Merge и пуш тега — только по явной команде оператора.
 
 ---
 

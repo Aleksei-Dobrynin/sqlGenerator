@@ -84,10 +84,10 @@
 
 | ID | Сер. | Суть | Доказательство | Решение / задача | Статус |
 |---|---|---|---|---|---|
-| CA-X-1 | 🟡 | гайд эталона `Specs/template-authoring-guide.md` не описывает `quote_ident`, `map_type`, `virtual_foreign_keys`, `virtual_all_tables` | `Generator.cs:353-367` | Q-21 → Task 14 (оба гайда синхронно) | 📋 гайд sqlGenerator дописан — `cc26c2e` (Task 14); гайд эталона переехал в `Specs/tooling/CODEGEN_TEMPLATES.md` (незакоммиченная реструктуризация спек эталона) — правка отложена, Q-50 |
+| CA-X-1 | 🟡 | гайд эталона `Specs/template-authoring-guide.md` не описывает `quote_ident`, `map_type`, `virtual_foreign_keys`, `virtual_all_tables` | `Generator.cs:353-367` | Q-21 → Task 14 (оба гайда синхронно) | ✅ гайд sqlGenerator дописан — `cc26c2e` (Task 14); Q-50 закрыт 2026-11-09: `CODEGEN_TEMPLATES.md` эталона — указатель на `template-authoring-guide.md` sqlGenerator (эталон `6cd8991`) |
 | CA-X-2 | — | «`UNIQUE (...)` парсится как колонка `unique`» (вывод `verify_regex/*Repository.cs:15`) | probe 2026-11-02 на текущем движке: `UNIQUE`, `CONSTRAINT … UNIQUE`, `CHECK` пропускаются корректно; `verify_regex/` — устаревший вывод | Q-19 | ❌ |
 | CA-X-3 | 🔴 безоп. | `Scriban 6.0.0` с известными уязвимостями (NU1904 critical GHSA-5wr9-m6jw-xx44 и др.); `6.6.0` тоже уязвима, `7.5.3` — без известных | `dotnet list package --vulnerable` 2026-11-02; `SQLFileGenerator.csproj:49` | Q-22 → Task 1b; лимиты — Q-22b | ✅ `cf8743e`, `942684f`, `66c5951` |
-| CA-X-4 | 🔴 | `copy` шаблонов в `core_clean_arch_template/templates/clean-arch/` — устаревший снимок 2026-04-14 (раздельные Create/Update/List DTO, без `RequireModule`) | `git log -- templates` эталона: `ad85a0c 2026-04-14` | не эталон; судьба копии в репо эталона — вне плана | ➖ |
+| CA-X-4 | 🔴 | `copy` шаблонов в `core_clean_arch_template/templates/clean-arch/` — устаревший снимок 2026-04-14 (раздельные Create/Update/List DTO, без `RequireModule`) | `git log -- templates` эталона: `ad85a0c 2026-04-14` | не эталон; 2026-11-09 копия удалена, `.sqlgen.json` эталона → `clean-arch-v2.0` | ✅ эталон `6cd8991` |
 
 Связанные дефекты реестра: **D-28** (захардкоженный корневой namespace `Template_v1` — затрагивает и `clean-arch`; в план не включён, остаётся ⬜ в `SQL_GENERATOR_TEMPLATE_DEFECTS.md`).
 
@@ -97,12 +97,11 @@
 
 | Статус | Кол-во | Находки |
 |---|---|---|
-| ✅ исправлено | 46 | CA-B-1…9, CA-B-11…25, CA-B-27; CA-F-1…9, CA-F-11…20, CA-F-22; CA-X-3 |
-| ➖ оставлено по решению | 4 | CA-B-10, CA-F-10 (Q-5, плоская раскладка); CA-B-26 (Q-14, `UserId`); CA-X-4 (копия шаблонов в эталоне — вне плана) |
+| ✅ исправлено | 48 | CA-B-1…9, CA-B-11…25, CA-B-27; CA-F-1…9, CA-F-11…20, CA-F-22; CA-X-1, CA-X-3, CA-X-4 |
+| ➖ оставлено по решению | 3 | CA-B-10, CA-F-10 (Q-5, плоская раскладка); CA-B-26 (Q-14, `UserId`) |
 | ❌ не дефект | 2 | CA-F-21 (как в эталоне), CA-X-2 (Q-19, не воспроизводится) |
-| 📋 отложено | 1 | CA-X-1: гайд эталона — Q-50 (гайд sqlGenerator дописан, `cc26c2e`) |
 
-Каждую правку проверяли харнессом `tools/verify-clean-arch/verify.ps1` (`fixture.sql`, `fixture_real.sql`) и `dotnet test`. Финальный прогон на итоговом состоянии ветки (2026-11-03): 7 стадий OK на обеих фикстурах, `dotnet test` 97/97; версия пресета `clean-arch` 2.0 (`57dc89b`), тег `clean-arch-v2.0` — после merge.
+Каждую правку проверяли харнессом `tools/verify-clean-arch/verify.ps1` (`fixture.sql`, `fixture_real.sql`) и `dotnet test`. Финальный прогон на итоговом состоянии ветки (2026-11-03): 7 стадий OK на обеих фикстурах, `dotnet test` 97/97; версия пресета `clean-arch` 2.0 (`57dc89b`). 2026-11-09: ветка слита в `master` (fast-forward), тег `clean-arch-v2.0` на `c2fdbad`; эталон привязан к нему (`6cd8991`).
 
 Ограничения, которые остаются после исправлений, перечислены в «Известных ограничениях» плана (§ «Скоуп»). Среди них: `is_active` + `is_deleted` → `Deactivate()`; физический `DELETE` при ссылках → 500; `Task.cs`/`TaskEntity`; коллизии с уже существующими модулями (Q-26); таблицы без `tenant_id` и без PK `id` → `#error` (Q-18b, Q-39); `pluralize` для имён во множественном числе. Две открытые темы вынесены отдельно:
 - **OT-1** — движок пишет предупреждения в stdout, а MCP-сервер работает через stdio JSON-RPC. Предупреждение во время `GenerateFiles`/`QuickGenerate` может попасть в поток протокола.

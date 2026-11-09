@@ -8,7 +8,7 @@
 -- после миграции, создающей {{ table_name }}. Назначение прав ролям — вручную
 -- (ADMIN проходит проверки без явных прав).
 -- name: при необходимости заменить на русское название (как в сиде эталона)
--- Аудит-триггер пишет в sys.audit_log через sys.fn_audit_trigger() (нужна колонка id).
+-- Аудит-триггер пишет в sys.audit_log через sys.fn_audit_trigger() (нужна колонка id; с фазы 21 эталона — любого типа).
 -- ═══════════════════════════════════════════════════════════════════════════
 
 INSERT INTO auth.permission (name, code, resource, action, description, created_at, updated_at) VALUES
@@ -23,5 +23,5 @@ CREATE TRIGGER trg_audit_{{ table_name | string.replace "." "_" }}
     AFTER INSERT OR UPDATE OR DELETE ON {{ table_name }}
     FOR EACH ROW EXECUTE FUNCTION sys.fn_audit_trigger();
 {{~ else ~}}
--- аудит-триггер пропущен: sys.fn_audit_trigger() требует колонку id (BIGINT/INT)
+-- аудит-триггер пропущен: sys.fn_audit_trigger() требует колонку id
 {{~ end ~}}

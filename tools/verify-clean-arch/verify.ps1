@@ -184,7 +184,7 @@ $tsconfig = @"
       "react": ["$refU/node_modules/@types/react"], "react/*": ["$refU/node_modules/@types/react/*"],
       "react-dom": ["$refU/node_modules/@types/react-dom"], "react-dom/*": ["$refU/node_modules/@types/react-dom/*"],
       "chai": ["$refU/node_modules/@types/chai"],
-      "*": ["$refU/node_modules/*", "$refU/node_modules/@types/*"]
+      "*": ["$refU/node_modules/@types/*", "$refU/node_modules/*"]
     }
   },
   "include": ["src"]
