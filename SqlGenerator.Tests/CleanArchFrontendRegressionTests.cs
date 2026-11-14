@@ -300,6 +300,34 @@ CREATE TABLE widget_note (
     }
 
     // resolveVirtualFks: как CLI (Program.cs) — VFK по именам колонок до генерации
+    [Fact]
+    public void UiIds_ChildWithoutSchema_TabAndRevealMatchChildOwnIds()
+    {
+        // I1 (вариант A): сегмент ребёнка во вкладке и reveal — как в шаблонах самого ребёнка, схема родителя
+        // не наследуется; иначе reveal-префикс не совпал бы с id ListView ребёнка
+        const string sql = @"
+CREATE TABLE demo.widget (
+    id        SERIAL PRIMARY KEY,
+    tenant_id INT  NOT NULL REFERENCES sys.tenant(id),
+    name      TEXT NOT NULL
+);
+CREATE TABLE widget_note (
+    id        SERIAL PRIMARY KEY,
+    tenant_id INT  NOT NULL REFERENCES sys.tenant(id),
+    widget_id INT  NOT NULL REFERENCES demo.widget(id),
+    note      TEXT
+);";
+        WithGenerated(sql, read =>
+        {
+            var tabs = read("Widget/Frontend/WidgetAddEditView/mtmTabs.tsx");
+            Assert.Contains("data-ui=\"db.demo_widget.tabs.schema_name_missing_widget_note\"", tabs);
+            Assert.Contains("useUiReveal('db.schema_name_missing_widget_note'", tabs);
+            Assert.DoesNotContain("demo_widget_note", tabs);
+            Assert.Contains("uiId=\"db.schema_name_missing_widget_note.list\"", read("WidgetNote/Frontend/WidgetNoteListView/index.tsx"));
+            Assert.Contains("uiId=\"db.schema_name_missing_widget_note.form.note\"", read("WidgetNote/Frontend/WidgetNoteAddEditView/base.tsx"));
+        });
+    }
+
     private static void WithGenerated(string sql, Action<Func<string, string>> assert, bool resolveVirtualFks = false) =>
         WithGeneratedDir(sql, dir => assert(rel => File.ReadAllText(Path.Combine(dir, rel.Replace('/', Path.DirectorySeparatorChar)))), resolveVirtualFks);
 

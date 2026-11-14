@@ -132,14 +132,12 @@
   end
   # END snippet child_supported
 
-  # Сегмент сущности ребёнка для UI-id вкладки и reveal: своя схема (имя «схема.таблица» или schema_name элемента —
-  # в модели движка его пока нет), иначе схема родителя (core UI_IDS §2.2, вкладка — <схема>_<таблица> ребёнка)
+  # Сегмент сущности ребёнка для UI-id вкладки и reveal (core UI_IDS §2.2: вкладка — <схема>_<таблица> ребёнка) —
+  # ровно тот, что строят шаблоны самого ребёнка: схема из его имени или его schema_name (в модели движка его
+  # пока нет), иначе schema_name_missing. Схема родителя НЕ наследуется — иначе reveal-префикс разошёлся бы с id
+  # ListView ребёнка
   func ui_child_entity(uic_tbl)
-    uic_schema = uic_tbl.schema_name
-    if uic_schema == null || uic_schema == ""
-      uic_schema = ui_schema
-    end
-    ret ui_entity_of(uic_tbl.table_name, uic_schema)
+    ret ui_entity_of(uic_tbl.table_name, uic_tbl.schema_name)
   end
   has_children = child_tables | array.size > 0
   has_virtual_children = virtual_child_tables | array.size > 0
