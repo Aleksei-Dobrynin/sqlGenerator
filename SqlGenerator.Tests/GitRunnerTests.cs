@@ -38,7 +38,9 @@ public class GitRunnerTests
         try
         {
             readerThread.Start();
-            Thread.Sleep(200); // читатель успел встать в ReadFile
+            // best-effort: даём читателю встать в ReadFile. На очень медленной машине условие может
+            // не воспроизвестись (тест пройдёт и без фикса), но ложно он не упадёт.
+            Thread.Sleep(200);
             return action();
         }
         finally
@@ -72,5 +74,19 @@ public class GitRunnerTests
 
         Assert.Contains("did not finish within 1 s", ex.Message);
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(15), $"timeout took {sw.Elapsed}");
+    }
+
+    /// <summary>
+    /// Таймаут — общий дедлайн: git выходит через ~2 с, но фоновый внук держит stdout.
+    /// Раздельные ожидания дали бы ~2 + 3 = 5 с, общий дедлайн — ~3 с.
+    /// </summary>
+    [Fact]
+    public void Run_GrandchildHoldsStdout_SingleDeadlineForExitAndStreams()
+    {
+        var sw = Stopwatch.StartNew();
+        Assert.Throws<TimeoutException>(() =>
+            GitRunner.Run(Path.GetTempPath(), TimeSpan.FromSeconds(3), "-c", "alias.bg=!sleep 8 & sleep 2", "bg"));
+
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(4.5), $"deadline took {sw.Elapsed}");
     }
 }

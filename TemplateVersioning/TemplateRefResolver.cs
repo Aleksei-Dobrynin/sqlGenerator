@@ -24,10 +24,17 @@ public sealed class TemplateWorktree : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        var result = GitRunner.Run(_repoDir, "worktree", "remove", "--force", _worktreePath);
-        if (result.ExitCode != 0)
+        // Dispose не бросает: сбой уборки не должен превращать успешную генерацию в ошибку
+        string? failure;
+        try
+        {
+            var result = GitRunner.Run(_repoDir, "worktree", "remove", "--force", _worktreePath);
+            failure = result.ExitCode != 0 ? result.StdErr.Trim() : null;
+        }
+        catch (Exception ex) { failure = ex.Message; }
+        if (failure != null)
             Console.Error.WriteLine(
-                $"[sqlgen] Warning: git worktree remove failed for '{_worktreePath}': {result.StdErr.Trim()}");
+                $"[sqlgen] Warning: git worktree remove failed for '{_worktreePath}': {failure}");
     }
 }
 
@@ -101,13 +108,26 @@ public static class TemplateRefResolver
     /// Создаёт detached worktree на ref и возвращает обёртку с путём к templates/&lt;preset&gt;.
     /// Кидает, если ref неизвестен или подпапка пресета отсутствует в дереве ref.
     /// </summary>
-    public static TemplateWorktree Materialize(string repoDir, string preset, string @ref)
+    public static TemplateWorktree Materialize(string repoDir, string preset, string @ref) =>
+        Materialize(repoDir, preset, @ref, GitRunner.DefaultTimeout);
+
+    internal static TemplateWorktree Materialize(string repoDir, string preset, string @ref, TimeSpan addTimeout)
     {
         var worktreePath = Path.Combine(
             Path.GetTempPath(),
             $"sqlgen-wt-{preset}-{Guid.NewGuid():N}");
 
-        var add = GitRunner.Run(repoDir, "worktree", "add", "--detach", worktreePath, @ref);
+        GitRunner.GitResult add;
+        try
+        {
+            add = GitRunner.Run(repoDir, addTimeout, "worktree", "add", "--detach", worktreePath, @ref);
+        }
+        catch (Exception)
+        {
+            // таймаут/сбой посреди add — не оставлять полусозданный worktree
+            TryRemoveWorktree(repoDir, worktreePath);
+            throw;
+        }
         if (add.ExitCode != 0)
             throw new InvalidOperationException(
                 $"git worktree add failed for ref '{@ref}': {add.StdErr.Trim()}");
@@ -115,11 +135,20 @@ public static class TemplateRefResolver
         var templatesDir = Path.Combine(worktreePath, "templates", preset);
         if (!Directory.Exists(templatesDir))
         {
-            GitRunner.Run(repoDir, "worktree", "remove", "--force", worktreePath);
+            TryRemoveWorktree(repoDir, worktreePath);
             throw new InvalidOperationException(
                 $"Preset '{preset}' not found at ref '{@ref}' (expected templates/{preset}).");
         }
 
         return new TemplateWorktree(repoDir, worktreePath, templatesDir);
+    }
+
+    /// <summary>Best-effort: снять worktree (в т.ч. залоченный при прерванном add) и прибрать метаданные.</summary>
+    private static void TryRemoveWorktree(string repoDir, string worktreePath)
+    {
+        try { GitRunner.Run(repoDir, "worktree", "remove", "--force", "--force", worktreePath); }
+        catch (Exception) { /* best-effort */ }
+        try { GitRunner.Run(repoDir, "worktree", "prune"); }
+        catch (Exception) { /* best-effort */ }
     }
 }

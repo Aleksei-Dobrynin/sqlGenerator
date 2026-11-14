@@ -39,10 +39,25 @@ public static class GitRunner
             ?? throw new InvalidOperationException("Failed to start git process");
         p.StandardInput.Close();
 
+        var elapsed = Stopwatch.StartNew();
         var stdoutTask = p.StandardOutput.ReadToEndAsync();
         var stderrTask = p.StandardError.ReadToEndAsync();
 
-        if (!p.WaitForExit(timeout) || !Task.WaitAll(new Task[] { stdoutTask, stderrTask }, timeout))
+        // один общий дедлайн на процесс и чтение потоков (внук может держать stdout после выхода git)
+        var finished = p.WaitForExit(timeout);
+        if (finished)
+        {
+            var left = timeout - elapsed.Elapsed;
+            try { finished = Task.WaitAll(new Task[] { stdoutTask, stderrTask }, left > TimeSpan.Zero ? left : TimeSpan.Zero); }
+            catch (AggregateException ex)
+            {
+                var inner = ex.InnerException ?? ex;
+                throw new InvalidOperationException(
+                    $"Failed to read output of git {string.Join(' ', args)} (working dir '{workingDir}'): {inner.Message}", inner);
+            }
+        }
+
+        if (!finished)
         {
             try { p.Kill(entireProcessTree: true); }
             catch (Exception) { /* уже завершился / нет доступа — ошибку всё равно бросаем ниже */ }

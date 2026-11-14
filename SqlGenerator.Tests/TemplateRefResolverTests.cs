@@ -98,4 +98,51 @@ public class TemplateRefResolverTests
             SafeDelete(repo);
         }
     }
+
+    [Fact]
+    public void Materialize_WorktreeAddTimesOut_CleansUpWorktree()
+    {
+        var repo = InitGeneratorRepo();
+        try
+        {
+            // post-checkout хук держит `git worktree add` дольше таймаута
+            File.WriteAllText(Path.Combine(repo, ".git", "hooks", "post-checkout"), "#!/bin/sh\nsleep 15\n");
+
+            Assert.Throws<TimeoutException>(() =>
+                TemplateRefResolver.Materialize(repo, "default", "default-v1.0", TimeSpan.FromSeconds(2)));
+
+            var list = GitRunner.Run(repo, "worktree", "list", "--porcelain").StdOut;
+            Assert.Single(list.Split('\n'), l => l.StartsWith("worktree "));
+            Assert.DoesNotContain("sqlgen-wt-", list);
+        }
+        finally
+        {
+            SafeDelete(repo);
+        }
+    }
+}
+
+/// <summary>Перехватывает Console.Error — поэтому в непараллельной коллекции.</summary>
+[Collection(ProcessStateCollection.Name)]
+public class TemplateWorktreeDisposeTests
+{
+    [Fact]
+    public void Dispose_GitFails_WarnsToStderrInsteadOfThrowing()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), "no-such-repo-" + System.Guid.NewGuid().ToString("N"));
+        var wt = new TemplateWorktree(missing, Path.Combine(missing, "wt"), Path.Combine(missing, "wt", "templates"));
+
+        var savedErr = Console.Error;
+        var err = new StringWriter();
+        Console.SetError(err);
+        try
+        {
+            Assert.Null(Record.Exception(() => wt.Dispose())); // git не стартует: каталога нет
+        }
+        finally
+        {
+            Console.SetError(savedErr);
+        }
+        Assert.Contains("Warning: git worktree remove failed", err.ToString());
+    }
 }

@@ -82,6 +82,7 @@ Scaffold'ы проектов хранить в репо генератора **�
 ### 4.4 Изменения в CLI / MCP (минимальные, переиспользуют `templatesDir`)
 - **CLI:** флаг `--templates-ref <ref>` — материализует `templates/` на ref в temp и подставляет как templates-dir.
   Эргономика: `--from-project <path>` — читает `.sqlgen.json` проекта, сам выводит `preset` + `templates-ref`.
+  Корень репо для worktree и в CLI ищется от расположения бинаря (§4.3), не от cwd: бинарь вне клона генератора → ошибка, нужен клон или явный templates-dir.
 - **MCP:** добавить `templatesRef?` в `generate_files` и `quick_generate` (экономия токенов не нарушается — это строка-ref, не содержимое).
 
 ### 4.5 Шаги «оформить текущее состояние как v1.0»

@@ -89,7 +89,7 @@ List available template presets.
 MCP clients start the server with the working directory set to the **consumer project**, not the generator. Therefore:
 
 - A relative `templatesDir` (incl. the default `templates`) is resolved against the server's working directory first (backward compatible) and, if no such directory exists there, against the **generator repository root**.
-- `templatesRef` / `fromProject` (`GenerateFiles`, `QuickGenerate`) create a temporary `git worktree` in the **generator repository**, located from the server binary (`AppContext.BaseDirectory` → nearest `.git` above it, which must contain `SQLFileGenerator.csproj`), never from the working directory. If the binary runs outside a generator clone (e.g. published elsewhere), these parameters fail with a clear error — pass an explicit `templatesDir` instead.
+- `templatesRef` / `fromProject` (`GenerateFiles`, `QuickGenerate`) create a temporary `git worktree` in the **generator repository**, located from the server binary (`AppContext.BaseDirectory` → nearest `.git` above it; the directory holding it must contain `SQLFileGenerator.csproj`), never from the working directory. If the binary runs outside a generator clone (e.g. published elsewhere), these parameters fail with a clear error — pass an explicit `templatesDir` instead. Symlinks/junctions to `bin` are not resolved: the walk goes up the path the binary was started from.
 - Each `git` call has its own closed stdin and a 60 s timeout (process tree killed, error returned).
 
 ## Prompts
