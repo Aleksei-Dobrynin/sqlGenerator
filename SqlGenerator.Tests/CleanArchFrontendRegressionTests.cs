@@ -117,6 +117,14 @@ CREATE TABLE demo.widget_untenanted (
     [InlineData("child_supported", new[] {
         "Frontend/$table$AddEditView/mtmTabs.tsx.sbn",
         "Frontend/$table$AddEditView/popupForm.tsx.sbn" })]
+    [InlineData("ui_entity", new[] {
+        "Frontend/$table$AddEditView/base.tsx.sbn",
+        "Frontend/$table$AddEditView/index.tsx.sbn",
+        "Frontend/$table$AddEditView/mtmTabs.tsx.sbn",
+        "Frontend/$table$AddEditView/popupForm.tsx.sbn",
+        "Frontend/$table$ListView/index.tsx.sbn",
+        "Integration/$table$_frontend.tsx.txt.sbn",
+        "Integration/$table$_locales.json.sbn" })]
     public void SnippetCopies_AreIdentical(string name, string[] expectedFiles)
     {
         var tableDir = Path.Combine(FindRepoRoot(), "templates", "clean-arch", "$table$");
@@ -143,26 +151,165 @@ CREATE TABLE demo.widget_untenanted (
         foreach (var rel in expectedFiles.Skip(1))
             Assert.True(copies[rel] == copies[first], $"snippet '{name}': {rel} differs from {first}");
 
-        // fk_target вызывается только там, где есть сниппет
-        if (name == "fk_target")
+        // fk_target / ui_entity используются только там, где есть сниппет
+        var callMarker = name switch { "fk_target" => "fk_target(", "ui_entity" => "ui_entity", _ => null };
+        if (callMarker != null)
         {
             var callers = Directory.GetFiles(tableDir, "*.sbn", SearchOption.AllDirectories)
-                .Where(f => File.ReadAllText(f).Contains("fk_target("))
+                .Where(f => File.ReadAllText(f).Contains(callMarker))
                 .Select(f => Path.GetRelativePath(tableDir, f).Replace('\\', '/'));
             Assert.All(callers, c => Assert.Contains(c, expectedFiles));
         }
     }
 
-    private static void WithGenerated(string sql, Action<Func<string, string>> assert)
+    // UI-id пресета (clean-arch 3.0): семантические data-ui / uiId по нормам core
+    // (Specs/frontend/patterns/UI_IDS.md, UI_IDS_COMPONENTS.md); data-cy / dataCy в выводе нет.
+    private const string UiIdsSql = @"
+CREATE TABLE demo.widget (
+    id        SERIAL PRIMARY KEY,
+    tenant_id INT  NOT NULL REFERENCES sys.tenant(id),
+    name      TEXT NOT NULL,
+    starts_at TIMESTAMPTZ,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE demo.widget_note (
+    id        SERIAL PRIMARY KEY,
+    tenant_id INT  NOT NULL REFERENCES sys.tenant(id),
+    widget_id INT  NOT NULL REFERENCES demo.widget(id),
+    note      TEXT
+);
+CREATE TABLE demo.widget_memo (
+    id        SERIAL PRIMARY KEY,
+    tenant_id INT  NOT NULL REFERENCES sys.tenant(id),
+    widget_id INT  NOT NULL,
+    memo      TEXT
+);";
+
+    [Fact]
+    public void UiIds_NoLegacyDataCy_InAnyGeneratedFile()
+    {
+        WithGeneratedDir(UiIdsSql, resolveVirtualFks: true, assert: dir =>
+        {
+            var files = Directory.GetFiles(dir, "*", SearchOption.AllDirectories);
+            Assert.NotEmpty(files);
+            foreach (var file in files)
+            {
+                var text = File.ReadAllText(file);
+                Assert.False(text.Contains("data-cy") || text.Contains("dataCy"), $"legacy data-cy in {Path.GetRelativePath(dir, file)}");
+            }
+        });
+    }
+
+    [Fact]
+    public void UiIds_SemanticIdsInListFormDialogAndPage()
+    {
+        WithGenerated(UiIdsSql, read =>
+        {
+            var list = read("Widget/Frontend/WidgetListView/index.tsx");
+            // ListPageHeader, SearchBar, DataTable — один базовый id, производные ставит ui-kit
+            Assert.Equal(3, Regex.Matches(list, Regex.Escape("uiId=\"db.demo_widget.list\"")).Count);
+            Assert.Contains("<Chip", list); // неинтерактивная метка в ячейке — без id (core P13)
+            Assert.DoesNotContain("data-ui", list);
+            Assert.Contains("uiId=\"db.demo_widget_note.filter.widget_id\"", read("WidgetNote/Frontend/WidgetNoteListView/index.tsx"));
+
+            var form = read("Widget/Frontend/WidgetAddEditView/base.tsx");
+            Assert.Contains("uiId=\"db.demo_widget.form.name\"", form);
+            Assert.Contains("uiId=\"db.demo_widget.form.is_active\"", form);
+            // DateField и TimeField одной колонки — один id поля, без суффиксов -date/-time
+            Assert.Equal(2, Regex.Matches(form, Regex.Escape("uiId=\"db.demo_widget.form.starts_at\"")).Count);
+            Assert.Contains("uiId=\"db.demo_widget_note.form.widget_id\"", read("WidgetNote/Frontend/WidgetNoteAddEditView/base.tsx"));
+
+            Assert.Contains("uiId=\"db.demo_widget.dialog\"", read("Widget/Frontend/WidgetAddEditView/popupForm.tsx"));
+            var page = read("Widget/Frontend/WidgetAddEditView/index.tsx");
+            Assert.Contains("data-ui=\"db.demo_widget.form.cancel\"", page);
+            Assert.Contains("data-ui=\"db.demo_widget.form.save\"", page);
+        });
+    }
+
+    [Fact]
+    public void UiIds_TabsAsArray_RevealIndexesMatchTabOrder()
+    {
+        WithGenerated(UiIdsSql, read =>
+        {
+            var tabs = read("Widget/Frontend/WidgetAddEditView/mtmTabs.tsx");
+            Assert.Contains("import { isTabContentTarget, useUiReveal } from '@/guidance';", tabs);
+            Assert.Contains("uiId=\"db.demo_widget.tabs\"", tabs);
+            // MUI Tabs не принимает Fragment — вкладки массивом
+            Assert.Contains("tabs={[", tabs);
+            Assert.DoesNotContain("<>", tabs);
+
+            // child_tables (FK widget_note), затем virtual_child_tables (VFK widget_memo): индекс вкладки,
+            // reveal и children совпадают
+            var note = tabs.IndexOf("data-ui=\"db.demo_widget.tabs.demo_widget_note\"", StringComparison.Ordinal);
+            var memo = tabs.IndexOf("data-ui=\"db.demo_widget.tabs.demo_widget_memo\"", StringComparison.Ordinal);
+            Assert.True(note >= 0 && memo > note, tabs);
+            Assert.Matches(new Regex(@"useUiReveal\('db\.demo_widget_note', \(target\) => \{\s*if \(!isTabContentTarget\(target\)\) return false;\s*setTab\(0\);"), tabs);
+            Assert.Matches(new Regex(@"useUiReveal\('db\.demo_widget_memo', \(target\) => \{\s*if \(!isTabContentTarget\(target\)\) return false;\s*setTab\(1\);"), tabs);
+            Assert.Contains("{tab === 0 && <WidgetNoteListView", tabs);
+            Assert.Contains("{tab === 1 && <WidgetMemoListView", tabs);
+            // хуки — до return (Rules of Hooks)
+            Assert.True(tabs.LastIndexOf("useUiReveal(", StringComparison.Ordinal) < tabs.IndexOf("return (", StringComparison.Ordinal));
+        }, resolveVirtualFks: true);
+    }
+
+    [Fact]
+    public void UiIds_IntegrationFragments_RouteIdAndGuideLabel()
+    {
+        WithGenerated(UiIdsSql, read =>
+        {
+            var fe = read("Widget/Integration/Widget_frontend.tsx.txt");
+            Assert.Contains("'/user/widgets':          { routeId: 'demo_widget_list',", fe);
+            Assert.Contains("'/user/widgets/create':   { routeId: 'demo_widget_form_create',", fe);
+            Assert.Contains("'/user/widgets/:id/edit': { routeId: 'demo_widget_form_edit',", fe);
+
+            using var json = System.Text.Json.JsonDocument.Parse(read("Widget/Integration/Widget_locales.json"));
+            Assert.Equal("Widget", json.RootElement.GetProperty("guide").GetProperty("entity.demo_widget").GetString());
+        });
+    }
+
+    [Fact]
+    public void UiIds_UnqualifiedDdl_SchemaNameMissingMarker()
+    {
+        // в модели движка нет schema_name: таблица без схемы → маркер, видимый в ревью (id валиден по грамматике)
+        const string sql = @"
+CREATE TABLE widget (
+    id        SERIAL PRIMARY KEY,
+    tenant_id INT  NOT NULL REFERENCES sys.tenant(id),
+    name      TEXT NOT NULL
+);
+CREATE TABLE widget_note (
+    id        SERIAL PRIMARY KEY,
+    tenant_id INT  NOT NULL REFERENCES sys.tenant(id),
+    widget_id INT  NOT NULL REFERENCES widget(id),
+    note      TEXT
+);";
+        WithGenerated(sql, read =>
+        {
+            Assert.Contains("uiId=\"db.schema_name_missing_widget.list\"", read("Widget/Frontend/WidgetListView/index.tsx"));
+            Assert.Contains("uiId=\"db.schema_name_missing_widget.form.name\"", read("Widget/Frontend/WidgetAddEditView/base.tsx"));
+            var tabs = read("Widget/Frontend/WidgetAddEditView/mtmTabs.tsx");
+            Assert.Contains("data-ui=\"db.schema_name_missing_widget.tabs.schema_name_missing_widget_note\"", tabs);
+            Assert.Contains("useUiReveal('db.schema_name_missing_widget_note'", tabs);
+            Assert.Contains("routeId: 'schema_name_missing_widget_list'", read("Widget/Integration/Widget_frontend.tsx.txt"));
+            Assert.Contains("\"entity.schema_name_missing_widget\"", read("Widget/Integration/Widget_locales.json"));
+        });
+    }
+
+    // resolveVirtualFks: как CLI (Program.cs) — VFK по именам колонок до генерации
+    private static void WithGenerated(string sql, Action<Func<string, string>> assert, bool resolveVirtualFks = false) =>
+        WithGeneratedDir(sql, dir => assert(rel => File.ReadAllText(Path.Combine(dir, rel.Replace('/', Path.DirectorySeparatorChar)))), resolveVirtualFks);
+
+    private static void WithGeneratedDir(string sql, Action<string> assert, bool resolveVirtualFks = false)
     {
         var templatesDir = Path.Combine(FindRepoRoot(), "templates", "clean-arch");
         var resultDir = Path.Combine(Path.GetTempPath(), "sqlgen-q54-" + Guid.NewGuid().ToString("N"));
         var tables = SqlParser.ParsePostgresCreateTableScript(sql);
+        if (resolveVirtualFks) VirtualForeignKeyResolver.ResolveVirtualForeignKeys(tables);
         try
         {
             var console = CaptureConsole(() => FileGenerator.GenerateOtherFiles(tables, templatesDir, resultDir));
             Assert.False(console.Contains("Error rendering template") || console.Contains("Error in template"), console);
-            assert(rel => File.ReadAllText(Path.Combine(resultDir, rel.Replace('/', Path.DirectorySeparatorChar))));
+            assert(resultDir);
         }
         finally
         {

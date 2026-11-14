@@ -2,6 +2,27 @@
   # Маршрут — как в Task 15: kebab-plural от имени таблицы без схемы
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
+
+  # BEGIN snippet ui_entity
+  # Сегмент сущности семантических UI-id (core: Specs/frontend/patterns/UI_IDS.md §2.2) — <схема>_<таблица> в snake_case.
+  # Схема — из имени «схема.таблица»; иначе переменная schema_name (в модели движка её пока нет → null);
+  # иначе маркер schema_name_missing (id валиден по грамматике, но заметен в ревью).
+  # Сниппет продублирован во всех шаблонах с UI-id (Frontend, Integration) — держать одинаковым.
+  func ui_schema_of(uie_name, uie_fallback)
+    if (uie_name | string.contains ".")
+      ret uie_name | string.split "." | array.first | to_snake_case
+    end
+    if uie_fallback == null || uie_fallback == ""
+      ret "schema_name_missing"
+    end
+    ret uie_fallback | to_snake_case
+  end
+  func ui_entity_of(uie_name, uie_fallback)
+    ret ui_schema_of(uie_name, uie_fallback) + "_" + (uie_name | string.split "." | array.last | to_snake_case)
+  end
+  ui_schema = ui_schema_of(table_name, schema_name)
+  ui_entity = ui_entity_of(table_name, schema_name)
+  # END snippet ui_entity
 ~}}
 // ═══════════════════════════════════════════════════════════════════════════
 // {{ entity_name }}: регистрация во фронте (фрагменты для ручного переноса в seam-файлы)
@@ -22,9 +43,10 @@
 },
 
 // ─── src/productRouteMap.ts → productRouteMap ───
-'/user/{{ route_name }}':          { labelKey: 'label:{{ entity_camel }}.title', parents: ['/user'] },
-'/user/{{ route_name }}/create':   { labelKey: 'label:{{ entity_camel }}.new{{ entity_name }}', parents: ['/user', '/user/{{ route_name }}'] },
-'/user/{{ route_name }}/:id/edit': { labelKey: 'label:{{ entity_camel }}.edit{{ entity_name }}', parents: ['/user', '/user/{{ route_name }}'] },
+// routeId обязателен и уникален (core Specs/frontend/patterns/UI_IDS.md §2.6): <схема>_<таблица>_list / _form_create / _form_edit
+'/user/{{ route_name }}':          { routeId: '{{ ui_entity }}_list', labelKey: 'label:{{ entity_camel }}.title', parents: ['/user'] },
+'/user/{{ route_name }}/create':   { routeId: '{{ ui_entity }}_form_create', labelKey: 'label:{{ entity_camel }}.new{{ entity_name }}', parents: ['/user', '/user/{{ route_name }}'] },
+'/user/{{ route_name }}/:id/edit': { routeId: '{{ ui_entity }}_form_edit', labelKey: 'label:{{ entity_camel }}.edit{{ entity_name }}', parents: ['/user', '/user/{{ route_name }}'] },
 
 // ─── src/productNav.tsx → getProductNav(t)  (параметр seam'а `_t` переименовать в `t`) ───
 // TODO_Icon — иконка из @mui/icons-material (как в MainLayout/index.tsx)

@@ -1,6 +1,27 @@
 {{~
   entity_camel = entity_name | to_camel_case
 
+  # BEGIN snippet ui_entity
+  # Сегмент сущности семантических UI-id (core: Specs/frontend/patterns/UI_IDS.md §2.2) — <схема>_<таблица> в snake_case.
+  # Схема — из имени «схема.таблица»; иначе переменная schema_name (в модели движка её пока нет → null);
+  # иначе маркер schema_name_missing (id валиден по грамматике, но заметен в ревью).
+  # Сниппет продублирован во всех шаблонах с UI-id (Frontend, Integration) — держать одинаковым.
+  func ui_schema_of(uie_name, uie_fallback)
+    if (uie_name | string.contains ".")
+      ret uie_name | string.split "." | array.first | to_snake_case
+    end
+    if uie_fallback == null || uie_fallback == ""
+      ret "schema_name_missing"
+    end
+    ret uie_fallback | to_snake_case
+  end
+  func ui_entity_of(uie_name, uie_fallback)
+    ret ui_schema_of(uie_name, uie_fallback) + "_" + (uie_name | string.split "." | array.last | to_snake_case)
+  end
+  ui_schema = ui_schema_of(table_name, schema_name)
+  ui_entity = ui_entity_of(table_name, schema_name)
+  # END snippet ui_entity
+
   # Дочерние таблицы (Q-9b): NOT NULL не-системный FK на текущую; у ref_*-родителей вкладок нет
   # Свой список, а не tc.is_system: движковый SystemColumns не содержит tenant_id и deleted_by
   system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]
@@ -110,6 +131,16 @@
     end
   end
   # END snippet child_supported
+
+  # Сегмент сущности ребёнка для UI-id вкладки и reveal: своя схема (имя «схема.таблица» или schema_name элемента —
+  # в модели движка его пока нет), иначе схема родителя (core UI_IDS §2.2, вкладка — <схема>_<таблица> ребёнка)
+  func ui_child_entity(uic_tbl)
+    uic_schema = uic_tbl.schema_name
+    if uic_schema == null || uic_schema == ""
+      uic_schema = ui_schema
+    end
+    ret ui_entity_of(uic_tbl.table_name, uic_schema)
+  end
   has_children = child_tables | array.size > 0
   has_virtual_children = virtual_child_tables | array.size > 0
 ~}}
@@ -124,6 +155,7 @@ import {{ child.entity_name }}ListView from '@features/{{ child.entity_name }}/{
 import {{ child.entity_name }}ListView from '@features/{{ child.entity_name }}/{{ child.entity_name }}ListView';
 {{~ end ~}}
 import type { ListEditMode, TabOrientation } from '@constants/listView';
+import { isTabContentTarget, useUiReveal } from '@/guidance';
 
 interface Props {
   {{ entity_camel }}Id: number;
@@ -135,22 +167,39 @@ const {{ entity_name }}MtmTabs = ({ {{ entity_camel }}Id, editMode = 'popup', or
   const { t } = useTranslation();
   const [tab, setTab] = useState(0);
 
+  // Содержимое неактивной вкладки не смонтировано — резолвер подсветки просит раскрыть её (prefix = сущность
+  // содержимого, core GUIDANCE §2.5); раскрываем только то, что живёт внутри вкладки (isTabContentTarget).
+  // Индекс setTab — позиция вкладки в tabs и в children ниже
+{{~ for child in child_tables ~}}
+  useUiReveal('db.{{ ui_child_entity(child) }}', (target) => {
+    if (!isTabContentTarget(target)) return false;
+    setTab({{ for.index }});
+    return true;
+  });
+{{~ end ~}}
+{{~ for child in virtual_child_tables ~}}
+  useUiReveal('db.{{ ui_child_entity(child) }}', (target) => {
+    if (!isTabContentTarget(target)) return false;
+    setTab({{ for.index + (child_tables | array.size) }});
+    return true;
+  });
+{{~ end ~}}
+
+  // Вкладки — массивом: MUI Tabs не принимает Fragment (клик не переключал бы вкладку)
   return (
     <TabSection
       value={tab}
       onChange={(_e, v) => setTab(v)}
       orientation={orientation}
-      tabs={
-        <>
+      tabs={[
 {{~ for child in child_tables ~}}
-          <Tab label={t('label:{{ child.entity_name | to_camel_case }}.title')} data-cy="{{ entity_camel }}-mtm-tab-{{ child.entity_name | to_camel_case }}" />
+        <Tab key="{{ ui_child_entity(child) }}" label={t('label:{{ child.entity_name | to_camel_case }}.title')} data-ui="db.{{ ui_entity }}.tabs.{{ ui_child_entity(child) }}" />,
 {{~ end ~}}
 {{~ for child in virtual_child_tables ~}}
-          <Tab label={t('label:{{ child.entity_name | to_camel_case }}.title')} data-cy="{{ entity_camel }}-mtm-tab-{{ child.entity_name | to_camel_case }}" />
+        <Tab key="{{ ui_child_entity(child) }}" label={t('label:{{ child.entity_name | to_camel_case }}.title')} data-ui="db.{{ ui_entity }}.tabs.{{ ui_child_entity(child) }}" />,
 {{~ end ~}}
-        </>
-      }
-      dataCy="{{ entity_camel }}-mtm-tabs"
+      ]}
+      uiId="db.{{ ui_entity }}.tabs"
     >
 {{~ for child in child_tables ~}}
 {{~   parent_key = ""

@@ -83,6 +83,27 @@
 
   entity_camel = entity_name | to_camel_case
 
+  # BEGIN snippet ui_entity
+  # Сегмент сущности семантических UI-id (core: Specs/frontend/patterns/UI_IDS.md §2.2) — <схема>_<таблица> в snake_case.
+  # Схема — из имени «схема.таблица»; иначе переменная schema_name (в модели движка её пока нет → null);
+  # иначе маркер schema_name_missing (id валиден по грамматике, но заметен в ревью).
+  # Сниппет продублирован во всех шаблонах с UI-id (Frontend, Integration) — держать одинаковым.
+  func ui_schema_of(uie_name, uie_fallback)
+    if (uie_name | string.contains ".")
+      ret uie_name | string.split "." | array.first | to_snake_case
+    end
+    if uie_fallback == null || uie_fallback == ""
+      ret "schema_name_missing"
+    end
+    ret uie_fallback | to_snake_case
+  end
+  func ui_entity_of(uie_name, uie_fallback)
+    ret ui_schema_of(uie_name, uie_fallback) + "_" + (uie_name | string.split "." | array.last | to_snake_case)
+  end
+  ui_schema = ui_schema_of(table_name, schema_name)
+  ui_entity = ui_entity_of(table_name, schema_name)
+  # END snippet ui_entity
+
   # BEGIN snippet label_key
   # Ключ локали колонки (Q-35): label:<entityCamel>.<ключ>; FK/VFK — после remove_id_suffix.
   # Совпадение со служебным ключом сущности (title, new<Entity>, edit<Entity>, deleteConfirm, isActive) → суффикс Field.
@@ -146,7 +167,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
 {{~     if !col.is_nullable ~}}
           error={store.errors.{{ col.name | to_camel_case }}}
 {{~     end ~}}
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
       )}
@@ -157,7 +178,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           checked={store.{{ col.name | to_camel_case }}}
           onChange={store.handleChange}
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
 {{~   else if kind == "datetime" ~}}
@@ -175,7 +196,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           error={false}
           helperText=""
 {{~     end ~}}
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}-date"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
       <Grid size={{ '{{' }} xs: 12, sm: 3 {{ '}}' }}>
@@ -188,7 +209,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           disabled={!store.{{ col.name | to_camel_case }}}
           error={false}
           helperText=""
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}-time"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
 {{~   else if kind == "date" ~}}
@@ -206,7 +227,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           error={false}
           helperText=""
 {{~     end ~}}
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
 {{~   else if kind == "number" && !col.is_nullable ~}}
@@ -220,7 +241,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           type="number"
           error={!!store.errors.{{ col.name | to_camel_case }}}
           helperText={store.errors.{{ col.name | to_camel_case }}}
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
 {{~   else if kind == "number" && col.is_nullable ~}}
@@ -232,7 +253,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           value={store.{{ col.name | to_camel_case }} != null ? String(store.{{ col.name | to_camel_case }}) : ''}
           onChange={(name, value) => store.handleChange(name, value ? Number(value) : null)}
           type="number"
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
 {{~   else if col.is_nullable ~}}
@@ -243,7 +264,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           label={t('label:{{ entity_camel }}.{{ label_key[col.name] }}')}
           value={store.{{ col.name | to_camel_case }} ?? ''}
           onChange={(name, value) => store.handleChange(name, value || null)}
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
 {{~   else ~}}
@@ -256,7 +277,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           onChange={store.handleChange}
           error={!!store.errors.{{ col.name | to_camel_case }}}
           helperText={store.errors.{{ col.name | to_camel_case }}}
-          dataCy="{{ entity_camel }}-form-{{ col.name | to_camel_case }}"
+          uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
         />
       </Grid>
 {{~   end ~}}
@@ -269,7 +290,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
             label={t('label:{{ entity_camel }}.isActive')}
             checked={store.isActive}
             onChange={store.handleChange}
-            dataCy="{{ entity_camel }}-form-isActive"
+            uiId="db.{{ ui_entity }}.form.is_active"
           />
         </Grid>
       )}

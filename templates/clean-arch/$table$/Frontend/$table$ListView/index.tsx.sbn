@@ -37,6 +37,27 @@
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 
+  # BEGIN snippet ui_entity
+  # Сегмент сущности семантических UI-id (core: Specs/frontend/patterns/UI_IDS.md §2.2) — <схема>_<таблица> в snake_case.
+  # Схема — из имени «схема.таблица»; иначе переменная schema_name (в модели движка её пока нет → null);
+  # иначе маркер schema_name_missing (id валиден по грамматике, но заметен в ревью).
+  # Сниппет продублирован во всех шаблонах с UI-id (Frontend, Integration) — держать одинаковым.
+  func ui_schema_of(uie_name, uie_fallback)
+    if (uie_name | string.contains ".")
+      ret uie_name | string.split "." | array.first | to_snake_case
+    end
+    if uie_fallback == null || uie_fallback == ""
+      ret "schema_name_missing"
+    end
+    ret uie_fallback | to_snake_case
+  end
+  func ui_entity_of(uie_name, uie_fallback)
+    ret ui_schema_of(uie_name, uie_fallback) + "_" + (uie_name | string.split "." | array.last | to_snake_case)
+  end
+  ui_schema = ui_schema_of(table_name, schema_name)
+  ui_entity = ui_entity_of(table_name, schema_name)
+  # END snippet ui_entity
+
   # BEGIN snippet label_key
   # Ключ локали колонки (Q-35): label:<entityCamel>.<ключ>; FK/VFK — после remove_id_suffix.
   # Совпадение со служебным ключом сущности (title, new<Entity>, edit<Entity>, deleteConfirm, isActive) → суффикс Field.
@@ -173,7 +194,6 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
           label={row.isActive ? t('common:yes') : t('common:no')}
           color={row.isActive ? 'success' : 'default'}
           size="small"
-          data-cy={`{{ entity_camel }}-list-active-${row.id}`}
         />
       ),
     },
@@ -186,7 +206,7 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
         title={t('label:{{ entity_camel }}.title')}
         onAdd={handleCreate}
         addLabel={t('common:add')}
-        dataCy="{{ entity_camel }}-list"
+        uiId="db.{{ ui_entity }}.list"
       />
 
 {{~ if has_fk || has_vfk ~}}
@@ -198,7 +218,7 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
           onSearch={store.onSearchClicked}
           onClear={store.clearSearch}
           placeholder={t('common:search')}
-          dataCy="{{ entity_camel }}-list"
+          uiId="db.{{ ui_entity }}.list"
         />
 {{~ for col in dto_columns ~}}
 {{~   is_fk_col = col.is_foreign_key
@@ -214,7 +234,7 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
           options={store.{{ col.name | remove_id_suffix | to_camel_case }}Refs.map((r) => ({ id: r.id, label: r.displayName }))}
           onChange={(_name, value) => store.set{{ col.name | remove_id_suffix | to_pascal_case }}Filter(value ? Number(value) : null)}
           emptyLabel={t('common:all')}
-          dataCy="{{ entity_camel }}-list-{{ col.name | to_camel_case }}-filter"
+          uiId="db.{{ ui_entity }}.filter.{{ col.name | to_snake_case }}"
         />
         )}
 {{~   end ~}}
@@ -235,7 +255,7 @@ const {{ entity_name }}ListView = observer(function {{ entity_name }}ListView({ 
         emptyText={t('common:noData')}
         onEdit={(row) => handleEdit(row.id)}
         onDelete={(row) => store.deleteItem(row.id, {{ del_label }})}
-        dataCy="{{ entity_camel }}-list"
+        uiId="db.{{ ui_entity }}.list"
       />
 
       {editMode === 'popup' && (

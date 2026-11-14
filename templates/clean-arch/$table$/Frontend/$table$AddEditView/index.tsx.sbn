@@ -1,6 +1,27 @@
 {{~
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
+
+  # BEGIN snippet ui_entity
+  # Сегмент сущности семантических UI-id (core: Specs/frontend/patterns/UI_IDS.md §2.2) — <схема>_<таблица> в snake_case.
+  # Схема — из имени «схема.таблица»; иначе переменная schema_name (в модели движка её пока нет → null);
+  # иначе маркер schema_name_missing (id валиден по грамматике, но заметен в ревью).
+  # Сниппет продублирован во всех шаблонах с UI-id (Frontend, Integration) — держать одинаковым.
+  func ui_schema_of(uie_name, uie_fallback)
+    if (uie_name | string.contains ".")
+      ret uie_name | string.split "." | array.first | to_snake_case
+    end
+    if uie_fallback == null || uie_fallback == ""
+      ret "schema_name_missing"
+    end
+    ret uie_fallback | to_snake_case
+  end
+  func ui_entity_of(uie_name, uie_fallback)
+    ret ui_schema_of(uie_name, uie_fallback) + "_" + (uie_name | string.split "." | array.last | to_snake_case)
+  end
+  ui_schema = ui_schema_of(table_name, schema_name)
+  ui_entity = ui_entity_of(table_name, schema_name)
+  # END snippet ui_entity
 ~}}
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react';
@@ -32,14 +53,14 @@ const {{ entity_name }}AddEditView = observer(function {{ entity_name }}AddEditV
         <{{ entity_name }}AddEditBase store={store} />
       </Paper>
       <Box sx={{ '{{' }} display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 2 {{ '}}' }}>
-        <MuiButton onClick={() => navigate('/user/{{ route_name }}')} data-cy="{{ entity_camel }}-page-cancel-btn">
+        <MuiButton onClick={() => navigate('/user/{{ route_name }}')} data-ui="db.{{ ui_entity }}.form.cancel">
           {t('common:cancel')}
         </MuiButton>
         <MuiButton
           variant="contained"
           onClick={() => store.onSaveClick(() => navigate('/user/{{ route_name }}'))}
           disabled={store.isSaving}
-          data-cy="{{ entity_camel }}-page-save-btn"
+          data-ui="db.{{ ui_entity }}.form.save"
         >
           {t('common:save')}
         </MuiButton>

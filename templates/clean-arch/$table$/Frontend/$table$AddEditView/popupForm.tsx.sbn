@@ -1,6 +1,27 @@
 {{~
   entity_camel = entity_name | to_camel_case
 
+  # BEGIN snippet ui_entity
+  # Сегмент сущности семантических UI-id (core: Specs/frontend/patterns/UI_IDS.md §2.2) — <схема>_<таблица> в snake_case.
+  # Схема — из имени «схема.таблица»; иначе переменная schema_name (в модели движка её пока нет → null);
+  # иначе маркер schema_name_missing (id валиден по грамматике, но заметен в ревью).
+  # Сниппет продублирован во всех шаблонах с UI-id (Frontend, Integration) — держать одинаковым.
+  func ui_schema_of(uie_name, uie_fallback)
+    if (uie_name | string.contains ".")
+      ret uie_name | string.split "." | array.first | to_snake_case
+    end
+    if uie_fallback == null || uie_fallback == ""
+      ret "schema_name_missing"
+    end
+    ret uie_fallback | to_snake_case
+  end
+  func ui_entity_of(uie_name, uie_fallback)
+    ret ui_schema_of(uie_name, uie_fallback) + "_" + (uie_name | string.split "." | array.last | to_snake_case)
+  end
+  ui_schema = ui_schema_of(table_name, schema_name)
+  ui_entity = ui_entity_of(table_name, schema_name)
+  # END snippet ui_entity
+
   # Дочерние таблицы (Q-9b): NOT NULL не-системный FK на текущую; у ref_*-родителей вкладок нет
   # Свой список, а не tc.is_system: движковый SystemColumns не содержит tenant_id и deleted_by
   system_fk_cols = ["tenant_id", "created_by", "updated_by", "deleted_by"]
@@ -201,7 +222,7 @@ const {{ entity_name }}PopupForm = observer(function {{ entity_name }}PopupForm(
       saveLabel={t('common:save')}
       cancelLabel={t('common:cancel')}
       maxWidth="{{ if has_children }}xl{{ else }}sm{{ end }}"
-      dataCy="{{ entity_camel }}-popup"
+      uiId="db.{{ ui_entity }}.dialog"
     >
 {{~ if has_children ~}}
       <FormSplitLayout
