@@ -328,6 +328,27 @@ CREATE TABLE widget_note (
         });
     }
 
+    [Fact]
+    public void UiIds_ThreePartName_SchemaIsPenultimatePart()
+    {
+        // M1: «каталог.схема.таблица» → схема = предпоследняя часть, таблица = последняя
+        const string sql = @"
+CREATE TABLE cat.demo.gadget (
+    id        SERIAL PRIMARY KEY,
+    tenant_id INT  NOT NULL REFERENCES sys.tenant(id),
+    name      TEXT NOT NULL
+);";
+        WithGeneratedDir(sql, dir =>
+        {
+            string Read(string pattern) => File.ReadAllText(Assert.Single(Directory.GetFiles(dir, pattern, SearchOption.AllDirectories)));
+            var list = Directory.GetFiles(dir, "index.tsx", SearchOption.AllDirectories).Single(f => f.Contains("ListView"));
+            Assert.Contains("uiId=\"db.demo_gadget.list\"", File.ReadAllText(list));
+            Assert.Contains("uiId=\"db.demo_gadget.form.name\"", Read("base.tsx"));
+            Assert.Contains("routeId: 'demo_gadget_list'", Read("*_frontend.tsx.txt"));
+            Assert.Contains("\"entity.demo_gadget\"", Read("*_locales.json"));
+        });
+    }
+
     private static void WithGenerated(string sql, Action<Func<string, string>> assert, bool resolveVirtualFks = false) =>
         WithGeneratedDir(sql, dir => assert(rel => File.ReadAllText(Path.Combine(dir, rel.Replace('/', Path.DirectorySeparatorChar)))), resolveVirtualFks);
 

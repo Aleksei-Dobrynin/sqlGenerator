@@ -39,12 +39,14 @@
 
   # BEGIN snippet ui_entity
   # Сегмент сущности семантических UI-id (core: Specs/frontend/patterns/UI_IDS.md §2.2) — <схема>_<таблица> в snake_case.
-  # Схема — из имени «схема.таблица»; иначе переменная schema_name (в модели движка её пока нет → null);
-  # иначе маркер schema_name_missing (id валиден по грамматике, но заметен в ревью).
+  # Таблица — последняя часть имени; схема — предпоследняя («схема.таблица», «каталог.схема.таблица» → схема);
+  # без схемы в имени — переменная schema_name (в модели движка её пока нет → null); иначе маркер
+  # schema_name_missing (id валиден по грамматике, но заметен в ревью).
   # Сниппет продублирован во всех шаблонах с UI-id (Frontend, Integration) — держать одинаковым.
   func ui_schema_of(uie_name, uie_fallback)
-    if (uie_name | string.contains ".")
-      ret uie_name | string.split "." | array.first | to_snake_case
+    uie_parts = uie_name | string.split "."
+    if (uie_parts | array.size) > 1
+      ret uie_parts[(uie_parts | array.size) - 2] | to_snake_case
     end
     if uie_fallback == null || uie_fallback == ""
       ret "schema_name_missing"
@@ -54,7 +56,6 @@
   func ui_entity_of(uie_name, uie_fallback)
     ret ui_schema_of(uie_name, uie_fallback) + "_" + (uie_name | string.split "." | array.last | to_snake_case)
   end
-  ui_schema = ui_schema_of(table_name, schema_name)
   ui_entity = ui_entity_of(table_name, schema_name)
   # END snippet ui_entity
 
