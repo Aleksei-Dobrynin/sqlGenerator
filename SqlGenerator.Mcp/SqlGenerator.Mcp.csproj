@@ -17,4 +17,8 @@
     <!-- Reference to main project -->
     <ProjectReference Include="..\SQLFileGenerator.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SqlGenerator.Tests" />
+  </ItemGroup>
 </Project>

@@ -257,7 +257,7 @@ namespace SqlToEntityGenerator
                 throw new ArgumentException(
                     $"Invalid version ref '{@ref}': expected '<preset>-v<major>.<minor>' (e.g. 'default-v1.0').");
 
-            var repoRoot = TemplateRefResolver.FindRepoRoot(Directory.GetCurrentDirectory());
+            var repoRoot = TemplateRefResolver.FindGeneratorRepoRoot();
             worktree = TemplateRefResolver.Materialize(repoRoot, preset!, @ref);
             Console.WriteLine($"Materialized templates at ref '{@ref}': {worktree.TemplatesDir}");
             return worktree.TemplatesDir;

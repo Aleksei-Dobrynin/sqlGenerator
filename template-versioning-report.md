@@ -76,6 +76,7 @@ Scaffold'ы проектов хранить в репо генератора **�
 4. git worktree remove <temp>
 ```
 `git worktree` — извлекает дерево на теге в отдельную папку, не трогая рабочий чекаут; на Windows штатно.
+«Репо генератора» = клон, из которого запущен бинарь (`TemplateRefResolver.FindGeneratorRepoRoot()`: от `AppContext.BaseDirectory` вверх до `.git` с `SQLFileGenerator.csproj`), **не cwd** — MCP-клиенты запускают сервер из каталога потребителя.
 Альтернативы: `git archive <tag> | tar -x` (зависит от tar), `git show <tag>:path` (пофайлово).
 
 ### 4.4 Изменения в CLI / MCP (минимальные, переиспользуют `templatesDir`)

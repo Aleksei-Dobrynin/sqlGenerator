@@ -6,7 +6,7 @@ namespace SqlGenerator.Tests;
 
 public class TemplateRefResolverTests
 {
-    private static string InitGeneratorRepo()
+    internal static string InitGeneratorRepo()
     {
         var repo = Path.Combine(Path.GetTempPath(), "gen-repo-" + System.Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(repo);
@@ -25,9 +25,16 @@ public class TemplateRefResolverTests
         return repo;
     }
 
-    private static void SafeDelete(string dir)
+    internal static void SafeDelete(string dir)
     {
-        try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
+        try
+        {
+            if (!Directory.Exists(dir)) return;
+            // объекты git на Windows read-only — без сброса атрибутов Delete падает и репо остаётся в TEMP
+            foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                File.SetAttributes(f, FileAttributes.Normal);
+            Directory.Delete(dir, recursive: true);
+        }
         catch { /* best-effort temp cleanup */ }
     }
 

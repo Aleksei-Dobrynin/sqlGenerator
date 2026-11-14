@@ -36,7 +36,58 @@ public sealed class TemplateWorktree : IDisposable
 /// </summary>
 public static class TemplateRefResolver
 {
-    /// <summary>Корень git-репо генератора (toplevel) от стартовой директории.</summary>
+    /// <summary>Файл в корне репо генератора — признак, что найден именно он, а не чужой репо.</summary>
+    private const string GeneratorMarker = "SQLFileGenerator.csproj";
+
+    /// <summary>
+    /// Корень клона (или worktree) генератора — от расположения сборки, а не от cwd: MCP-клиенты
+    /// запускают сервер с cwd = каталог проекта-потребителя.
+    /// </summary>
+    public static string FindGeneratorRepoRoot() => FindGeneratorRepoRoot(AppContext.BaseDirectory);
+
+    /// <summary>Подъём от startDir до ближайшего каталога с .git (папка или файл worktree).</summary>
+    internal static string FindGeneratorRepoRoot(string startDir)
+    {
+        for (var dir = new DirectoryInfo(Path.GetFullPath(startDir)); dir != null; dir = dir.Parent)
+        {
+            var git = Path.Combine(dir.FullName, ".git");
+            if (!Directory.Exists(git) && !File.Exists(git)) continue;
+            if (File.Exists(Path.Combine(dir.FullName, GeneratorMarker)))
+                return dir.FullName;
+            break; // ближайший git-репо — не генератор
+        }
+
+        throw new InvalidOperationException(
+            $"sqlGenerator repository not found above '{startDir}': versioned templates " +
+            "(templatesRef / fromProject / --templates-ref / --from-project) need the generator to run " +
+            "from a clone of its git repository. Run it from a clone, or pass an explicit templatesDir instead.");
+    }
+
+    /// <summary>
+    /// Базовая директория шаблонов. Относительный путь сначала ищется от cwd (обратная
+    /// совместимость), а если там его нет — от корня репо генератора.
+    /// </summary>
+    public static string ResolveTemplatesBaseDir(string templatesDir) =>
+        ResolveTemplatesBaseDir(templatesDir, AppContext.BaseDirectory);
+
+    internal static string ResolveTemplatesBaseDir(string templatesDir, string generatorStartDir)
+    {
+        var fromCwd = Path.GetFullPath(templatesDir);
+        if (Path.IsPathRooted(templatesDir) || Directory.Exists(fromCwd))
+            return fromCwd;
+
+        try
+        {
+            var fromRepo = Path.GetFullPath(Path.Combine(FindGeneratorRepoRoot(generatorStartDir), templatesDir));
+            if (Directory.Exists(fromRepo))
+                return fromRepo;
+        }
+        catch (InvalidOperationException) { /* сборка вне клона генератора — остаёмся на cwd */ }
+
+        return fromCwd;
+    }
+
+    /// <summary>Корень git-репо (toplevel) от стартовой директории.</summary>
     public static string FindRepoRoot(string startDir)
     {
         var r = GitRunner.Run(startDir, "rev-parse", "--show-toplevel");

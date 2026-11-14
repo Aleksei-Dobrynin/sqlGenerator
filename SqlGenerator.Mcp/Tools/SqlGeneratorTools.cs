@@ -166,7 +166,7 @@ public class SqlGeneratorTools
     {
         try
         {
-            var templatesPath = Path.GetFullPath(templatesDir);
+            var templatesPath = TemplateRefResolver.ResolveTemplatesBaseDir(templatesDir);
             if (!Directory.Exists(templatesPath))
                 return new ListPresetsResult { Success = false, Error = $"Templates directory not found: {templatesPath}" };
 
@@ -333,7 +333,7 @@ public class SqlGeneratorTools
     private static string ResolveTemplatesPath(string templatesDir, string presetName, out string? error)
     {
         error = null;
-        var templatesPath = Path.GetFullPath(templatesDir);
+        var templatesPath = TemplateRefResolver.ResolveTemplatesBaseDir(templatesDir);
 
         if (!Directory.Exists(templatesPath))
         {
@@ -373,10 +373,12 @@ public class SqlGeneratorTools
     /// Версионный резолв шаблонов для MCP. Если задан templatesRef или fromProject —
     /// материализует worktree и возвращает его templatesDir + worktree для Dispose.
     /// Иначе делегирует обычному ResolveTemplatesPath.
+    /// Worktree создаётся в репо генератора, найденном от generatorStartDir (по умолчанию —
+    /// расположение сборки), а не от cwd: клиенты запускают сервер из каталога потребителя.
     /// </summary>
-    private static string ResolveTemplatesPathVersioned(
+    internal static string ResolveTemplatesPathVersioned(
         string templatesDir, string presetName, string templatesRef, string fromProject,
-        out TemplateWorktree? worktree, out string? error)
+        out TemplateWorktree? worktree, out string? error, string? generatorStartDir = null)
     {
         worktree = null;
         error = null;
@@ -412,7 +414,7 @@ public class SqlGeneratorTools
 
         try
         {
-            var repoRoot = TemplateRefResolver.FindRepoRoot(Directory.GetCurrentDirectory());
+            var repoRoot = TemplateRefResolver.FindGeneratorRepoRoot(generatorStartDir ?? AppContext.BaseDirectory);
             worktree = TemplateRefResolver.Materialize(repoRoot, preset, @ref);
             return worktree.TemplatesDir;
         }
