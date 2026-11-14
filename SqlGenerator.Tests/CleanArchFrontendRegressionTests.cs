@@ -11,7 +11,7 @@ namespace SqlGenerator.Tests;
 /// Рендер — через публичный путь движка (GenerateOtherFiles), движок пишет в Console → та же коллекция.
 /// </summary>
 [Collection(nameof(ConsoleCaptureCollection))]
-public class CleanArchFrontendRegressionTests
+public partial class CleanArchFrontendRegressionTests
 {
     [Fact]
     public void FkWithoutSchema_ResolvesLocalLookup_InFormAndListStores()

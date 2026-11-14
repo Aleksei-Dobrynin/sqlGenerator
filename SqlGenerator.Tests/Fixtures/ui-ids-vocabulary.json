@@ -1,0 +1,14 @@
+{
+  "kinds": ["db", "page", "ui"],
+  "db": {
+    "purposes": ["list", "form", "dialog", "tabs", "tree", "filter", "card"],
+    "serviceElements": ["title", "search", "pagination", "row", "node", "item"],
+    "actions": ["add", "edit", "delete", "view", "save", "cancel", "close", "submit", "clear", "apply", "reset", "sort", "toggle", "expand", "collapse", "select", "confirm", "refresh", "export", "import"]
+  },
+  "pageUi": {
+    "purposes": ["nav", "widget"],
+    "elements": ["item"]
+  },
+  "keyedElement": "item",
+  "maxLength": 128
+}
