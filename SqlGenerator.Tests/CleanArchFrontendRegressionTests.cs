@@ -299,7 +299,6 @@ CREATE TABLE widget_note (
         });
     }
 
-    // resolveVirtualFks: как CLI (Program.cs) — VFK по именам колонок до генерации
     [Fact]
     public void UiIds_ChildWithoutSchema_TabAndRevealMatchChildOwnIds()
     {
@@ -349,6 +348,7 @@ CREATE TABLE cat.demo.gadget (
         });
     }
 
+    // resolveVirtualFks: как CLI (Program.cs) — VFK по именам колонок до генерации
     private static void WithGenerated(string sql, Action<Func<string, string>> assert, bool resolveVirtualFks = false) =>
         WithGeneratedDir(sql, dir => assert(rel => File.ReadAllText(Path.Combine(dir, rel.Replace('/', Path.DirectorySeparatorChar)))), resolveVirtualFks);
 
