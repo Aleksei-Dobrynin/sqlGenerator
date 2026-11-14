@@ -214,7 +214,7 @@ Id строится как `db.<схема>_<таблица>.<назначени
 |---|---|
 | `ListPageHeader`, `SearchBar`, `DataTable` (строки, `edit`/`delete`, сортировка, пагинация достраивает ui-kit) | `uiId="db.<e>.list"` |
 | Фильтр списка по FK/VFK | `uiId="db.<e>.filter.<колонка>"` |
-| Поле формы в `base.tsx` (общий для страницы и popup; у `DateField`/`TimeField` одной колонки — один id) | `uiId="db.<e>.form.<колонка>"`, `is_active` → `db.<e>.form.is_active` |
+| Поле формы в `base.tsx` (общий для страницы и popup) | `uiId="db.<e>.form.<колонка>"`, `is_active` → `db.<e>.form.is_active`. Пара `DateField`/`TimeField` одной колонки — тот же id плюс `uiKey="date"` / `uiKey="time"` (ключ экземпляра, прецедент core P14). Одиночные поля — без ключа |
 | Popup (`FormDialog`) | `uiId="db.<e>.dialog"` |
 | Кнопки page-формы | `data-ui="db.<e>.form.cancel"` / `"db.<e>.form.save"` |
 | Вкладки (`TabSection`; `tabs` — массив `<Tab key=…/>`, не Fragment) | `uiId="db.<e>.tabs"`, вкладка `data-ui="db.<e>.tabs.<схема>_<дочерняя таблица>"` (без схемы у ребёнка — схема родителя) + `useUiReveal('db.<схема>_<дочерняя таблица>', …)` с индексом вкладки |

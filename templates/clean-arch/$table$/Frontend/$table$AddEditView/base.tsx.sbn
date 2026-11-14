@@ -197,6 +197,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           helperText=""
 {{~     end ~}}
           uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
+          uiKey="date"
         />
       </Grid>
       <Grid size={{ '{{' }} xs: 12, sm: 3 {{ '}}' }}>
@@ -210,6 +211,7 @@ const {{ entity_name }}AddEditBase = observer(function {{ entity_name }}AddEditB
           error={false}
           helperText=""
           uiId="db.{{ ui_entity }}.form.{{ col.name | to_snake_case }}"
+          uiKey="time"
         />
       </Grid>
 {{~   else if kind == "date" ~}}

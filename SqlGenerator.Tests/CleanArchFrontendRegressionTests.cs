@@ -215,8 +215,12 @@ CREATE TABLE demo.widget_memo (
             var form = read("Widget/Frontend/WidgetAddEditView/base.tsx");
             Assert.Contains("uiId=\"db.demo_widget.form.name\"", form);
             Assert.Contains("uiId=\"db.demo_widget.form.is_active\"", form);
-            // DateField и TimeField одной колонки — один id поля, без суффиксов -date/-time
+            // DateField и TimeField одной колонки — один id поля без суффиксов -date/-time, различает ключ
+            // экземпляра (core P14: password_hash + uiKey current/new/confirm); одиночные поля — без ключа
             Assert.Equal(2, Regex.Matches(form, Regex.Escape("uiId=\"db.demo_widget.form.starts_at\"")).Count);
+            Assert.Matches(new Regex(@"<DateField\b(?:(?!/>)[\s\S])*uiId=""db\.demo_widget\.form\.starts_at""\s+uiKey=""date""\s*/>"), form);
+            Assert.Matches(new Regex(@"<TimeField\b(?:(?!/>)[\s\S])*uiId=""db\.demo_widget\.form\.starts_at""\s+uiKey=""time""\s*/>"), form);
+            Assert.Equal(2, Regex.Matches(form, "uiKey=").Count);
             Assert.Contains("uiId=\"db.demo_widget_note.form.widget_id\"", read("WidgetNote/Frontend/WidgetNoteAddEditView/base.tsx"));
 
             Assert.Contains("uiId=\"db.demo_widget.dialog\"", read("Widget/Frontend/WidgetAddEditView/popupForm.tsx"));
