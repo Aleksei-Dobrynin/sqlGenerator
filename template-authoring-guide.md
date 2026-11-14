@@ -40,7 +40,7 @@ templates/
 В корне пресета лежит `templates/<preset-name>/preset.json` (`TemplateVersioning/PresetInfo.cs`). Это метаданные, а не шаблон: в вывод он не копируется (`Generator.cs`, `ProcessTemplatesDirectory`).
 
 ```json
-{ "name": "clean-arch", "version": "2.0", "localeSkeleton": false }
+{ "name": "clean-arch", "version": "3.0", "localeSkeleton": false }
 ```
 
 | Поле | По умолчанию | Назначение |
@@ -203,6 +203,24 @@ columns         # колонки этой таблицы, те же ключи, 
 ```
 
 Маршрут строится от `table_name`, а не от `entity_name`. Схема отбрасывается (`string.split "." | array.last`). Причина в цифрах: `address_line_1` → `address-line-1s`, а `AddressLine1` дал бы `address-line1s`. Строковые литералы компилятор не проверяет, и расхождение копий даёт 403/404 в рантайме. Поэтому стадия CONSISTENCY харнесса `tools/verify-clean-arch/verify.ps1` сверяет маршрут контроллера, фронтовые `/api/` и `/user/`, коды прав и сид прав.
+
+### Семантические UI-id (`clean-arch` 3.0)
+
+С версии 3.0 фронт `clean-arch` размечает элементы семантическими id по нормам core (`D:\Practice\core_clean_arch_template`, `Specs/frontend/patterns/UI_IDS.md` и `UI_IDS_COMPONENTS.md`); `data-cy`/`dataCy` в выводе нет. Это breaking change для потребителя: e2e-селекторы меняются на `cy.ui(...)`, а `mtmTabs.tsx` импортирует `@/guidance`, то есть нужен core с ui-guidance.
+
+Id строится как `db.<схема>_<таблица>.<назначение>[.<элемент>][.<действие>]`, сегменты `[a-z0-9_]`. Сегмент сущности `ui_entity` считает сниппет `ui_entity` (функции `ui_schema_of`/`ui_entity_of`). Схема берётся из имени `схема.таблица`, иначе из переменной `schema_name` (в модели движка её пока нет), иначе подставляется маркер `schema_name_missing`. Колонка в id — `to_snake_case` от имени колонки.
+
+| Где | Id |
+|---|---|
+| `ListPageHeader`, `SearchBar`, `DataTable` (строки, `edit`/`delete`, сортировка, пагинация достраивает ui-kit) | `uiId="db.<e>.list"` |
+| Фильтр списка по FK/VFK | `uiId="db.<e>.filter.<колонка>"` |
+| Поле формы в `base.tsx` (общий для страницы и popup; у `DateField`/`TimeField` одной колонки — один id) | `uiId="db.<e>.form.<колонка>"`, `is_active` → `db.<e>.form.is_active` |
+| Popup (`FormDialog`) | `uiId="db.<e>.dialog"` |
+| Кнопки page-формы | `data-ui="db.<e>.form.cancel"` / `"db.<e>.form.save"` |
+| Вкладки (`TabSection`; `tabs` — массив `<Tab key=…/>`, не Fragment) | `uiId="db.<e>.tabs"`, вкладка `data-ui="db.<e>.tabs.<схема>_<дочерняя таблица>"` (без схемы у ребёнка — схема родителя) + `useUiReveal('db.<схема>_<дочерняя таблица>', …)` с индексом вкладки |
+| Chip `is_active` в ячейке списка | без id: неинтерактивная метка |
+
+Фрагменты `Integration/` тоже несут id. В `productRouteMap` у каждой записи есть `routeId`: `<ui_entity>_list`, `<ui_entity>_form_create`, `<ui_entity>_form_edit` (UI_IDS §2.6). В `_locales.json` есть namespace `guide` с меткой `"entity.<ui_entity>"`, которую требует линтер core `tools/check-ui-ids.mjs`. Копии сниппетов `# BEGIN snippet <name>` / `# END snippet <name>` (в том числе `ui_entity`) должны быть идентичны; это проверяет `SqlGenerator.Tests/CleanArchFrontendRegressionTests.cs`.
 
 ### Встроенные Scriban (часто используемые)
 
