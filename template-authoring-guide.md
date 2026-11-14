@@ -206,9 +206,11 @@ columns         # колонки этой таблицы, те же ключи, 
 
 ### Семантические UI-id (`clean-arch` 3.0)
 
-С версии 3.0 фронт `clean-arch` размечает элементы семантическими id по нормам core (`D:\Practice\core_clean_arch_template`, `Specs/frontend/patterns/UI_IDS.md` и `UI_IDS_COMPONENTS.md`); `data-cy`/`dataCy` в выводе нет. Это breaking change для потребителя: e2e-селекторы меняются на `cy.ui(...)`, а `mtmTabs.tsx` импортирует `@/guidance`, то есть нужен core с ui-guidance.
+С версии 3.0 фронт `clean-arch` размечает элементы семантическими id по нормам репозитория core (`core_clean_arch_template`: `Specs/frontend/patterns/UI_IDS.md` и `UI_IDS_COMPONENTS.md`); `data-cy`/`dataCy` в выводе нет. Это breaking change для потребителя: e2e-селекторы меняются на `cy.ui(...)`, а `mtmTabs.tsx` импортирует `@/guidance`, то есть нужен core с ui-guidance.
 
-Id строится как `db.<схема>_<таблица>.<назначение>[.<элемент>][.<действие>]`, сегменты `[a-z0-9_]`. Сегмент сущности `ui_entity` считает сниппет `ui_entity` (функции `ui_schema_of`/`ui_entity_of`). Схема берётся из имени `схема.таблица`, иначе из переменной `schema_name` (в модели движка её пока нет), иначе подставляется маркер `schema_name_missing`. Колонка в id — `to_snake_case` от имени колонки.
+Id строится как `db.<схема>_<таблица>.<назначение>[.<элемент>][.<действие>]`, сегменты `[a-z0-9_]`. Сегмент сущности `ui_entity` считает сниппет `ui_entity` (функции `ui_schema_of`/`ui_entity_of`). Таблица — последняя часть имени, схема — предпоследняя (`demo.widget` → `demo_widget`, `cat.demo.gadget` → `demo_gadget`). Если в имени нет схемы, берётся переменная `schema_name` (в модели движка её пока нет), иначе подставляется маркер `schema_name_missing`. Колонка в id — `to_snake_case` от имени колонки.
+
+Сегмент дочерней сущности во вкладке и в `useUiReveal` строится так же, как в шаблонах самого ребёнка: `ui_entity_of(child.table_name, child.schema_name)`. Схема родителя не наследуется (решение I1, вариант A). Поэтому ребёнок без схемы у родителя со схемой даёт вкладку `db.demo_widget.tabs.schema_name_missing_widget_note` и reveal `db.schema_name_missing_widget_note` — ровно тот сегмент, что стоит в `uiId` его ListView и формы.
 
 | Где | Id |
 |---|---|
@@ -217,10 +219,16 @@ Id строится как `db.<схема>_<таблица>.<назначени
 | Поле формы в `base.tsx` (общий для страницы и popup) | `uiId="db.<e>.form.<колонка>"`, `is_active` → `db.<e>.form.is_active`. Пара `DateField`/`TimeField` одной колонки — тот же id плюс `uiKey="date"` / `uiKey="time"` (ключ экземпляра, прецедент core P14). Одиночные поля — без ключа |
 | Popup (`FormDialog`) | `uiId="db.<e>.dialog"` |
 | Кнопки page-формы | `data-ui="db.<e>.form.cancel"` / `"db.<e>.form.save"` |
-| Вкладки (`TabSection`; `tabs` — массив `<Tab key=…/>`, не Fragment) | `uiId="db.<e>.tabs"`, вкладка `data-ui="db.<e>.tabs.<схема>_<дочерняя таблица>"` (без схемы у ребёнка — схема родителя) + `useUiReveal('db.<схема>_<дочерняя таблица>', …)` с индексом вкладки |
+| Вкладки (`TabSection`; `tabs` — массив `<Tab key=…/>`, не Fragment) | `uiId="db.<e>.tabs"`, вкладка `data-ui="db.<e>.tabs.<сегмент ребёнка>"` + `useUiReveal('db.<сегмент ребёнка>', …)` с индексом вкладки |
 | Chip `is_active` в ячейке списка | без id: неинтерактивная метка |
 
-Фрагменты `Integration/` тоже несут id. В `productRouteMap` у каждой записи есть `routeId`: `<ui_entity>_list`, `<ui_entity>_form_create`, `<ui_entity>_form_edit` (UI_IDS §2.6). В `_locales.json` есть namespace `guide` с меткой `"entity.<ui_entity>"`, которую требует линтер core `tools/check-ui-ids.mjs`. Копии сниппетов `# BEGIN snippet <name>` / `# END snippet <name>` (в том числе `ui_entity`) должны быть идентичны; это проверяет `SqlGenerator.Tests/CleanArchFrontendRegressionTests.cs`.
+Фрагменты `Integration/` тоже несут id. В `productRouteMap` у каждой записи есть `routeId`: `<ui_entity>_list`, `<ui_entity>_form_create`, `<ui_entity>_form_edit` (UI_IDS §2.6). В `_locales.json` есть namespace `guide` с меткой `"entity.<ui_entity>"`, которую требует линтер core `tools/check-ui-ids.mjs`. Копии сниппетов `# BEGIN snippet <name>` / `# END snippet <name>` (в том числе `ui_entity`) должны быть идентичны; это проверяет `SqlGenerator.Tests/CleanArchFrontendRegressionTests.cs`. Все id вывода на фикстурах харнесса проверяет C#-порт грамматики core в `SqlGenerator.Tests/CleanArchUiIdGrammarTests.cs`. Словари теста — копия core `vocabulary.json` в `SqlGenerator.Tests/Fixtures/ui-ids-vocabulary.json`; при правке словаря в core копию нужно обновить.
+
+**Чего генератор не валидирует** (движок не меняется, id проверяют тест на фикстурах и линтер core у потребителя):
+
+- `to_snake_case` только делит по пробелу, `-`, `_` и `.` и переводит в нижний регистр. Регистр он не разбивает (`"WidgetLog"` → `widgetlog`, а не `widget_log`), повторные `_` схлопывает (`a__b` → `a_b`), не-ASCII пропускает как есть (такой сегмент не пройдёт грамматику `[a-z0-9_]`).
+- Колонка с именем из словаря действий (`sort`, `view`, `select`, `delete`…) даёт неоднозначный id: `db.<e>.form.select` разбирается как действие, а не как поле.
+- Длина id не ограничивается: при длинных именах схемы, таблицы и колонки id может превысить лимит грамматики в 128 символов.
 
 ### Встроенные Scriban (часто используемые)
 
