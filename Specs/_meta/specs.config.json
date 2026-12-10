@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "stacks": [
+    "dotnet"
+  ],
+  "extra_types": [],
+  "code_roots": []
+}
