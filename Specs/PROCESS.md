@@ -122,8 +122,8 @@ last-reviewed: 2026-12-10
 - Назначение (по `AGENTS.md` и `mem:templates/default_rework`, кодом не проверялось): `default` — слоистый CRUD + many-to-many,
   целевой для потребителя bga-cabinet; `clean-arch` — clean architecture, первый потребитель — `boilerplate_v1`.
 - Версия пресета = git-тег `<пресет>-vX.Y`; формат проверяет `TemplateVersioning/PresetTag.cs:10-12` (допускает дефисы в имени
-  пресета). Теги в клоне на 2026-12-14: `default-v1.0…v3.0`, `clean-arch-v1.0…v3.1`; **тега `default-v4.0` нет**. На `origin` нет
-  `clean-arch-v3.0`, `clean-arch-v3.1` и `default-v4.0` (`git ls-remote --tags origin`).
+  пресета). Теги в клоне на 2026-12-14: `default-v1.0…v3.0`, `clean-arch-v1.0…v3.1`; **тега `default-v4.0` нет**. `clean-arch-v3.0`
+  и `clean-arch-v3.1` запушены на `origin` 2026-12-14 вместе с `master` `00f1d1f`; `default-v4.0` нет и там (`git ls-remote --tags origin`).
 - Теги ставятся после merge в `master`, только по команде оператора (`AGENTS.md`, раздел Template System).
 - Привязка проекта-потребителя — `.sqlgen.json` в его корне: поля `preset`, `generatorRef` (обязательны), `generatorRepo`,
   `layerMap` (`TemplateVersioning/SqlGenConfig.cs:11-21`, `:46-49`).
@@ -168,7 +168,6 @@ powershell -ExecutionPolicy Bypass -File tools\verify-clean-arch\verify.ps1 [-Sq
 
 - ⚠️ `AGENTS.md` не отслеживается git, `CLAUDE.md` и `SQL_GENERATOR_TEMPLATE_DEFECTS.md` изменены в рабочей копии (на 2026-12-10).
 - ⚠️ Тег `default-v4.0` не создан при `preset.json` 4.0 — `templates/default/preset.json:1`.
-- ⚠️ Теги `clean-arch-v3.0` и `clean-arch-v3.1` есть только локально, на `origin` их нет (`git ls-remote --tags origin`); core привязан к v3.1 (`.sqlgen.json` core).
 - 🚧 CLI не сообщает об ошибках кодом выхода — `Program.cs:110-117`.
 
 ## Open Questions
