@@ -16,11 +16,11 @@
     domain_name = entity_name + "Entity"
   end
 ~}}
-using Template_v1.Application.DTOs;
-using Template_v1.Application.DTOs.Common;
-using Template_v1.Domain.Entities;
+using Core.Application.DTOs;
+using Core.Application.DTOs.Common;
+using Core.Domain.Entities;
 
-namespace Template_v1.Application.Interfaces;
+namespace Core.Application.Interfaces;
 
 public interface I{{ entity_name }}Repository
 {

@@ -2,12 +2,12 @@
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   perm_name = route_name
 ~}}
-using Template_v1.API.Filters;
-using Template_v1.Application.DTOs;
-using Template_v1.Application.Interfaces;
+using Core.API.Filters;
+using Core.Application.DTOs;
+using Core.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Template_v1.API.Controllers;
+namespace Core.API.Controllers;
 
 [Route("api/{{ route_name }}")]
 [RequireModule("TODO_module_code")] // TODO: код модуля из sys.module (в эталоне: organization, documents, audit, admin); без замены — 403 MODULE_NOT_LICENSED для всех, кроме ADMIN

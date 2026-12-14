@@ -29,7 +29,6 @@
   end
 
   route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
-  entity_camel = entity_name | to_camel_case
 ~}}
 import http from '@api/https';
 import type { I{{ entity_name }}ListDto } from '@constants/DataModels/{{ entity_name }}/{{ entity_name }}Types';

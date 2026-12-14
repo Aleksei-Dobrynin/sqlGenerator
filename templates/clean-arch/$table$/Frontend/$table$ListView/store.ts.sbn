@@ -30,7 +30,6 @@
 
   has_vfk = dto_vfks | array.size > 0
 
-  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
   entity_camel = entity_name | to_camel_case
 
   # BEGIN snippet fk_target

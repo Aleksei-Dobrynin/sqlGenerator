@@ -6,10 +6,10 @@
     end
   end
 ~}}
-using Template_v1.Application.DTOs;
+using Core.Application.DTOs;
 using FluentValidation;
 
-namespace Template_v1.Application.Validators;
+namespace Core.Application.Validators;
 
 // TODO: Добавить Must(ValueObject.IsValid) если поле вынесено в VO (Email, PhoneNumber, Inn и т.д.)
 // TODO: человекочитаемые имена полей в WithMessage (сейчас — идентификаторы; в эталоне — напр. "Название пресета обязательно")

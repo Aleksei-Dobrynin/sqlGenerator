@@ -94,10 +94,10 @@
 {{~ if !pk_supported ~}}
 #error clean-arch: таблица {{ table_name }} без одиночного целочисленного PK id не поддерживается (решение Q-39) — реализуйте сущность вручную
 {{~ end ~}}
-using Template_v1.Domain.Exceptions;
-using Template_v1.Domain.Interfaces;
+using Core.Domain.Exceptions;
+using Core.Domain.Interfaces;
 
-namespace Template_v1.Domain.Entities;
+namespace Core.Domain.Entities;
 
 // TODO: Проверить — нужно ли вынести строковые свойства в Value Objects (Email, PhoneNumber, Inn и т.д.)
 // TODO: Добавьте Business Rules при необходимости (см. Domain/BusinessRules/)

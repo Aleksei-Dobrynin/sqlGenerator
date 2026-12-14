@@ -120,13 +120,13 @@ if ($sqlBad -gt 0) { $fail++ } else { Write-Host 'SQL OK' }
 robocopy (Join-Path $Ref 'new_backend_boilerplate') $be /E /XD bin obj tests .git /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Stop-Infra 'robocopy failed' }
 $map = [ordered]@{
-    'Domain'       = 'src\Template_v1.Domain\Entities\Generated'
-    'DTOs'         = 'src\Template_v1.Application\DTOs\Generated'
-    'Interfaces'   = 'src\Template_v1.Application\Interfaces\Generated'
-    'Services'     = 'src\Template_v1.Application\Services\Generated'
-    'Validators'   = 'src\Template_v1.Application\Validators\Generated'
-    'Repositories' = 'src\Template_v1.Infrastructure\Persistence\Repositories\Generated'
-    'Controllers'  = 'src\Template_v1.API\Controllers\Generated'
+    'Domain'       = 'src\Core.Domain\Entities\Generated'
+    'DTOs'         = 'src\Core.Application\DTOs\Generated'
+    'Interfaces'   = 'src\Core.Application\Interfaces\Generated'
+    'Services'     = 'src\Core.Application\Services\Generated'
+    'Validators'   = 'src\Core.Application\Validators\Generated'
+    'Repositories' = 'src\Core.Infrastructure\Persistence\Repositories\Generated'
+    'Controllers'  = 'src\Core.API\Controllers\Generated'
 }
 foreach ($e in $entities) {
     foreach ($k in $map.Keys) {
@@ -138,7 +138,7 @@ foreach ($e in $entities) {
         }
     }
 }
-dotnet build (Join-Path $be 'src\Template_v1.API\Template_v1.API.csproj') -nologo '-clp:ErrorsOnly'
+dotnet build (Join-Path $be 'src\Core.API\Core.API.csproj') -nologo '-clp:ErrorsOnly'
 if ($LASTEXITCODE -ne 0) { Write-Host 'BACKEND FAIL'; $fail++ } else { Write-Host 'BACKEND OK' }
 
 # --- 4. Frontend: layout + tsc using the reference tsconfig settings ---

@@ -24,13 +24,13 @@
     domain_name = entity_name + "Entity"
   end
 ~}}
-using Template_v1.Application.DTOs;
-using Template_v1.Application.DTOs.Common;
-using Template_v1.Application.Interfaces;
-using Template_v1.Domain.Entities;
-using Template_v1.Domain.Exceptions;
+using Core.Application.DTOs;
+using Core.Application.DTOs.Common;
+using Core.Application.Interfaces;
+using Core.Domain.Entities;
+using Core.Domain.Exceptions;
 
-namespace Template_v1.Application.Services;
+namespace Core.Application.Services;
 
 // TODO: человекочитаемое имя сущности в EntityNotFoundException (сейчас "{{ entity_name }}"; в эталоне — напр. "Компания")
 public class {{ entity_name }}Service : I{{ entity_name }}Service

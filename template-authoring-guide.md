@@ -40,7 +40,7 @@ templates/
 В корне пресета лежит `templates/<preset-name>/preset.json` (`TemplateVersioning/PresetInfo.cs`). Это метаданные, а не шаблон: в вывод он не копируется (`Generator.cs`, `ProcessTemplatesDirectory`).
 
 ```json
-{ "name": "clean-arch", "version": "3.0", "localeSkeleton": false }
+{ "name": "clean-arch", "version": "3.1", "localeSkeleton": false }
 ```
 
 | Поле | По умолчанию | Назначение |
@@ -203,6 +203,10 @@ columns         # колонки этой таблицы, те же ключи, 
 ```
 
 Маршрут строится от `table_name`, а не от `entity_name`. Схема отбрасывается (`string.split "." | array.last`). Причина в цифрах: `address_line_1` → `address-line-1s`, а `AddressLine1` дал бы `address-line1s`. Строковые литералы компилятор не проверяет, и расхождение копий даёт 403/404 в рантайме. Поэтому стадия CONSISTENCY харнесса `tools/verify-clean-arch/verify.ps1` сверяет маршрут контроллера, фронтовые `/api/` и `/user/`, коды прав и сид прав.
+
+### Пространства имён ядра `Core.*` (`clean-arch` 3.1)
+
+С версии 3.1 backend `clean-arch` выпускается в пространствах имён ядра `Core.*` (было `Template_v1.*`). Это breaking change для потребителя: вывод компилируется только против core и форков, чей код уже назван `Core.*` (форки код ядра не переименовывают, имя продукта — настройка `Product:*`; решение Р-1/Р-6 журнала core `docs/specs/2026-12-14-core-rename-migration-squash-decisions.md`). Потребители на `Template_v1.*` остаются на `clean-arch-v3.0`.
 
 ### Семантические UI-id (`clean-arch` 3.0)
 

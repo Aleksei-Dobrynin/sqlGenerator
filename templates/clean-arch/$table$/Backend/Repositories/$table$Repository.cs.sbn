@@ -285,14 +285,14 @@
   end
 ~}}
 using Dapper;
-using Template_v1.Application.DTOs;
-using Template_v1.Application.DTOs.Common;
-using Template_v1.Application.Interfaces;
-using Template_v1.Domain.Entities;
-using Template_v1.Infrastructure.Persistence.Helpers;
-using static Template_v1.Infrastructure.Persistence.Helpers.SqlI18n;
+using Core.Application.DTOs;
+using Core.Application.DTOs.Common;
+using Core.Application.Interfaces;
+using Core.Domain.Entities;
+using Core.Infrastructure.Persistence.Helpers;
+using static Core.Infrastructure.Persistence.Helpers.SqlI18n;
 
-namespace Template_v1.Infrastructure.Persistence.Repositories;
+namespace Core.Infrastructure.Persistence.Repositories;
 
 public class {{ entity_name }}Repository : I{{ entity_name }}Repository
 {

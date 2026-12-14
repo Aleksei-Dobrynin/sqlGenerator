@@ -37,9 +37,9 @@
     end
   end
 ~}}
-using Template_v1.Application.DTOs.Common;
+using Core.Application.DTOs.Common;
 
-namespace Template_v1.Application.DTOs;
+namespace Core.Application.DTOs;
 
 // ═══════════════════════════════════════════════════════════
 // Detail DTO (для GET by ID)

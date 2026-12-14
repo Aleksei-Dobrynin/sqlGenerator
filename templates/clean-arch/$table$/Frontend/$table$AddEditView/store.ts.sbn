@@ -65,9 +65,6 @@
     vfk_col_names = vfk_col_names | array.add vfk.column_name
   end
 
-  route_name = table_name | string.split "." | array.last | to_kebab_case | pluralize
-  entity_camel = entity_name | to_camel_case
-
   # BEGIN snippet fk_target
   # Резолвер цели FK/VFK — держать одинаковым с Repository (Q-40/Q-51): references_table без учёта регистра;
   # иначе — по имени после последней «.», если у одной из сторон нет схемы и такая таблица ровно одна.
