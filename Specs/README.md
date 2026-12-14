@@ -10,11 +10,11 @@ sources:
   - Generator.cs
   - SQLFileGenerator.csproj
   - SqlGenerator.Mcp/SqlGenerator.Mcp.csproj
-  - AGENTS.md  # общие правила и описание проекта (файл не в git на 2026-12-10)
+  - AGENTS.md  # общие правила и описание проекта (файл не в git на 2026-12-14)
   - mem:project_overview
 status: draft
-updated: 2026-12-10
-last-reviewed: 2026-12-10
+updated: 2026-12-14
+last-reviewed: 2026-12-14
 ---
 
 # Specs — читай это первым
@@ -29,8 +29,8 @@ last-reviewed: 2026-12-10
 код: C#-бэкенд и React/MUI-фронтенд. LLM-парсер ходит в OpenAI-совместимый API (`LlmParser/OpenAiCompatibleClient.cs:11`). Тот же генератор доступен агентам как MCP-сервер `SqlGenerator.Mcp`. Целевой .NET —
 `net9.0` (`SQLFileGenerator.csproj:5`).
 
-Правило о вызове кодогенератора агентами — `mem:global/sql-generator-via-mcp`; инструменты MCP-сервера и параметры —
-[`PROCESS.md`](PROCESS.md), раздел «MCP-сервер».
+Правило о вызове кодогенератора агентами — `mem:global/sql-generator-via-mcp` (касается использования генератора; при разработке
+самого генератора CLI из клона разрешён); инструменты MCP-сервера, параметры и эта норма — [`PROCESS.md`](PROCESS.md), раздел «MCP-сервер».
 
 ## Карта кода
 
@@ -61,7 +61,7 @@ last-reviewed: 2026-12-10
 
 | Что | Где |
 |---|---|
-| Инструкции агентам (основной файл) | `AGENTS.md` (на 2026-12-10 не отслеживается git); `CLAUDE.md` — указатель на него |
+| Инструкции агентам (основной файл) | `AGENTS.md` (на 2026-12-14 не отслеживается git); `CLAUDE.md` — указатель на него |
 | Пользовательское описание | `Readme.md`, `ReadmeEN.md` |
 | Контракт MCP для агентов | `agent-spec.md`, `agent-spec-ru.md` |
 | Авторинг шаблонов, схема переменных | `template-authoring-guide.md`, `template_schema_doc.md` |
@@ -76,8 +76,6 @@ last-reviewed: 2026-12-10
 
 - ❓ Какие нормативные документы корня (`agent-spec.md`, `template-authoring-guide.md`, `runbooks/batch-transplant-workflow.md`,
   разделы архитектуры из `AGENTS.md`) становятся спеками L1/L2 и когда — решает оператор; в минимальный набор они не вошли.
-- ❓ Распространяется ли правило «генератор — только через MCP» на разработку самого генератора (харнесс `verify.ps1` запускает CLI,
-  см. PROCESS) — в источниках правила не сказано.
 
 ## Навигация
 
