@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Core.API.Controllers;
 
 [Route("api/{{ route_name }}")]
-[RequireModule("TODO_module_code")] // TODO: код модуля из sys.module (в эталоне: organization, documents, audit, admin); без замены — 403 MODULE_NOT_LICENSED для всех, кроме ADMIN
+[RequireModule("TODO_module_code")] // TODO: код модуля из sys.module (в эталоне [RequireModule]: organization, documents, audit, admin, ai-insights; ai-insights в seed sys.module нет); без замены — 403 MODULE_NOT_LICENSED для всех, кроме ADMIN
 public class {{ entity_name }}Controller : BaseController
 {
     private readonly I{{ entity_name }}Service _service;

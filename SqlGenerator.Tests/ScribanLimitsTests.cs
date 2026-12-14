@@ -153,7 +153,9 @@ public class ScribanLimitsTests
     public void LargeSchema_300x30_GeneratesWithoutRenderErrorsOrTruncation(string preset)
     {
         var templatesDir = Path.Combine(FindRepoRoot(), "templates", preset);
-        var resultDir = Path.Combine(Path.GetTempPath(), $"sqlgen-large-{preset}-" + Guid.NewGuid().ToString("N"));
+        var prefix = $"sqlgen-large-{preset}-";
+        DeleteStaleTempDirs(Path.GetTempPath(), prefix, StaleTempDirAge);
+        var resultDir = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N"));
         var tables = BuildLargeSchema(tableCount: 300, columnCount: 30);
 
         try
@@ -176,6 +178,51 @@ public class ScribanLimitsTests
             if (Directory.Exists(resultDir)) Directory.Delete(resultDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void DeleteStaleTempDirs_RemovesOnlyOldDirsWithPrefix()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "sqlgen-stale-" + Guid.NewGuid().ToString("N"));
+        var stale = Directory.CreateDirectory(Path.Combine(root, "sqlgen-large-x-old")).FullName;
+        File.WriteAllText(Path.Combine(stale, "f.txt"), "x");
+        Directory.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-2));
+        var fresh = Directory.CreateDirectory(Path.Combine(root, "sqlgen-large-x-new")).FullName;
+        var otherPrefix = Directory.CreateDirectory(Path.Combine(root, "sqlgen-wide-old")).FullName;
+        Directory.SetLastWriteTimeUtc(otherPrefix, DateTime.UtcNow.AddHours(-2));
+
+        try
+        {
+            DeleteStaleTempDirs(root, "sqlgen-large-x-", TimeSpan.FromHours(1));
+
+            Assert.False(Directory.Exists(stale), "остаток прерванного прогона должен удаляться");
+            Assert.True(Directory.Exists(fresh), "свежий каталог может принадлежать параллельному прогону");
+            Assert.True(Directory.Exists(otherPrefix), "каталоги с другим префиксом не трогаются");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// finally не выполняется, если прогон прерван вместе с testhost (тайм-аут, Ctrl+C, остановка из IDE), и каталог
+    /// вывода остаётся в %TEMP%. Тест перед своим прогоном удаляет такие остатки по префиксу; каталоги моложе
+    /// <paramref name="maxAge"/> не трогает — это может быть идущий параллельный прогон другого процесса.
+    /// </summary>
+    private static void DeleteStaleTempDirs(string root, string prefix, TimeSpan maxAge)
+    {
+        var cutoff = DateTime.UtcNow - maxAge;
+        foreach (var dir in Directory.EnumerateDirectories(root, prefix + "*"))
+        {
+            if (Directory.GetLastWriteTimeUtc(dir) >= cutoff) continue;
+            try { Directory.Delete(dir, recursive: true); }
+            catch (IOException) { }                  // занят другим процессом — уберёт следующий прогон
+            catch (UnauthorizedAccessException) { }  // чужие права — не повод ронять тест
+        }
+    }
+
+    // Прогон LargeSchema_300x30 идёт секунды–минуты; каталог старше часа — остаток прерванного прогона.
+    private static readonly TimeSpan StaleTempDirAge = TimeSpan.FromHours(1);
 
     private static List<TableSchema> BuildLargeSchema(int tableCount, int columnCount)
     {
