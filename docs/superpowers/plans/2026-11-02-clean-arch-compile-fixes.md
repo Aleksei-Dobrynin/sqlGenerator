@@ -1552,7 +1552,7 @@ Expected: пустой diff по шаблонам `default` (меняться м
 - [x] `SQL_GENERATOR_TEMPLATE_DEFECTS.md` + `docs/defects/2026-11-02-clean-arch-preset-audit.md` — реестр находок аудита записан 2026-11-02 (одобрено оператором, до реализации). **В Task 14 — только перевести статусы CA-* ⬜ → ✅ по факту выполненных задач** и обновить сводку в `SQL_GENERATOR_TEMPLATE_DEFECTS.md`.
 - [ ] `AGENTS.md` — упоминание текущей версии `clean-arch` (если есть секция пресетов) — по факту Task 13; команда харнесса `tools/verify-clean-arch/verify.ps1` (Q-15) — текст строки показать оператору до записи.
 - [ ] **Гайды авторинга шаблонов — оба синхронно (решение Q-21 ✅ B):** `D:\Practice\sqlGenerator\template-authoring-guide.md` и `D:\Practice\core_clean_arch_template\Specs\template-authoring-guide.md` — дописать переменные/фильтры, которых нет: `quote_ident`, `map_type`, `virtual_foreign_keys`, `virtual_all_tables` (уже в движке, `Generator.cs:353-367`) и новые из плана: `to_kebab_case`, `pluralize` (Task 15), `sql_type` (Task 21), `columns` в `all_tables` (Task 23), `preset.json` `localeSkeleton` (Task 27); исправленная семантика `to_pascal_case` (Task 17). Тексты правок — на согласование до записи; правка в `core_clean_arch_template` — отдельный коммит в его репо.
-- [ ] Wiki LLMWiki — по playbook'у (`_meta/triggers.md`), не этим планом.
+- [ ] Wiki LLMWiki — по playbook'у (`Specs/playbooks/TRIGGERS.md`), не этим планом.
 
 ---
 
