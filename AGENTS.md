@@ -17,14 +17,13 @@ Keep it up to date; `CLAUDE.md` is a thin pointer to this file.
 
 ## Память (унифицированная, Serena MCP)
 
-Единый реестр памяти для всех агентов — **Serena MCP** (не `~/.claude/`). Оба агента (Claude Code, opencode) подключены к одному MCP-серверу и видят одни и те же memories.
+Правила памяти (только Serena, не `~/.claude/`; проектная и global-память, что куда) — глобальные: `mem:global/anti-vibe-working-methodology` п. 6.
 
 - **Project-память** — `.serena/memories/` (машинно-локальна; `.serena/` в `.gitignore`, в репозиторий не попадает). Entry point — `mem:core`.
-- **Global-память** — `~/.serena/memories/global/` (кросс-проектная, общая для всех проектов на машине).
 
-**Старт сессии:** вызвать `serena_list_memories` + `read_memory("core")`. Не дублировать эти знания в `~/.claude/`.
+**Старт сессии:** вызвать `serena_list_memories` + `read_memory("core")`.
 
-**Где что хранить:** проектные факты/команды → project memories; кросс-проектные правила → `global/...`; дизайны/ADR/планы → `docs/` или вики (memory = тонкий указатель `mem:NAME`, не копия); секреты/machine-specific → локально, не в Serena.
+**Где что хранить (сверх глобальных правил):** дизайны/ADR/планы → `docs/` или вики (memory = тонкий указатель `mem:NAME`, не копия); секреты/machine-specific → локально, не в Serena.
 **Принципы:** не дублировать знание в двух местах; длинные тексты — в docs, memory — dense-выжимка.
 
 ## LLMWiki — shared knowledge vault
@@ -42,22 +41,12 @@ Personal Obsidian-based knowledge vault at **`$OBSIDIAN_VAULT`** (= `D:\Practice
 
 Сейчас sql-generator изолированный — кросс-проектных связей нет. Если появится потребитель (например, saas-boilerplate начнёт генерить entities через MCP), отметить здесь и в `projects/sql-generator/index.md`.
 
-### When to write (back to the vault) — follow the agent playbooks
+### When to write (back to the vault)
 
-The vault has explicit, step-by-step procedures. **Read the relevant playbook before writing — don't improvise.**
+Правила записи (плейбуки `Specs/playbooks/*`, защита `STABLE`/`HUMAN`, строка в `Specs/_meta/log.md`, «при сомнении не писать») — глобальные: `mem:global/llmwiki-write-procedures`. Специфика этого проекта:
 
-- `$OBSIDIAN_VAULT/Specs/playbooks/TRIGGERS.md` — **start here.** Flat map: "this happened in code → do that in the wiki (or nothing)". Explicit DO and DO NOT tables. If a trigger isn't on the map, default to NOT writing.
-- `$OBSIDIAN_VAULT/Specs/playbooks/ADD_ADR.md` — full procedure for an Architectural Decision (per-project numbering, supersede flow, four-section structure, link-back into project MOC).
-- `$OBSIDIAN_VAULT/Specs/playbooks/ADD_KNOWLEDGE.md` — full procedure for a reusable knowledge note (`status: draft` always on first write, `confidence` scale, cross-project vs project-specific test — most learnings belong in `projects/sql-generator/notes/`, not in shared `knowledge/`).
-- `$OBSIDIAN_VAULT/AGENTS.md` — canonical rules: append-only files, supersede-not-delete, protected `<!-- STABLE -->` / `<!-- HUMAN -->` blocks, no cosmetic edits, log every operation to `$OBSIDIAN_VAULT/Specs/_meta/log.md`.
-- `$OBSIDIAN_VAULT/Specs/schema/CONVENTIONS.md` + `Specs/schema/TAXONOMY.md` — formatting rules and permitted tags (never invent tags).
-
-**Two universal protections** (apply on every write):
-
-1. If your edit would touch a `<!-- STABLE -->` or `<!-- HUMAN -->` block — **stop**, add a `## Pending review` section to that file with a one-liner, hand off to human.
-2. Every content-changing wiki write ends with one line in `$OBSIDIAN_VAULT/Specs/_meta/log.md`. No exceptions.
-
-Default to **no wiki write** when ambiguous — the daily-summary worker captures session activity passively. A missed note is recoverable; a noisy wiki is not.
+- ADR проекта — `$OBSIDIAN_VAULT/projects/sql-generator/decisions/`; большинство знаний проекта — в `projects/sql-generator/notes/`, а не в общем `knowledge/`.
+- Канон правил вики — `$OBSIDIAN_VAULT/AGENTS.md`; форматирование и теги — `$OBSIDIAN_VAULT/Specs/schema/CONVENTIONS.md` и `TAXONOMY.md` (теги не выдумывать).
 
 ### Auto-logging (no action required)
 
