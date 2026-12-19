@@ -1,30 +1,20 @@
 # AGENTS.md
 
-Primary instruction file for **all** agents (Claude Code, opencode, etc.) working in this repository.
-Keep it up to date; `CLAUDE.md` is a thin pointer to this file.
-
 ## General rules
 
-- **Поиск/навигация по коду — через MCP `serena`** (`find_symbol`, `search_for_pattern`,
-  `get_symbols_overview`, `find_referencing_symbols`). Fallback на grep/чтение файла целиком — только
-  если serena недоступна или не покрывает файл (напр. LSP не резолвит).
-- **Архитектурные / design / планировочные решения — только с явным одобрением оператора.** Предлагать
-  опции с trade-offs, ждать явного «ок, фиксируй» перед записью в проектную документацию. Молчание ≠
-  согласие. (см. `mem:global/anti-vibe-working-methodology`)
-- **При отладке/тестировании — пошагово, с подтверждением оператора** перед следующим шагом.
 - **Не менять генератор из-за дефектов шаблонов** — дефекты шаблонов только документировать (см.
   `SQL_GENERATOR_TEMPLATE_DEFECTS.md` + `docs/defects/`), сам движок не трогать без явного запроса.
 
 ## Память (унифицированная, Serena MCP)
 
-Правила памяти (только Serena, не `~/.claude/`; проектная и global-память, что куда) — глобальные: `mem:global/anti-vibe-working-methodology` п. 6.
+Правила памяти — `mem:global/anti-vibe-working-methodology` п. 6; карта хранения — `mem:global/core` (§ Memory routing rules).
 
 - **Project-память** — `.serena/memories/` (машинно-локальна; `.serena/` в `.gitignore`, в репозиторий не попадает). Entry point — `mem:core`.
 
 **Старт сессии:** вызвать `serena_list_memories` + `read_memory("core")`.
 
-**Где что хранить (сверх глобальных правил):** дизайны/ADR/планы → `docs/` или вики (memory = тонкий указатель `mem:NAME`, не копия); секреты/machine-specific → локально, не в Serena.
-**Принципы:** не дублировать знание в двух местах; длинные тексты — в docs, memory — dense-выжимка.
+**Где что хранить:** дизайны/планы → `docs/` или вики; секреты хранить локально.
+**Принципы:** длинные тексты — в docs; memory — тонкий указатель `mem:NAME` или dense-выжимка.
 
 ## LLMWiki — shared knowledge vault
 
@@ -43,10 +33,10 @@ Personal Obsidian-based knowledge vault at **`$OBSIDIAN_VAULT`** (= `D:\Practice
 
 ### When to write (back to the vault)
 
-Правила записи (плейбуки `Specs/playbooks/*`, защита `STABLE`/`HUMAN`, строка в `Specs/_meta/log.md`, «при сомнении не писать») — глобальные: `mem:global/llmwiki-write-procedures`. Специфика этого проекта:
+Правила записи — `mem:global/llmwiki-write-procedures`. Специфика этого проекта:
 
 - ADR проекта — `$OBSIDIAN_VAULT/projects/sql-generator/decisions/`; большинство знаний проекта — в `projects/sql-generator/notes/`, а не в общем `knowledge/`.
-- Канон правил вики — `$OBSIDIAN_VAULT/AGENTS.md`; форматирование и теги — `$OBSIDIAN_VAULT/Specs/schema/CONVENTIONS.md` и `TAXONOMY.md` (теги не выдумывать).
+- Канон правил вики — `$OBSIDIAN_VAULT/AGENTS.md`; форматирование и теги — `$OBSIDIAN_VAULT/Specs/schema/CONVENTIONS.md` и `TAXONOMY.md`.
 
 ### Auto-logging (no action required)
 
@@ -245,7 +235,7 @@ npx @anthropic/mcp-inspector dotnet run --project SqlGenerator.Mcp
 
 ### Token Economy Principle
 
-MCP tools accept ONLY file paths, never file content. The MCP server reads/writes files directly on disk. Agents pass only paths. This minimizes context window usage and prevents quality degradation on large schemas. (см. `mem:global/mcp-token-economy`)
+See `mem:global/mcp-token-economy`.
 
 See [`agent-spec.md`](agent-spec.md) for full agent integration specification.
 
@@ -284,8 +274,8 @@ Agent:
 
 **Full-module scaffolding into a project — batch-transplant (preferred):** generate a whole batch via
 MCP, then transplant into the project using the compiler/toolchain as an error oracle (5 phases:
-generate → bulk transplant → diagnostics → batch-fix → verify). The agent drives the utility as an MCP
-server and parses the schema itself (not the built-in parsers). Source of truth:
+generate → bulk transplant → diagnostics → batch-fix → verify). The agent parses the schema itself
+(not the built-in parsers). Source of truth:
 [`runbooks/batch-transplant-workflow.md`](runbooks/batch-transplant-workflow.md); phase 3–5 details in
 [`docs/batch/`](docs/batch/).
 
