@@ -24,12 +24,12 @@ Personal Obsidian-based knowledge vault at **`$OBSIDIAN_VAULT`** (= `D:\Practice
 
 - `$OBSIDIAN_VAULT/projects/sql-generator/index.md` — MOC: stack, parser variants (regex/LLM), template system overview
 - `$OBSIDIAN_VAULT/projects/sql-generator/architecture.md` — компоненты, потоки, template helpers
-- `$OBSIDIAN_VAULT/projects/sql-generator/decisions/` — ADR'ы (ADR-0001 dual-parsing strategy, ADR-0002 virtual FK inference, ADR-0003 MCP token economy, ADR-0004 template versioning)
+- `$OBSIDIAN_VAULT/projects/sql-generator/decisions/` — ADR'ы (ADR-0001 dual-parsing strategy, ADR-0002 virtual FK inference, ADR-0003 MCP token economy, ADR-0004 template versioning, ADR-0005 default preset v2 defect remediation, ADR-0006 default preset v3 observability logging)
 - `$OBSIDIAN_VAULT/projects/sql-generator/runbooks/` — quick-start
 
 ### Related projects in the vault
 
-Сейчас sql-generator изолированный — кросс-проектных связей нет. Если появится потребитель (например, saas-boilerplate начнёт генерить entities через MCP), отметить здесь и в `projects/sql-generator/index.md`.
+Потребители пресета `clean-arch` — core, saas и chefs; список с версиями — `Specs/PROCESS.md`, «Пресеты и версии шаблонов». Нового потребителя отмечать там и в `projects/sql-generator/index.md`.
 
 ### When to write (back to the vault)
 
@@ -71,7 +71,7 @@ dotnet run -- --from-project <projDir>        # берёт preset+ref из .sqlg
 dotnet run -- --templates-ref <preset>-vX.Y   # явная версия пресета (git-тег)
 
 # Tests
-dotnet test                                    # тест-проект: TemplateVersioning (~13 тестов)
+dotnet test                                    # тест-проект SqlGenerator.Tests (xUnit); состав и число — Specs/PROCESS.md, «Тесты»
 ```
 
 **Харнесс пресета `clean-arch`** (`tools/verify-clean-arch/`, решение Q-15). Генерирует код по DDL-фикстуре, подкладывает его в копию эталона `D:\Practice\core_clean_arch_template` во `%TEMP%` и собирает:
@@ -135,9 +135,9 @@ Templates live in `templates/` with structure preserved in output:
 
 Presets (`templates/`):
 - **`default`** — layered CRUD + mtm (целевой для потребителя bga-cabinet). См. `mem:templates/default_rework`.
-- **`clean-arch`** — clean architecture (1-й потребитель `boilerplate_v1`).
+- **`clean-arch`** — clean architecture (потребители — `Specs/PROCESS.md`, «Пресеты и версии шаблонов»).
 - Версии пресетов = git-теги `<preset>-vX.Y` (`default-v1.0`, `clean-arch-v1.0`, …). См. `mem:templates/versioning`.
-- Текущие версии в `preset.json`: **`default` 4.0** (Q-25, breaking: camelCase многословных сущностей после фикса `to_pascal_case`/`to_camel_case`) и **`clean-arch` 2.0** (Q-1, breaking: маршруты, коды прав, состав DTO, `DateOnly`, механизм удаления, i18n-ключи). `clean-arch` 2.0 выставляет Task 13 ветки `fix/clean-arch-compile`. Теги `default-v4.0` и `clean-arch-v2.0` ставятся после merge в `master`, только по команде оператора. План — `docs/superpowers/plans/2026-11-02-clean-arch-compile-fixes.md`.
+- Текущие версии в `preset.json`: **`default` 4.0** (Q-25, breaking: camelCase многословных сущностей после фикса `to_pascal_case`/`to_camel_case`) и **`clean-arch` 3.1** (backend в пространствах имён `Core.*`; история версий — `mem:templates/clean_arch_v2`). Тега `default-v4.0` нет. Теги ставятся после merge в `master`, только по команде оператора.
 - `clean-arch` ставит `"localeSkeleton": false` в `preset.json`. Глобальный каркас `LocaleGenerator` не эмитится, пресет сам выдаёт `Integration/<Entity>_locales.json` (Q-13).
 
 Available template variables:
