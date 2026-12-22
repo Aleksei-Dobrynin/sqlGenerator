@@ -20,27 +20,27 @@ sources:
   - docs/specs/2026-06-11-template-versioning-project-binding.md  # дизайн версионирования: поля .sqlgen.json (§3), резолв v1.0 (§5)
   - template-versioning-report.md  # журнал решений дизайна: назначение layerMap (§7.4)
   - tools/verify-clean-arch/verify.ps1
-  - AGENTS.md  # Build and Run, MCP, нормы (файл не в git на 2026-12-14); расхождения с кодом исправлены по коду
+  - AGENTS.md  # Build and Run, MCP, нормы; расхождения с кодом исправлены по коду
   - mem:suggested_commands
   - mem:task_completion
   - mem:style_conventions
   - mem:project_overview
   - mem:global/sql-generator-via-mcp  # решение пользователя 2026-12-14: CLI из клона при разработке генератора
 status: draft
-updated: 2026-12-14
-last-reviewed: 2026-12-14
+updated: 2026-12-22
+last-reviewed: 2026-12-22
 ---
 
 # PROCESS — как собирать, проверять и запускать sqlGenerator
 
 > **Когда читать:** перед сборкой, тестами, запуском CLI или MCP-сервера, правкой пресетов и шаблонов, перед «готово».
-> Родитель: [README.md](README.md) · стек: dotnet. Все факты сверены с кодом на 2026-12-14 (master, `c268906`); что не
+> Родитель: [README.md](README.md) · стек: dotnet. Все факты сверены с кодом на 2026-12-14 (master, `c268906`); код с тех пор не менялся (сверено 2026-12-22, `1450657`); что не
 > проверено — помечено.
 
 ## Среда и состав решения
 
 - Целевой .NET — `net9.0` во всех трёх проектах: `SQLFileGenerator.csproj:5`, `SqlGenerator.Mcp/SqlGenerator.Mcp.csproj:4`,
-  `SqlGenerator.Tests/SqlGenerator.Tests.csproj:4`. На машине (2026-12-14) установлены SDK 9.0.319 и 10.0.402 и runtime `Microsoft.NETCore.App 9.0.21`; `global.json` в репозитории нет.
+  `SqlGenerator.Tests/SqlGenerator.Tests.csproj:4`. На машине (2026-12-22) установлены SDK 9.0.319 и 10.0.404 и runtime `Microsoft.NETCore.App` 9.0.21 и 9.0.23; `global.json` в репозитории нет.
 - Пакеты: Scriban 7.5.3 (`SQLFileGenerator.csproj:54`), ModelContextProtocol 0.1.0-preview.11
   (`SqlGenerator.Mcp/SqlGenerator.Mcp.csproj:12`), xUnit 2.9.2 (`SqlGenerator.Tests/SqlGenerator.Tests.csproj:13`).
 - `SQLFileGenerator.sln` содержит два проекта: `SQLFileGenerator` и `SqlGenerator.Tests` (`SQLFileGenerator.sln:6`, `:8`).
@@ -186,7 +186,7 @@ powershell -ExecutionPolicy Bypass -File tools\verify-clean-arch\verify.ps1 [-Sq
 
 ## Текущее состояние / долг
 
-- ⚠️ `AGENTS.md` не отслеживается git, `CLAUDE.md` и `SQL_GENERATOR_TEMPLATE_DEFECTS.md` изменены в рабочей копии (на 2026-12-14).
+- ⚠️ `CLAUDE.md` и `SQL_GENERATOR_TEMPLATE_DEFECTS.md` изменены в рабочей копии и не закоммичены (на 2026-12-22).
 - ⚠️ Тег `default-v4.0` не создан при `preset.json` 4.0 — `templates/default/preset.json:1`.
 - 🚧 CLI не сообщает об ошибках кодом выхода — `Program.cs:110-117`.
 

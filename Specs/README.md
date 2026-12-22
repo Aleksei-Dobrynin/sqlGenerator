@@ -10,11 +10,11 @@ sources:
   - Generator.cs
   - SQLFileGenerator.csproj
   - SqlGenerator.Mcp/SqlGenerator.Mcp.csproj
-  - AGENTS.md  # общие правила и описание проекта (файл не в git на 2026-12-14)
+  - AGENTS.md  # общие правила и описание проекта
   - mem:project_overview
 status: draft
-updated: 2026-12-14
-last-reviewed: 2026-12-14
+updated: 2026-12-22
+last-reviewed: 2026-12-22
 ---
 
 # Specs — читай это первым
@@ -61,7 +61,7 @@ last-reviewed: 2026-12-14
 
 | Что | Где |
 |---|---|
-| Инструкции агентам (основной файл) | `AGENTS.md` (на 2026-12-14 не отслеживается git); `CLAUDE.md` — указатель на него |
+| Инструкции агентам (основной файл) | `AGENTS.md`; `CLAUDE.md` — указатель на него |
 | Пользовательское описание | `Readme.md`, `ReadmeEN.md` |
 | Контракт MCP для агентов | `agent-spec.md`, `agent-spec-ru.md` |
 | Авторинг шаблонов, схема переменных | `template-authoring-guide.md`, `template_schema_doc.md` |

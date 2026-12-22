@@ -196,7 +196,7 @@ TemplateVersioning/ # git-native preset version pinning
   - **Таймаут `CREATE TABLE` (Q-46):** регэксп `CREATE TABLE` работает на backtracking-движке с `matchTimeout` 5 с. При превышении (обычно это `CREATE TABLE` без закрывающей `);`) бросается `InvalidOperationException` с понятным текстом. CLI и MCP сообщают её как ошибку разбора.
 - PK parsing handles inline (`id int PRIMARY KEY`), table-level (`PRIMARY KEY (a, b)`, compound) и `ALTER TABLE ... ADD ... PRIMARY KEY (cols)`. Table-level constraint lines (`PRIMARY KEY`/`UNIQUE`/`FOREIGN KEY`/`CHECK`/`EXCLUDE`/`CONSTRAINT`) распознаются в `ParseColumns` и не превращаются в колонки.
 - Quoted-идентификаторы и schema-qualified имена (`"User"`, `public."User"`) парсятся и нормализуются (`StripQuotes`) для таблиц, REFERENCES и ALTER-конструкций.
-- Parser возвращает overload `ParsePostgresCreateTableScript(sql, out warnings)`: warning, если распарсено меньше таблиц, чем операторов `CREATE TABLE` (тихая потеря — D-5). Прокидывается в MCP `parse_sql` → `warnings[]`.
+- Parser возвращает overload `ParsePostgresCreateTableScript(sql, out warnings)`: warning, если распарсено меньше таблиц, чем операторов `CREATE TABLE` (тихая потеря — D-5). Прокидывается в MCP `ParseSql` → `warnings[]`.
 
 ### Пресет `default` — поведение шаблонов (последний тег `default-v3.0`)
 
@@ -243,11 +243,11 @@ See [`agent-spec.md`](agent-spec.md) for full agent integration specification.
 
 | Tool | Params | Description |
 |------|--------|-------------|
-| `parse_sql` | `sqlFilePath`, `outputPath?`, `includeVirtualFks?` | Parse SQL file with regex. Returns schema file path |
-| `save_schema` | `schemaFilePath`, `outputPath?` | Validate agent-parsed schema from JSON file |
-| `generate_files` | `schemaFile`, `outputDir`, `templatesDir?`, `presetName?`, `includeVirtualFks?` | Generate code from schema.json file |
-| `quick_generate` | `sqlFilePath`, `outputDir`, `templatesDir?`, `presetName?`, `includeVirtualFks?` | Parse SQL file + generate in one call (regex only) |
-| `list_presets` | `templatesDir?` | List available template presets |
+| `ParseSql` | `sqlFilePath`, `outputPath?`, `includeVirtualFks?` | Parse SQL file with regex. Returns schema file path |
+| `SaveSchema` | `schemaFilePath`, `outputPath?` | Validate agent-parsed schema from JSON file |
+| `GenerateFiles` | `schemaFile`, `outputDir`, `templatesDir?`, `presetName?`, `includeVirtualFks?`, `templatesRef?`, `fromProject?` | Generate code from schema.json file |
+| `QuickGenerate` | `sqlFilePath`, `outputDir`, `templatesDir?`, `presetName?`, `includeVirtualFks?`, `templatesRef?`, `fromProject?` | Parse SQL file + generate in one call (regex only) |
+| `ListPresets` | `templatesDir?` | List available template presets |
 
 ### MCP Prompts
 
@@ -259,7 +259,7 @@ See [`agent-spec.md`](agent-spec.md) for full agent integration specification.
 
 **Simple SQL (regex):**
 ```
-Agent → quick_generate(sqlFilePath, outputDir, templatesDir)
+Agent → QuickGenerate(sqlFilePath, outputDir, templatesDir)
 ```
 
 **Complex SQL (agent parses):**
@@ -268,8 +268,8 @@ Agent:
   1. Get prompt: sql_parsing_instructions(sql)
   2. Parse SQL following instructions
   3. Write JSON result to file
-  4. → save_schema(schemaFilePath, "schema.json")
-  5. → generate_files("schema.json", outputDir, templatesDir)
+  4. → SaveSchema(schemaFilePath, "schema.json")
+  5. → GenerateFiles("schema.json", outputDir, templatesDir)
 ```
 
 **Full-module scaffolding into a project — batch-transplant (preferred):** generate a whole batch via
