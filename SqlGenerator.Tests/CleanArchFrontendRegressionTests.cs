@@ -8,9 +8,8 @@ namespace SqlGenerator.Tests;
 /// Q-54: регрессии рендера пресета clean-arch для Q-51 (фронтовый резолвер цели FK = резолвер Repository, Q-40)
 /// и Q-53 (вкладка только для ребёнка с поддерживаемой сущностью), плюс идентичность копий сниппетов
 /// (границы — комментарии «# BEGIN snippet name» / «# END snippet name» в шаблонах).
-/// Рендер — через публичный путь движка (GenerateOtherFiles), движок пишет в Console → та же коллекция.
+/// Рендер — через публичный путь движка (GenerateOtherFiles), движок пишет в Console → ConsoleCapture.
 /// </summary>
-[Collection(nameof(ConsoleCaptureCollection))]
 public partial class CleanArchFrontendRegressionTests
 {
     [Fact]
@@ -360,7 +359,7 @@ CREATE TABLE cat.demo.gadget (
         if (resolveVirtualFks) VirtualForeignKeyResolver.ResolveVirtualForeignKeys(tables);
         try
         {
-            var console = CaptureConsole(() => FileGenerator.GenerateOtherFiles(tables, templatesDir, resultDir));
+            var console = ConsoleCapture.Run(() => FileGenerator.GenerateOtherFiles(tables, templatesDir, resultDir));
             Assert.False(console.Contains("Error rendering template") || console.Contains("Error in template"), console);
             assert(resultDir);
         }
@@ -376,15 +375,5 @@ CREATE TABLE cat.demo.gadget (
         while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "templates", "clean-arch")))
             dir = dir.Parent;
         return dir?.FullName ?? throw new DirectoryNotFoundException("templates/ not found above test bin");
-    }
-
-    private static string CaptureConsole(Action action)
-    {
-        var original = Console.Out;
-        using var writer = new StringWriter();
-        Console.SetOut(writer);
-        try { action(); }
-        finally { Console.SetOut(original); }
-        return writer.ToString();
     }
 }

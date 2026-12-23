@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Scriban;
 using Scriban.Runtime;
 using Scriban.Syntax;
@@ -10,12 +9,8 @@ namespace SqlGenerator.Tests;
 
 /// <summary>
 /// Q-22b: лимиты Scriban 7.x оставлены по умолчанию, но превышение — явная ошибка рендера,
-/// а не тихая обрезка с "...". Тесты перехватывают Console, поэтому вынесены в непараллельную коллекцию.
+/// а не тихая обрезка с "...". Большая схема — LargeSchemaTests.
 /// </summary>
-[CollectionDefinition(nameof(ConsoleCaptureCollection), DisableParallelization = true)]
-public class ConsoleCaptureCollection { }
-
-[Collection(nameof(ConsoleCaptureCollection))]
 public class ScribanLimitsTests
 {
     private const int DefaultLimit = 1_048_576;
@@ -90,7 +85,7 @@ public class ScribanLimitsTests
 
         try
         {
-            var console = CaptureConsole(() =>
+            var console = ConsoleCapture.Run(() =>
                 FileGenerator.ProcessTemplatesDirectory(templatesDir, resultDir, table, new List<TableSchema> { table }));
             _output.WriteLine(console);
 
@@ -137,41 +132,9 @@ public class ScribanLimitsTests
 
         try
         {
-            var console = CaptureConsole(() => FileGenerator.GenerateOtherFiles(new List<TableSchema> { table }, templatesDir, resultDir));
+            var console = ConsoleCapture.Run(() => FileGenerator.GenerateOtherFiles(new List<TableSchema> { table }, templatesDir, resultDir));
             Assert.DoesNotContain("Error rendering template", console);
             Assert.DoesNotContain("Error in template", console);
-        }
-        finally
-        {
-            if (Directory.Exists(resultDir)) Directory.Delete(resultDir, recursive: true);
-        }
-    }
-
-    [Theory]
-    [InlineData("clean-arch")]
-    [InlineData("default")]
-    public void LargeSchema_300x30_GeneratesWithoutRenderErrorsOrTruncation(string preset)
-    {
-        var templatesDir = Path.Combine(FindRepoRoot(), "templates", preset);
-        var prefix = $"sqlgen-large-{preset}-";
-        DeleteStaleTempDirs(Path.GetTempPath(), prefix, StaleTempDirAge);
-        var resultDir = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N"));
-        var tables = BuildLargeSchema(tableCount: 300, columnCount: 30);
-
-        try
-        {
-            var sw = Stopwatch.StartNew();
-            var console = CaptureConsole(() => FileGenerator.GenerateOtherFiles(tables, templatesDir, resultDir));
-            sw.Stop();
-
-            var files = Directory.GetFiles(resultDir, "*", SearchOption.AllDirectories);
-            Assert.NotEmpty(files);
-            _output.WriteLine($"{preset}: {files.Length} files, {sw.Elapsed.TotalSeconds:F1}s, max {files.Max(f => new FileInfo(f).Length)} bytes");
-
-            Assert.DoesNotContain("Error rendering template", console);
-            Assert.DoesNotContain("Error in template", console);
-            var truncated = files.Where(f => File.ReadAllText(f).TrimEnd().EndsWith("...")).ToList();
-            Assert.True(truncated.Count == 0, "Обрезанные файлы: " + string.Join(", ", truncated.Take(5)));
         }
         finally
         {
@@ -209,7 +172,7 @@ public class ScribanLimitsTests
     /// вывода остаётся в %TEMP%. Тест перед своим прогоном удаляет такие остатки по префиксу; каталоги моложе
     /// <paramref name="maxAge"/> не трогает — это может быть идущий параллельный прогон другого процесса.
     /// </summary>
-    private static void DeleteStaleTempDirs(string root, string prefix, TimeSpan maxAge)
+    internal static void DeleteStaleTempDirs(string root, string prefix, TimeSpan maxAge)
     {
         var cutoff = DateTime.UtcNow - maxAge;
         foreach (var dir in Directory.EnumerateDirectories(root, prefix + "*"))
@@ -221,57 +184,11 @@ public class ScribanLimitsTests
         }
     }
 
-    // Прогон LargeSchema_300x30 идёт секунды–минуты; каталог старше часа — остаток прерванного прогона.
-    private static readonly TimeSpan StaleTempDirAge = TimeSpan.FromHours(1);
-
-    private static List<TableSchema> BuildLargeSchema(int tableCount, int columnCount)
-    {
-        var types = new[] { "string", "int", "long", "decimal", "bool", "DateTime", "Guid" };
-        var tables = new List<TableSchema>();
-        for (var t = 0; t < tableCount; t++)
-        {
-            var table = new TableSchema { TableName = $"table_{t:D3}", EntityName = $"Table{t:D3}" };
-            table.Columns.Add(new ColumnSchema { Name = "id", CSharpType = "int", IsPrimaryKey = true });
-            if (t > 0)
-            {
-                table.Columns.Add(new ColumnSchema { Name = $"table_{t - 1:D3}_id", CSharpType = "int", IsForeignKey = true });
-                table.ForeignKeys.Add(new ForeignKeyInfo
-                {
-                    ColumnName = $"table_{t - 1:D3}_id",
-                    CSharpType = "int",
-                    ReferencesTable = $"table_{t - 1:D3}",
-                    ReferencesColumn = "id"
-                });
-            }
-            for (var c = table.Columns.Count; c < columnCount; c++)
-            {
-                table.Columns.Add(new ColumnSchema
-                {
-                    Name = $"col_{c:D2}",
-                    CSharpType = types[c % types.Length],
-                    IsNullable = c % 3 == 0
-                });
-            }
-            tables.Add(table);
-        }
-        return tables;
-    }
-
-    private static string FindRepoRoot()
+    internal static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "templates", "clean-arch")))
             dir = dir.Parent;
         return dir?.FullName ?? throw new DirectoryNotFoundException("templates/ not found above test bin");
-    }
-
-    private static string CaptureConsole(Action action)
-    {
-        var original = Console.Out;
-        using var writer = new StringWriter();
-        Console.SetOut(writer);
-        try { action(); }
-        finally { Console.SetOut(original); }
-        return writer.ToString();
     }
 }

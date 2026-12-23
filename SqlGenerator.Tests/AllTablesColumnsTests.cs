@@ -7,9 +7,7 @@ namespace SqlGenerator.Tests;
 /// Q-8 (Task 23 Step 1): элементы all_tables / virtual_all_tables несут columns (данные колонок
 /// в том же формате, что и columns текущей таблицы). Проверка через публичный путь движка
 /// (ProcessTemplatesDirectory) — CreateTableData/CreateVirtualTableData приватные.
-/// Движок пишет в Console → та же непараллельная коллекция, что у тестов с перехватом Console.
 /// </summary>
-[Collection(nameof(ConsoleCaptureCollection))]
 public class AllTablesColumnsTests
 {
     [Fact]

@@ -6,23 +6,53 @@ namespace SqlGenerator.Tests;
 
 public class TemplateRefResolverTests
 {
+    /// <summary>Заготовка создаётся одним набором вызовов git на процесс; тест получает свою копию каталога.</summary>
+    private static readonly Lazy<string> RepoTemplate = new(() =>
+    {
+        var template = CreateGeneratorRepo();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => SafeDelete(template);
+        return template;
+    });
+
     internal static string InitGeneratorRepo()
     {
-        var repo = Path.Combine(Path.GetTempPath(), "gen-repo-" + System.Guid.NewGuid().ToString("N"));
+        var template = RepoTemplate.Value;
+        var repo = NewRepoPath();
         Directory.CreateDirectory(repo);
-        GitRunner.Run(repo, "init");
-        GitRunner.Run(repo, "config", "user.email", "test@test");
-        GitRunner.Run(repo, "config", "user.name", "test");
+        foreach (var dir in Directory.EnumerateDirectories(template, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(repo, Path.GetRelativePath(template, dir)));
+        foreach (var file in Directory.EnumerateFiles(template, "*", SearchOption.AllDirectories))
+            File.Copy(file, Path.Combine(repo, Path.GetRelativePath(template, file)));
+        return repo;
+    }
+
+    private static string NewRepoPath() =>
+        Path.Combine(Path.GetTempPath(), "gen-repo-" + System.Guid.NewGuid().ToString("N"));
+
+    private static string CreateGeneratorRepo()
+    {
+        var repo = NewRepoPath();
+        Directory.CreateDirectory(repo);
+        Git(repo, "init");
+        Git(repo, "config", "user.email", "test@test");
+        Git(repo, "config", "user.name", "test");
 
         var presetDir = Path.Combine(repo, "templates", "default");
         Directory.CreateDirectory(presetDir);
         File.WriteAllText(Path.Combine(presetDir, "preset.json"), @"{ ""name"": ""default"", ""version"": ""1.0"" }");
         File.WriteAllText(Path.Combine(presetDir, "marker.txt"), "v1.0 content");
 
-        GitRunner.Run(repo, "add", ".");
-        GitRunner.Run(repo, "commit", "-m", "v1.0");
-        GitRunner.Run(repo, "tag", "default-v1.0");
+        Git(repo, "add", ".");
+        Git(repo, "commit", "-m", "v1.0");
+        Git(repo, "tag", "default-v1.0");
         return repo;
+    }
+
+    /// <summary>Заготовка общая для всех тестов: сбой git при её создании — сразу понятная ошибка.</summary>
+    private static void Git(string repo, params string[] args)
+    {
+        var result = GitRunner.Run(repo, args);
+        Assert.True(result.ExitCode == 0, $"git {string.Join(' ', args)}: {result.StdErr}");
     }
 
     internal static void SafeDelete(string dir)

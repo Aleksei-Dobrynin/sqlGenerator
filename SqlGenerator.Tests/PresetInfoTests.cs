@@ -5,9 +5,8 @@ namespace SqlGenerator.Tests;
 
 /// <summary>
 /// PresetInfo.TryRead (Q-13, Q-35). Битый preset.json пишет предупреждение в Console —
-/// тесты перехватывают Console, поэтому в непараллельной коллекции.
+/// тесты перехватывают его через ConsoleCapture.
 /// </summary>
-[Collection(nameof(ConsoleCaptureCollection))]
 public class PresetInfoTests
 {
     private static string NewDir()
@@ -32,15 +31,10 @@ public class PresetInfoTests
 
     private static (bool Result, PresetInfo? Info, string Output) TryReadCapturingConsole(string dir)
     {
-        var original = Console.Out;
-        using var writer = new StringWriter();
-        Console.SetOut(writer);
-        try
-        {
-            var result = PresetInfo.TryRead(dir, out var info);
-            return (result, info, writer.ToString());
-        }
-        finally { Console.SetOut(original); }
+        var result = false;
+        PresetInfo? info = null;
+        var output = ConsoleCapture.Run(() => result = PresetInfo.TryRead(dir, out info));
+        return (result, info, output);
     }
 
     [Fact]
