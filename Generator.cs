@@ -170,9 +170,11 @@ namespace SQLFileGenerator
         /// <param name="resultDir">Путь к директории для сохранения результатов</param>
         public static void GenerateOtherFiles(List<TableSchema> tables, string templatesDir, string resultDir, bool includeVirtualFks = true)
         {
+            // Данные всех таблиц одинаковы для каждой таблицы прогона: строим их один раз, а не заново на таблицу
+            var (allTablesData, virtualAllTablesData) = CreateAllTablesData(tables, includeVirtualFks);
             foreach (var table in tables)
             {
-                ProcessTemplatesDirectory(templatesDir, resultDir, table, tables, includeVirtualFks);
+                ProcessTemplatesDirectory(templatesDir, resultDir, table, allTablesData, virtualAllTablesData, includeVirtualFks);
             }
 
             // D-21/F-3: каркас словарей i18next (label/message/common) из схемы. Идемпотентно —
@@ -304,11 +306,25 @@ namespace SQLFileGenerator
         }
 
         /// <summary>
+        /// Строит данные для all_tables и virtual_all_tables (второй массив пуст, если виртуальные FK отключены).
+        /// Словари ОБЩИЕ для всех шаблонов и таблиц, которым их передали, — шаблоны не должны их мутировать.
+        /// </summary>
+        private static (Dictionary<string, object>[] AllTables, Dictionary<string, object>[] VirtualAllTables) CreateAllTablesData(
+            List<TableSchema> tables, bool includeVirtualFks)
+        {
+            return (
+                tables.Select(t => CreateTableData(t)).ToArray(),
+                includeVirtualFks
+                    ? tables.Select(t => CreateVirtualTableData(t)).ToArray()
+                    : Array.Empty<Dictionary<string, object>>());
+        }
+
+        /// <summary>
         /// Обрабатывает директорию с шаблонами для конкретной таблицы.
         /// Сканирует все файлы в директории, применяет к ним шаблонизацию
         /// и сохраняет результаты в указанную директорию.
         /// Поддерживает плейсхолдер $table$ как в именах файлов, так и в именах директорий.
-        /// all_tables/virtual_all_tables строятся один раз на вызов и общие для всех его шаблонов — шаблоны их не мутируют.
+        /// all_tables/virtual_all_tables строит заново на каждый вызов; для всей схемы — GenerateOtherFiles, он строит их один раз.
         /// </summary>
         /// <param name="templatesDir">Путь к директории с шаблонами</param>
         /// <param name="resultDir">Путь к директории для сохранения результатов</param>
@@ -316,15 +332,15 @@ namespace SQLFileGenerator
         /// <param name="allTables">Все таблицы схемы для поддержки master-detail шаблонов</param>
         public static void ProcessTemplatesDirectory(string templatesDir, string resultDir, TableSchema table, List<TableSchema> allTables, bool includeVirtualFks = true)
         {
+            var (allTablesData, virtualAllTablesData) = CreateAllTablesData(allTables, includeVirtualFks);
+            ProcessTemplatesDirectory(templatesDir, resultDir, table, allTablesData, virtualAllTablesData, includeVirtualFks);
+        }
+
+        private static void ProcessTemplatesDirectory(string templatesDir, string resultDir, TableSchema table,
+            Dictionary<string, object>[] allTablesData, Dictionary<string, object>[] virtualAllTablesData, bool includeVirtualFks)
+        {
             // Получаем все файлы (независимо от расширения)
             var templateFiles = Directory.GetFiles(templatesDir, "*", SearchOption.AllDirectories);
-
-            // Q-8 perf: all_tables / virtual_all_tables (с columns всех таблиц) строятся один раз на вызов,
-            // а не на каждый шаблон. Словари ОБЩИЕ для всех шаблонов вызова — шаблоны не должны их мутировать.
-            var allTablesData = allTables.Select(t => CreateTableData(t)).ToArray();
-            var virtualAllTablesData = includeVirtualFks
-                ? allTables.Select(t => CreateVirtualTableData(t)).ToArray()
-                : Array.Empty<Dictionary<string, object>>();
 
             foreach (var templateFile in templateFiles)
             {

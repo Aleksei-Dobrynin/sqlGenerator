@@ -52,4 +52,49 @@ CREATE TABLE demo.widget (
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
     }
+
+    /// <summary>
+    /// GenerateOtherFiles строит all_tables / virtual_all_tables один раз на прогон: вывод каждой таблицы тот же,
+    /// что при построении заново для неё одной.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GenerateOtherFiles_SharedAllTables_SameOutputAsPerTableCalls(bool includeVirtualFks)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "sqlgen-alltables-" + Guid.NewGuid().ToString("N"));
+        var templatesDir = Path.Combine(root, "templates");
+        var sharedDir = Path.Combine(root, "shared");
+        var perTableDir = Path.Combine(root, "per-table");
+        Directory.CreateDirectory(templatesDir);
+        const string loop = "{{ for t in TABLES }}{{ t.table_name }}:{{ for c in t.columns }}{{ c.name }},{{ end }}{{ for fk in t.foreign_keys }}{{ fk.column_name }}>{{ fk.references_table }},{{ end }};{{ end }}";
+        File.WriteAllText(Path.Combine(templatesDir, "$table$.txt.sbn"),
+            loop.Replace("TABLES", "all_tables") + "|" + loop.Replace("TABLES", "virtual_all_tables"));
+
+        var tables = SqlParser.ParsePostgresCreateTableScript(@"
+CREATE TABLE color (id SERIAL PRIMARY KEY, name VARCHAR(100));
+CREATE TABLE widget (id SERIAL PRIMARY KEY, color_id INT REFERENCES color(id));
+CREATE TABLE label (id SERIAL PRIMARY KEY, widget_id INT);");
+        VirtualForeignKeyResolver.ResolveVirtualForeignKeys(tables);
+
+        try
+        {
+            FileGenerator.GenerateOtherFiles(tables, templatesDir, sharedDir, includeVirtualFks);
+            foreach (var table in tables)
+                FileGenerator.ProcessTemplatesDirectory(templatesDir, perTableDir, table, tables, includeVirtualFks);
+
+            const string real = "color:id,name,;widget:id,color_id,color_id>color,;label:id,widget_id,;";
+            const string withVirtual = "color:id,name,;widget:id,color_id,color_id>color,;label:id,widget_id,widget_id>widget,;";
+            var expected = real + "|" + (includeVirtualFks ? withVirtual : "");
+            foreach (var table in tables)
+            {
+                Assert.Equal(expected, File.ReadAllText(Path.Combine(sharedDir, $"{table.EntityName}.txt")));
+                Assert.Equal(expected, File.ReadAllText(Path.Combine(perTableDir, $"{table.EntityName}.txt")));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
 }
